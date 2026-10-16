@@ -7,10 +7,10 @@ Legend: ✅ done · ⏸️ deferred · 🧑 needs you (a decision or content wor
 ---
 
 ## Phase 0 — Decisions 🧑
-- [ ] Q1: we host clients, or some on-prem? (recommended: we host by default)
+- ✅ Q1: we host clients by default (decided 2026-10-17); on-prem uses the same setup
 - ⏸️ Q2: who reviews the port template content? **Deferred (2026-10-16)**, to be handled later
-- [ ] Q3: should templates create departments? (recommended: yes)
-- [ ] Q4: templates in the main repo? (recommended: yes)
+- ✅ Q3: templates create departments (decided 2026-10-17)
+- ✅ Q4: templates live in the main repo (decided 2026-10-17)
 
 **Done when:** answers are recorded in plan §7.
 

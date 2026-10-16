@@ -227,9 +227,9 @@ A `TemplateService.apply(db, template_key, dry_run)` plus a CLI `python -m app.s
 
 ## 7. Open questions
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
-| Q1 | Do we host clients, or do some want on-prem? | We host by default; Option A also supports on-prem with the same scripts |
+| Q1 | Do we host clients, or do some want on-prem? | **Decided (2026-10-17): we host by default.** On-prem uses the same Docker setup and scripts (`docs/deployment.md`) |
 | Q2 | Who reviews template content (domain expert)? | **Deferred (2026-10-16).** Not needed to build or demo the template; should be done before a real client relies on its assessments |
-| Q3 | Should the template create departments, or only positions? | Create them; HR can rename or delete. `Position.department_id` is optional anyway |
-| Q4 | Templates in the main repo or a separate content repo? | Main repo for now; split only if non-developers start editing them |
+| Q3 | Should the template create departments, or only positions? | **Decided (2026-10-17): templates create departments.** HR can rename or delete them; positions can also have no department |
+| Q4 | Templates in the main repo or a separate content repo? | **Decided (2026-10-17): main repo** (`backend/app/data/templates/`); split only if non-developers start editing them |
