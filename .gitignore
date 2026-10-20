@@ -56,3 +56,9 @@ backend/app/data/question_bank/generated/*.rejections.log
 # Client env files (secrets); provision_client creates them
 clients/*.env
 !clients/example.env
+
+# Client source documents (internal, not for the repo)
+institutions/
+
+# Downloaded reference datasets (ESCO, O*NET); large, kept locally
+datasets/
