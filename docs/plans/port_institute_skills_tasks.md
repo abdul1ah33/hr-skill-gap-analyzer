@@ -55,14 +55,24 @@ Each skill records the job, page and duty it came from (`batches/*.json`).
 - ✅ `is_essential: false` for skills only listed as "preferred"
 
 ## Step 6 — Output for review
-- ✅ `skills_draft.json`: 175 skills with name, description, ESCO match or custom, aliases, positions that use them
+- ✅ `skills_draft.json`: skills with name, description, ESCO match or custom, aliases, positions that use them
 - ✅ `positions_draft.json`: 184 positions with department, grade, level, skills, levels, essential flags and source duties
-- ✅ Review report `skills_review.md`: numbers, level rules, 9 open questions, custom skills, close and exact ESCO matches, every position's skills
+- ✅ Review report `skills_review.md`: numbers, level rules, open questions, custom skills, close and exact ESCO matches, every position's skills
+
+## Step 6b — Global-standard skills
+The app measures employees against global and institutional standards at the same time, so each position also gets the important skills its international occupation profile expects but the document doesn't mention.
+- ✅ Link every position to its closest ESCO occupation (`occupations.json`; ESCO follows ISCO-08). Two jobs have no fitting occupation (Discipline Supervisor, Head of Permits Unit)
+- ✅ Pick the most important essential skills of each occupation that the position doesn't already have and that a multiple-choice test can assess (`global_skills.json`), plus a custom *STCW convention and IMO model courses* skill for maritime teaching
+- ✅ Top each position up towards 10 skills (4 global skills for small jobs, down to 1 for jobs that already have 9 or more), all essential, so they count in the main gap score
+- ✅ Rebuild drafts and report: 422 skills (175 institutional + 247 global), 1754 links, average 9.5 per position (6.8 institutional + 2.7 global); global skills are marked † and listed with their ESCO occupation
 - ⬜ 🧑 You review the drafts
+
+**Note:** 134 of the 247 global skills are used by only one position. Each still needs questions, so this is the biggest part of the question-writing work in Step 7.
 
 ## Step 7 — Later (after your review)
 - ⏸️ Build the real template in `backend/app/data/templates/` (replacing the mock port data) and run the validator
-- ⏸️ Questions: reuse the main bank for shared skills, write new ones for custom skills, pass the coverage gate
+- ⏸️ Questions: reuse the main bank for shared skills, write new ones for custom and global-standard skills, pass the coverage gate
+- ⏸️ Optional later feature: show the gap against the job description and the gap against the global standard separately (needs each position skill to carry its source in the template)
 - ⏸️ 🧑 The institute signs off; until then the template stays `reviewed: false`
 
 ---
