@@ -204,7 +204,7 @@ Exit code is `0` on success and `1` when the template is invalid or can't be app
 |---|---|---|
 | `port` | Container terminal: 7 departments, 15 positions (STS/RTG/reach stacker operators, lashing, planners, gate, documentation, maintenance, mooring, HSE, security), 29 skills with 17 aliases, 7 courses, 95 questions | **Mock data**, `reviewed: false`. Hand-written for demos and testing; replace with real client and expert data before a real port client goes live |
 
-The `port` template's 19 port-specific skills have their own questions (`question_bank/port.jsonl`). Its 10 general skills (hazard identification, heavy machinery operation, customer service, Microsoft Excel and others) use the main question bank, so the main bank must be imported first. `provision_client` does that, and `tests/test_templates.py` checks that every skill is covered.
+The `port` template's 19 port-specific skills have their own questions (`question_bank/port.jsonl`). Its 10 general skills (hazard identification, heavy machinery operation, customer service, Microsoft Excel and others) use the main question bank, so the main bank must be imported first. the install steps in [deployment.md](deployment.md) do that in this order, and `tests/test_templates.py` checks that every skill is covered.
 
 ## Not supported yet
 

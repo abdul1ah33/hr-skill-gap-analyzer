@@ -213,7 +213,7 @@ Partial unique index `uq_assessments_one_active_per_employee` on `(employee_id) 
 
 ### `organization_settings`
 
-Who this deployment belongs to. Each client has its own database (see [plans/industry_templates_plan.md](plans/industry_templates_plan.md)), so the table holds exactly one row (`CHECK (id = 1)`).
+Who this deployment belongs to. Each company has its own server and database (see [deployment.md](deployment.md)), so the table holds exactly one row (`CHECK (id = 1)`).
 
 | Column | Type | Key | Description |
 |---|---|---|---|

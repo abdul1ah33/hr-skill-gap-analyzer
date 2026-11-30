@@ -46,8 +46,8 @@ hr-skill-gap-analyzer/
 │       ├── services/                # Business logic (ESCO, comparison, gap analysis, resume, assessments)
 │       ├── ai/                      # Gemini modules (perfect profile, gap report, resume parser, question generator)
 │       ├── data/question_bank/      # Assessment question bank (JSONL; generated/ for generated questions)
-│       └── scripts/                 # Seed, question import/generation, templates, client provisioning
-│   ├── Dockerfile                   # Backend image (one per release, used by every client)
+│       └── scripts/                 # Seed, question import/generation, templates, first-time setup
+│   ├── Dockerfile                   # Backend image (see docs/deployment.md)
 │   └── tests/                       # pytest suite (separate test database)
 ├── my_frontend/                     # Main frontend (see my_frontend/README.md)
 │   └── src/
@@ -62,9 +62,8 @@ hr-skill-gap-analyzer/
 │       └── contexts/                # ThemeContext (light/dark/system)
 ├── frontend/                        # Legacy frontend (unused)
 ├── ai/                              # Ollama agents used by the CV skill test endpoint
-├── docker-compose.yml               # Deployment: proxy, postgres, one backend per client (docs/deployment.md)
+├── docker-compose.yml               # Deployment: proxy, postgres, backend; one company per server (docs/deployment.md)
 ├── deploy/                          # Caddyfile, compose .env example
-├── clients/                         # One env file per client (not committed)
 └── docs/
 ```
 
@@ -202,7 +201,7 @@ Details in [docs/setup.md](docs/setup.md). Backend tests: `cd backend && pytest`
 | [ai-analysis.md](docs/ai-analysis.md) | ESCO + Gemini pipelines |
 | [skill_alias_system.md](docs/skill_alias_system.md) | Skill alias system |
 | [templates.md](docs/templates.md) | Industry templates: format, rules, applying |
-| [deployment.md](docs/deployment.md) | Docker deployment, one database per client: provisioning, upgrades, backups |
+| [deployment.md](docs/deployment.md) | Docker deployment, one server per company: install, updates, backups |
 | [development.md](docs/development.md) | Conventions, workflow, known tech debt |
 | [legacy-frontend.md](docs/legacy-frontend.md) | The old `frontend/` app (reference only) |
 
@@ -236,4 +235,4 @@ Design notes (plain text / images) in `docs/`: `assessment_pipeline.txt`, `phase
 - **`GEMINI_API_KEY` is required** for position skill generation, gap analysis and resume import; those endpoints return 500 without it.
 - **ESCO is a live external dependency.** If it is unreachable, automatic position skill generation fails (you can still add position skills manually).
 - **`/assessment` (CV skill test) imports `backend.app.services.old.assessment_service`.** It only works because `app/core/paths.py` adds the project root to `sys.path`, and it needs a local Ollama server. It is separate from the new `/assessments` skill tests.
-- **CORS allows only `CORS_ORIGINS`** (default: the local Vite dev server). Set it to the client's frontend URL when deploying.
+- **CORS allows only `CORS_ORIGINS`** (default: the local Vite dev server). The Docker deployment serves the frontend and API from one address, so it needs no setting there.

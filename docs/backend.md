@@ -133,10 +133,7 @@ backend/
         ├── import_question_bank.py
         ├── generate_question_bank.py
         ├── apply_template.py    # Applies an industry template (see templates.md)
-        ├── provision_client.py  # Sets up a new client: database, migrations, data (see deployment.md)
-        ├── init_client.py       # Roles, organization settings, first HR user (used by provision_client)
-        ├── upgrade_clients.py   # Migrates every client after a release
-        ├── client_env.py        # Shared helpers for the two scripts above
+        ├── init_client.py       # Roles, organization settings, first HR user (first install, see deployment.md)
         └── seed_assessment_demo.py
 ```
 

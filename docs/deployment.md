@@ -1,153 +1,84 @@
-# Deployment (one database per client)
+# Deployment (one server per company)
 
-Every client gets its own backend container and its own PostgreSQL database and database user. All clients run the same code. Background and reasoning: [plans/industry_templates_plan.md](plans/industry_templates_plan.md) §3.
+Every company gets its own server, URL, database and copy of the app. Nothing is shared between companies.
 
 | File | What it is |
 |---|---|
-| `docker-compose.yml` | proxy, postgres, one `api-<client>` service per client, `tools` |
+| `docker-compose.yml` | `postgres`, `api`, `proxy` |
+| `.env` | This server's settings and secrets (not committed). Copied from `deploy/compose.env.example` |
+| `deploy/Caddyfile` | Serves the frontend and forwards `/api/*` to the backend |
 | `backend/Dockerfile` | Backend image (build context: repository root) |
 | `my_frontend/Dockerfile` | Proxy image: Caddy with the built frontend |
-| `deploy/Caddyfile` | One site block per client |
-| `deploy/compose.env.example` | Copy to `.env` (repository root): `POSTGRES_PASSWORD`, `GEMINI_API_KEY` |
-| `clients/<name>.env` | One client's backend settings (not committed, see [clients/README.md](../clients/README.md)) |
-| `backend/app/scripts/provision_client.py` | Set up a new client |
-| `backend/app/scripts/upgrade_clients.py` | Migrate every client after a release |
 
 ---
 
-## Layout
+## First install
 
-```
-docker compose (one server)
- ├── proxy         Caddy + built frontend
- │                   client-a.<domain>/api/*  →  api-client-a:8000
- │                   client-a.<domain>/*      →  frontend
- │                   client-b.<domain>/api/*  →  api-client-b:8000 ...
- ├── api-client-a  backend, env_file clients/client_a.env
- ├── api-client-b  backend, env_file clients/client_b.env
- ├── postgres      one server: database client_a (user client_a), database client_b (user client_b)
- └── tools         one-off container for provision_client / upgrade_clients (profile "tools")
-```
-
-- **One frontend build for all clients.** It calls the API at the relative path `/api` (`VITE_API_URL=/api` at build time), so each client's domain reaches its own backend through the proxy and CORS isn't involved. (The plan had one frontend build per client; this is simpler and gives the same result.)
-- The backend runs with `--root-path /api`. Caddy strips `/api` before forwarding, and the backend's redirects and `/api/docs` keep the prefix.
-- Backend containers listen on 8000 inside the Docker network only. Only the proxy publishes a port (80).
-- **Isolation:**
-  - Each client has a unique `SECRET_KEY`, so client A's login token gets a 401 on client B.
-  - Each client's database user can only connect to its own database (`REVOKE ALL ON DATABASE … FROM PUBLIC`).
-  - Both are covered by `backend/tests/test_provisioning.py` and were checked by hand with two demo clients.
-
----
-
-## First setup
+Copy the project to the server, then:
 
 ```bash
-cp deploy/compose.env.example .env      # set POSTGRES_PASSWORD (and GEMINI_API_KEY)
-docker compose up -d postgres
+cp deploy/compose.env.example .env
 ```
 
-Then provision each client (below) and start everything:
+| Setting | Value |
+|---|---|
+| `POSTGRES_PASSWORD` | Letters and digits only: it is used inside a URL, so `@ : / # %` break the connection. It is applied when the database is first created |
+| `SECRET_KEY` | A long random string, different on every server |
+| `GEMINI_API_KEY` | This company's key |
+| `SITE_ADDRESS` | `http://localhost` for a local run, or the real domain (`hr.example.com`) |
+
+Start the app and set up the data:
 
 ```bash
 docker compose up -d --build
+docker compose run --rm api alembic upgrade head
+export HR_PASSWORD='choose-a-password'
+docker compose run --rm -e HR_PASSWORD api python -m app.scripts.init_client \
+    --organization-name "Company name" --industry port --hr-email hr@company.com
+docker compose run --rm api python -m app.scripts.import_question_bank
+docker compose run --rm api python -m app.scripts.apply_template port
 ```
 
-Locally, `http://client-a.localhost` and `http://client-b.localhost` work without DNS changes in Chrome, Edge and Firefox.
+In PowerShell, set the password with `$env:HR_PASSWORD = '...'` and put each command on one line.
+
+- `init_client` creates the roles, the organization settings and the first HR user (username `hr`, change it with `--hr-username`).
+- Import the main question bank **before** the template, because templates use its questions for general skills. Leave out `apply_template` if the company has no template ([templates.md](templates.md)).
+- Every command is safe to run again.
+
+**Real domain:** point the domain at the server, open ports 80 and 443, and set `SITE_ADDRESS` to the bare domain. Caddy then gets an HTTPS certificate automatically.
 
 ---
 
-## Provisioning a client
+## Updating
 
-One command, run in the tools container:
-
-```bash
-docker compose run --rm tools python -m app.scripts.provision_client client_c \
-    --organization-name "Client C Hospital" --industry hospital --template hospital \
-    --hr-email hr@client-c.com
-```
-
-Steps (each can be re-run; if one fails, fix the problem and run the same command again):
-
-1. **Env file:** `clients/client_c.env` is created with a new database password, a new `SECRET_KEY`, `GEMINI_API_KEY` from `.env`, and `CORS_ORIGINS=http://client-c.localhost` (change it with `--cors-origin`). An existing file is reused.
-2. **Database:** user `client_c` and database `client_c` (owned by that user) are created. Only that user and the admin can connect.
-3. **Migrations:** `alembic upgrade head`.
-4. **First data** (`init_client`): roles, organization settings, and the first HR user. The password comes from `HR_PASSWORD` (`docker compose run --rm -e HR_PASSWORD tools ...`), or is generated and printed once.
-5. **Main question bank:** `import_question_bank`, skipped with `--skip-question-bank`.
-6. **Industry template** (if `--template` is given): `apply_template`. See [templates.md](templates.md).
-7. **Summary:** the HR login, plus the snippets to add for a new client.
-
-The snippets go in two places. In `docker-compose.yml`:
-
-```yaml
-  api-client-c:
-    <<: *api
-    env_file:
-      - path: clients/client_c.env
-        required: false
-```
-
-In `deploy/Caddyfile`:
-
-```
-http://client-c.localhost {
-	import client api-client-c
-}
-```
-
-Then run `docker compose up -d --build api-client-c && docker compose restart proxy`.
-
-The client name becomes the database name: 2–40 characters, lowercase letters, digits and `_`, starting with a letter.
-
-### Real domains
-
-In `deploy/Caddyfile`, remove the global `auto_https off` block and use the real names without `http://`, e.g. `client-a.example.com { import client api-client-a }`. Caddy then gets HTTPS certificates automatically (ports 80 and 443 must be reachable; add `"443:443"` to the proxy's ports). Set `CORS_ORIGINS` in the client's env file to the same URL.
-
----
-
-## Upgrading (new release)
+On each server:
 
 ```bash
 git pull
 docker compose build
-docker compose run --rm tools          # = python -m app.scripts.upgrade_clients
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.scripts.import_question_bank
 docker compose up -d
 ```
-
-`upgrade_clients` runs `alembic upgrade head` and `import_question_bank` for every `clients/*.env`, in name order. It **stops at the first failure** and lists which clients were upgraded and which weren't. Fix the problem and run it again; finished steps are no-ops the second time. Options:
-
-- `upgrade_clients client_a client_b` upgrades only those clients.
-- `--skip-question-bank` runs only the migrations.
-
-Write migrations so the old code still works on the new schema (add columns as nullable, for example). The containers restart only after every database has been migrated.
 
 ---
 
 ## Backups
 
-Each client is one database, so back them up one by one:
-
 ```bash
-docker compose exec -T postgres pg_dump -U postgres -Fc client_a > backups/client_a.dump
+docker compose exec -T postgres pg_dump -U hr -Fc hr > hr.dump
 # restore into an empty database:
-docker compose exec -T postgres pg_restore -U postgres -d client_a --no-owner --role=client_a < backups/client_a.dump
+docker compose exec -T postgres pg_restore -U hr -d hr --no-owner < hr.dump
 ```
 
-Also back up `clients/*.env`. Without its env file a client's database password and `SECRET_KEY` are lost. A new `SECRET_KEY` only logs everyone out, but keep it anyway.
+Also back up `.env`. Without it the database password and `SECRET_KEY` are lost.
 
 ---
 
-## Scaling limits
+## Troubleshooting
 
-From plan §3.4:
-
-| Resource | Per client | Notes |
-|---|---|---|
-| DB connections | 2 pooled + 3 overflow (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`) | PostgreSQL allows 100 by default, so about 20 clients at peak. Raise `max_connections` or add PgBouncer beyond that |
-| RAM | ~100–200 MB per backend container | 10 clients ≈ 1.5 GB + ~1 GB for PostgreSQL |
-| CPU | Close to zero when idle | Gemini calls run on Google's servers |
-
-- **Hosting:** 1–10 clients fit on one 4–8 GB VPS. Gemini is likely the biggest running cost; a `GEMINI_API_KEY` per client shows each client's usage.
-- **Beyond ~30–50 clients:** switch to one backend that picks the database by subdomain. The per-client databases carry over unchanged.
+- **A command stops with "set ... in .env":** that setting is empty or missing.
+- **The backend can't log in to the database:** `POSTGRES_PASSWORD` was changed after the database was created, or the `hr-skill-gap_pgdata` volume is left over from an older setup (`docker volume ls`). Don't delete a volume without first checking what is in it: it is the database.
 
 ---
 

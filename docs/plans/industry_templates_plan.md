@@ -2,6 +2,8 @@
 
 Status: **proposed** (2026-10-16). Nothing here is implemented yet.
 
+> **Update 2026-11-30:** hosting and provisioning (§3.2–§3.4, §5.5) are replaced by one server per company; see [the design](../superpowers/specs/2026-11-30-single-company-deployment-design.md) and [deployment.md](../deployment.md). Templates are unchanged.
+
 ## 1. Goal
 
 Make the application specialized for each client (a port, a hospital, a factory) **without changing source code per client**. Each client gets:
