@@ -16,7 +16,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # ==========================================
-# Deployment (one backend per client)
+# Deployment (one company per server)
 # ==========================================
 # Frontend origins allowed to call the API, comma-separated
 CORS_ORIGINS = [
@@ -31,10 +31,9 @@ CORS_ORIGINS = [
 # Log every SQL query (development only)
 DB_ECHO = os.getenv("DB_ECHO", "false").lower() == "true"
 
-# Kept small so many client backends fit within PostgreSQL's
-# max_connections (plan §3.4)
-DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "2"))
-DB_MAX_OVERFLOW = int(os.getenv("DB_MAX_OVERFLOW", "3"))
+# Database connection pool
+DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "5"))
+DB_MAX_OVERFLOW = int(os.getenv("DB_MAX_OVERFLOW", "10"))
 
 # ==========================================
 # Skill assessments

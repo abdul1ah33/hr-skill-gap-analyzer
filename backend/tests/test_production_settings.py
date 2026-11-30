@@ -1,4 +1,4 @@
-"""Per-client production settings: HR-only routes, CORS and the connection pool."""
+"""Production settings: HR-only routes, CORS and the connection pool."""
 import pytest
 
 from app.core.config import CORS_ORIGINS, DB_MAX_OVERFLOW, DB_POOL_SIZE
@@ -47,3 +47,7 @@ def test_cors_allows_configured_origin_only(client):
 def test_engine_uses_configured_pool():
     assert engine.pool.size() == DB_POOL_SIZE
     assert engine.pool._max_overflow == DB_MAX_OVERFLOW
+
+
+def test_pool_defaults_suit_a_single_server():
+    assert (DB_POOL_SIZE, DB_MAX_OVERFLOW) == (5, 10)

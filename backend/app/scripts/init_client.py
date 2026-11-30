@@ -1,7 +1,7 @@
 """
-First data in a new client database: roles, organization settings and the
+First data on a new server: roles, organization settings and the
 first HR user. Safe to run again: existing rows are left unchanged.
-Normally run by provision_client (docs/deployment.md).
+Run once after the migrations (docs/deployment.md).
 
 The HR password is read from the HR_PASSWORD environment variable, so it
 doesn't show up in the process list.
