@@ -1,4 +1,4 @@
-# One image for every client backend (docs/deployment.md).
+# The backend image (docs/deployment.md).
 # Build context is the repository root, because the app also imports the
 # root ai/ package (app/core/paths.py):
 #     docker build -f backend/Dockerfile -t hr-skill-gap-api .

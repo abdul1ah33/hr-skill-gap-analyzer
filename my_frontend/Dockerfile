@@ -1,7 +1,6 @@
 # The proxy image: Caddy serving the built frontend (docs/deployment.md).
-# One build works for every client: the app calls the API at the relative
-# path /api, and Caddy sends /api on each client's domain to that client's
-# backend (deploy/Caddyfile).
+# The app calls the API at the relative path /api, and Caddy sends /api
+# to the backend (deploy/Caddyfile), so one build works on any domain.
 FROM node:22-alpine AS build
 
 WORKDIR /app
