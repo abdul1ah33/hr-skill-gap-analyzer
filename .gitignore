@@ -59,3 +59,6 @@ institutions/
 
 # Downloaded reference datasets (ESCO, O*NET); large, kept locally
 datasets/
+
+# Local demo login details (passwords)
+demo logins.txt
