@@ -23,7 +23,7 @@ cp deploy/compose.env.example .env
 | Setting | Value |
 |---|---|
 | `POSTGRES_PASSWORD` | Letters and digits only: it is used inside a URL, so `@ : / # %` break the connection. It is applied when the database is first created |
-| `SECRET_KEY` | A long random string, different on every server |
+| `SECRET_KEY` | A long random string, different on every server: `openssl rand -hex 32`, or `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `GEMINI_API_KEY` | This company's key |
 | `SITE_ADDRESS` | `http://localhost` for a local run, or the real domain (`hr.example.com`) |
 
@@ -65,10 +65,20 @@ docker compose up -d
 
 ## Backups
 
+These commands work in bash and PowerShell. Don't replace `-f` and `cp` with `>` or `<`: Windows PowerShell corrupts the file that way.
+
 ```bash
-docker compose exec -T postgres pg_dump -U hr -Fc hr > hr.dump
-# restore into an empty database:
-docker compose exec -T postgres pg_restore -U hr -d hr --no-owner < hr.dump
+docker compose exec postgres pg_dump -U hr -Fc -f /tmp/hr.dump hr
+docker compose cp postgres:/tmp/hr.dump hr.dump
+```
+
+To restore on a new server, create `.env`, start **only** the database (the database must be empty, so run none of the setup commands first), restore, then start the rest:
+
+```bash
+docker compose up -d postgres
+docker compose cp hr.dump postgres:/tmp/hr.dump
+docker compose exec postgres pg_restore -U hr -d hr --no-owner /tmp/hr.dump
+docker compose up -d --build
 ```
 
 Also back up `.env`. Without it the database password and `SECRET_KEY` are lost.
@@ -78,7 +88,10 @@ Also back up `.env`. Without it the database password and `SECRET_KEY` are lost.
 ## Troubleshooting
 
 - **A command stops with "set ... in .env":** that setting is empty or missing.
-- **The backend can't log in to the database:** `POSTGRES_PASSWORD` was changed after the database was created, or the `hr-skill-gap_pgdata` volume is left over from an older setup (`docker volume ls`). Don't delete a volume without first checking what is in it: it is the database.
+- **"password authentication failed for user hr":** run `docker compose exec postgres psql -U hr -d hr -c "select 1"`.
+  - It answers: `POSTGRES_PASSWORD` in `.env` differs from the one used when the database was created. Put the original back.
+  - It says `role "hr" does not exist`: the `hr-skill-gap_pgdata` volume is left over from an older setup. To keep it untouched, add `COMPOSE_PROJECT_NAME=hr` to `.env`, run `docker compose -p hr-skill-gap down`, and install again; a new, empty volume is created.
+  - Don't delete a volume without first checking what is in it: it is the database.
 
 ---
 
