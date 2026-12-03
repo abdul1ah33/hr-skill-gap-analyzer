@@ -65,15 +65,24 @@ The app measures employees against global and institutional standards at the sam
 - ✅ Pick the most important essential skills of each occupation that the position doesn't already have and that a multiple-choice test can assess (`global_skills.json`), plus a custom *STCW convention and IMO model courses* skill for maritime teaching
 - ✅ Top each position up towards 10 skills (4 global skills for small jobs, down to 1 for jobs that already have 9 or more), all essential, so they count in the main gap score
 - ✅ Rebuild drafts and report: 422 skills (175 institutional + 247 global), 1754 links, average 9.5 per position (6.8 institutional + 2.7 global); global skills are marked † and listed with their ESCO occupation
-- ⬜ 🧑 You review the drafts
+- ✅ 🧑 You review the drafts
 
 **Note:** 134 of the 247 global skills are used by only one position. Each still needs questions, so this is the biggest part of the question-writing work in Step 7.
 
 ## Step 7 — Later (after your review)
-- ⏸️ Build the real template in `backend/app/data/templates/` (replacing the mock port data) and run the validator
-- ⏸️ Questions: reuse the main bank for shared skills, write new ones for custom and global-standard skills, pass the coverage gate
-- ⏸️ Optional later feature: show the gap against the job description and the gap against the global standard separately (needs each position skill to carry its source in the template)
+- ✅ Build the real template and run the validator: kept out of git in `institutions/template/port_institute/` (`build_template.py`), applied to the local `ai_hr_port` database with 184 made-up employees (`add_mock_employees.py`); the mock `port` template stays in the repo
+- ✅ Reuse the main bank: 29 skills that already have questions there (customer service, procurement, payroll, Excel, risk management…) take the bank's name, keep ours as an alias, and get no new questions (`bank_matches.json`)
+- ✅ Questions for the other 393 skills: 1,965 questions, 5 per skill (1 Beginner, 2 Intermediate, 2 Advanced, the coverage-gate minimum, as in the mock port template), six options each in the main bank's format (`questions/*.json` → `build_questions.py` → `question_bank/port_institute.jsonl`). Every question passes the platform's schema and answer-length rule; no duplicates
+- ✅ Global skills for the two positions with no ESCO occupation, researched by hand (`global_skills.json` overrides): Discipline Supervisor gets student safety, conflict management, first aid and incident records; Head of Permits Unit gets a custom *ISPS Code port facility security* skill, visitor identification, security regulations and data protection
+- ✅ Bring every new skill to 15 questions (5 Beginner, 5 Intermediate, 5 Advanced, as in the main bank), with options of equal length so the answer can't be guessed from its length: every option within 25% of the question's average, and the correct option the longest in at most 4 of a skill's 15 questions (`build_questions.py` checks both). The original 5 per skill are rewritten with full explanations and plausible distractors. Done: all 398 skills, 5,970 questions, build passes with no errors
+- ✅ Remove answer-pattern cues found after the first pass: in 1,388 questions the correct option was the only list of several items, so at least one wrong option in each became a list too, and 2,884 generic explanations ("That isn't the reason.", "Unsafe.") were rewritten to say why that option is wrong. `todo_q.py` lists any that come back; 2,548 of the 5,970 questions changed
+- ✅ CSV export of all the institute's skills and questions for an outside reviewer (`export_csv.py`, one row per question with empty reviewer columns; it reads the template files, since the questions only reach the database when the template is applied; re-run it once all batches are done)
+- ✅ 🧑 Review the questions, mainly the institute-specific skills (PHP training-hours system, customs-zone permits, seafarer certificate endorsement), which are written as general good practice because the document gives no detail on local procedure
 - ⏸️ 🧑 The institute signs off; until then the template stays `reviewed: false`
+
+## Later / optional (not now)
+- ⏸️ Show the gap against the job description and the gap against the global standard separately. The essential global skills already count in the main gap score; this would add a split view, and needs each position skill to carry its source (institutional or global) in the template
+- ⏸️ Institute sign-off: once the institute approves the skills and questions, set the template to `reviewed: true`
 
 ---
 

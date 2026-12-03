@@ -45,6 +45,27 @@ In PowerShell, set the password with `$env:HR_PASSWORD = '...'` and put each com
 - Import the main question bank **before** the template, because templates use its questions for general skills. Leave out `apply_template` if the company has no template ([templates.md](templates.md)).
 - Every command is safe to run again.
 
+### Port Training Institute
+
+The institute's template is built from its own documents, so it is **not in git**. On your computer it is in `institutions/template/port_institute/`.
+
+1. Copy that folder to the same path inside the project on the institute's server, for example (from your computer, in the project folder):
+
+   ```bash
+   ssh user@server "mkdir -p /path/to/project/institutions/template"
+   scp -r institutions/template/port_institute user@server:/path/to/project/institutions/template/
+   ```
+
+2. Follow the install commands above, but use this **instead of** `apply_template port` (that one is mock data):
+
+   ```bash
+   docker compose run --rm -v ./institutions/template/port_institute:/srv/port_institute api python -m app.scripts.apply_template /srv/port_institute
+   ```
+
+It adds 16 departments, 184 positions, their skills and questions. It warns that the template has not been reviewed: it stays that way until the institute signs it off.
+
+Don't run the made-up employee script (`add_mock_employees.py`) or use demo passwords on the institute's server.
+
 **Real domain:** point the domain at the server, open ports 80 and 443, and set `SITE_ADDRESS` to the bare domain. Caddy then gets an HTTPS certificate automatically.
 
 ---
