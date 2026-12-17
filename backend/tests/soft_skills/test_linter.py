@@ -116,3 +116,11 @@ def test_common_words_are_not_false_positives():
     )
     report = lint_item(make_item(scenario=scenario))
     assert codes(report) & {"JARGON", "GENDERED_LANGUAGE", "IDIOM"} == set()
+
+
+def test_multi_word_terms_match_whole_words_only():
+    from app.soft_skills.linter import IDIOMS, JARGON_TERMS, _find_terms
+
+    assert _find_terms("The heads updated the plan.", IDIOMS) == []
+    assert _find_terms("Give them a heads up today.", IDIOMS) == ["heads up"]
+    assert _find_terms("Check the P&L before Friday.", JARGON_TERMS) == ["p&l"]

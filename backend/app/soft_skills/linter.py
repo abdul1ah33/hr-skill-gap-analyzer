@@ -102,8 +102,11 @@ def _find_terms(text: str, terms: frozenset[str]) -> list[str]:
     lowered = " " + text.lower().replace("’", "'") + " "
     found = []
     for term in sorted(terms):
-        if " " in term or "-" in term or "&" in term:
-            if term in lowered or f" {term} " in joined:
+        if "&" in term:  # the word pattern splits "p&l", so match it as text with word boundaries
+            if re.search(rf"(?<![a-z]){re.escape(term)}(?![a-z])", lowered):
+                found.append(term)
+        elif " " in term or "-" in term:
+            if f" {term} " in joined:
                 found.append(term)
         elif term in tokens:
             found.append(term)
