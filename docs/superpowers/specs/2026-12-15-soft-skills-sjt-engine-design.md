@@ -190,6 +190,20 @@ checks for cartoon-villain options, length bias, jargon and a key that is not ob
 and returns a revised item. Then the linter runs; failures are regenerated up to N times and logged. Provenance
 (model, prompt version, critic passes) is stored on the item.
 
+## Checkpoint 3 review findings (applied)
+
+- Gemini `gemini-3.5-flash-lite` drafts had indefensible keys (complying with skipping a safety check ranked above
+  over-escalating; two options with the same behaviour; scenarios ending in a sentence that cued the answer). Fixes:
+  stronger prompts (distinct strategies, plain words, rule-breaking always below over-caution), a critic that checks
+  each adjacent rank pair before rewriting, a `SCENARIO_CUE` lint rule, `gemini-3.8-flash` as the default model, and
+  reviewed golden items shown to the generator as worked examples.
+- The Gemini client had no request timeout, so a stalled request hung the run; requests now time out after 120 s
+  and 503/504 are retried; 429s wait for the server's delay; a daily quota stops the run (exit code 2, resumable).
+- The 3 golden items (DEP-F-001, CNG-C-001, INT-S-001) were written during the review by Claude as the reviewing
+  psychometrician, because the Gemini API was unavailable (503/504) at the time; their provenance says so. Pairs to
+  watch in SME review: CNG ranks 2/3 and INT ranks 2/3.
+- With 4 options, 3 SMEs cannot reach p < .05 at W = 0.70; 5 reviewers are recommended (3 minimum).
+
 ## Modules
 
 ```

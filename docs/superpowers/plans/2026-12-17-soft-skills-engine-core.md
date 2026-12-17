@@ -53,10 +53,10 @@ so every test runs offline.
   level_elements, behavioral_anchors`), `CONSTRUCTS: dict[ConstructId, Construct]`, `CONSTRUCT_BY_CODE`, `TIER_CODES =
   {"Foundational":"F","CrossFunctional":"C","Strategic":"S"}`. Codes: LSP, COL, CNG, PSJ, DEP, INT, CAD, ILD.
 
-- [ ] Step 1: tests: valid item round-trips JSON; duplicate key ranks / 3 options / wrong instruction / id prefix not
+- ✅ Step 1: tests: valid item round-trips JSON; duplicate key ranks / 3 options / wrong instruction / id prefix not
   matching construct+tier (`COL-S-001` on a `dependability` item) each raise `ValidationError`; `ItemResponse` with
   `["A","A","B","C"]` or `["A","B","C","E"]` raises; `ranking=None` allowed; all 8 constructs present with unique codes.
-- [ ] Step 2: run, expect import failure. Step 3: implement. Step 4: run, pass. Step 5: commit.
+- ✅ Step 2: run, expect import failure. Step 3: implement. Step 4: run, pass. Step 5: commit.
 
 ### Task 2: Scoring
 
@@ -70,7 +70,7 @@ so every test runs offline.
   `detect_patterns(scores) -> dict[ConstructId, list[str]]` plus cross-test patterns,
   `score_submission(submission, bank: Mapping[str, SJTItem]) -> SoftSkillScoringResult`.
 
-- [ ] Step 1: tests (values exact):
+- ✅ Step 1: tests (values exact):
   - perfect `[A,B,C,D]` vs key A1 B2 C3 D4: d=0, tau 1.0, score 100.0, no inversions, no red flag.
   - total inversion `[D,C,B,A]`: d=6, tau -1.0, score 0.0, red flag.
   - nuance swap `[B,A,C,D]`: d=1, score 83.33 (round 2), one `nuance` inversion, no red flag.
@@ -81,7 +81,7 @@ so every test runs offline.
     d=(0,0,2) with a red flag on one -> Intermediate; d=(2,2,3) -> Beginner; two red flags with mean d<=2 -> Beginner.
   - patterns: `avoidant` option ranked top-2 in 2 items of one construct -> pattern `avoidant` with both item ids.
   - `score_submission` with unknown item id or a `DRAFT` item -> `ScoringError`; duplicate item ids -> `ScoringError`.
-- [ ] Steps 2-5: fail, implement, pass, commit.
+- ✅ Steps 2-5: fail, implement, pass, commit.
 
 ### Task 3: Diagnostic report and gap section
 
@@ -95,12 +95,12 @@ so every test runs offline.
 - Library shape: `{"constructs": {cid: {"why_it_matters", "habits": [3], "reflection": [2]}}, "patterns": {tag:
   {"description", "impact", "habit"}}}` for all 8 constructs and all non-`constructive` tags.
 
-- [ ] Step 1: tests: library has every construct and tag with 3 habits; a construct below required level produces an
+- ✅ Step 1: tests: library has every construct and tag with 3 habits; a construct below required level produces an
   `ImprovementArea` with exactly 3 habits; with an `avoidant` pattern the third habit is the pattern habit and
   `what_to_improve` names the pattern; a construct at or above required level with no flags is listed in strengths; the
   report always carries the provisional caveat; gap section marks `matched` / `needs_improvement` per construct and has
   no readiness fields.
-- [ ] Steps 2-5.
+- ✅ Steps 2-5.
 
 ### Task 4: Linter
 
@@ -111,10 +111,10 @@ so every test runs offline.
 `READING_GRADE_SCENARIO`, `READING_GRADE_OPTION`, `OPTION_GRADE_SPREAD` (warning), `KEY_LONGEST` (warning),
 `JARGON`, `GENDERED_LANGUAGE`, `IDIOM`, `DUPLICATE_OPTIONS` (token Jaccard >= 0.6). `passed` is false iff any error.
 
-- [ ] Step 1: tests: a clean fixture item passes; 60-word scenario fails `SCENARIO_LENGTH`; one option 40% longer than
+- ✅ Step 1: tests: a clean fixture item passes; 60-word scenario fails `SCENARIO_LENGTH`; one option 40% longer than
   mean fails parity; "he"/"chairman" flagged; "deploy the API" flagged as jargon; "ballpark" flagged as idiom; two
   near-identical options flagged; `count_words("don't follow-up 3 days") == 4`.
-- [ ] Steps 2-5.
+- ✅ Steps 2-5.
 
 ### Task 5: Required levels from O*NET
 
@@ -130,12 +130,12 @@ with a small inline table (no dependency on git-ignored datasets).
 `override|llm|fuzzy`, score), `match_occupation(title, table, picker=None, overrides=None, min_score=0.5) -> OccupationMatch | None`,
 `gemini_occupation_picker(api_key, model="gemini-3.5-flash-lite") -> Callable[[str, list], str | None]`.
 
-- [ ] Step 1: tests: tie at cut goes lower; multi-anchor mean of tiers rounds half up (B+A -> I, I+A -> A);
+- ✅ Step 1: tests: tie at cut goes lower; multi-anchor mean of tiers rounds half up (B+A -> I, I+A -> A);
   `integrity`/`composure_adaptability` take the median of the other six with `source="onet_proxy"`; "Junior" level
   shifts down one, floor Beginner; "Senior" no shift; override wins over picker; picker returning a code not in the
   shortlist is ignored and fuzzy top result used if score >= min_score; nonsense title returns `None`.
-- [ ] Step 2-4. Step 5: run the build script against `datasets/O-net`, check 910 occupations, commit JSON + code.
+- ✅ Step 2-4. Step 5: run the build script against `datasets/O-net`, check 910 occupations, commit JSON + code.
 
 ### Task 6: Checkpoint review
 
-- [ ] Full test suite passes; review the diff against the spec; fix findings; update spec if behaviour changed.
+- ✅ Full test suite passes; review the diff against the spec; fix findings; update spec if behaviour changed.

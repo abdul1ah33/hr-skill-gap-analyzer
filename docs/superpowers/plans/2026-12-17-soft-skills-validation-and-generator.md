@@ -31,7 +31,7 @@ behind an injectable `LLMCall`), CLI in `app/scripts/sjt_sme_review.py`. Golden 
 
 ---
 
-### Task 1: Kendall's W and SME packet
+### Task 1: Kendall's W and SME packet ✅
 Files: `validation/__init__.py`, `validation/kendall_w.py`, `validation/sme_packet.py`, `app/scripts/sjt_sme_review.py`;
 tests `test_kendall_w.py`, `test_sme_packet.py`.
 Interfaces: `kendall_w(rankings: list[Mapping[str,int]]) -> ConcordanceResult(w, chi_square, df, p_value,
@@ -43,14 +43,14 @@ Tests: perfect agreement W = 1; two opposite raters W = 0; hand-computed W for a
 export -> fill -> load -> apply promotes a consistent item and marks a disputed one SME_REVISE; W high but SMEs
 agree on a different best option -> SME_REVISE; invalid rank rows rejected.
 
-### Task 2: Pilot item analysis
+### Task 2: Pilot item analysis ✅
 Files: `validation/item_analysis.py`; test `test_item_analysis.py`.
 Interfaces: `cronbach_alpha(m)`, `mcdonald_omega(m)` (one factor, iterated principal axis on the correlation
 matrix), `corrected_item_total(m)`, `option_endorsement(responses)`, `analyse_scale(m, item_ids) -> ScaleAnalysis`.
 Tests: parallel items alpha 1.0; hand-computed alpha; simulated one-factor data (loading 0.7, 4 items, N 5000) omega
 0.79 +- 0.02; zero-variance item excluded and reported.
 
-### Task 3: Generator with critic
+### Task 3: Generator with critic ✅
 Files: `generator.py`; test `test_generator.py` (fake LLM).
 Interfaces: `LLMCall = Callable[[str system, str prompt, type[BaseModel] schema], str json]`,
 `gemini_llm(api_key, model)`, `TENSIONS: dict[ConstructId, list[str]]`, `generate_item(construct_id, tier,
@@ -59,6 +59,6 @@ Tests: key ranks land on shuffled letters; critic output is what gets linted; li
 prompt; schema-invalid JSON counts as an attempt; after max attempts the item is LINT_FAILED with its report;
 provenance records model, prompt version, critic passes.
 
-### Task 4: Golden items
+### Task 4: Golden items ✅
 Generate one item for each of 3 constructs at 3 tiers, lint, review each against the item standards (realism,
 neutrality, plausible rank 3-4, no length or politeness cue), fix or regenerate, save to `data/golden_items.jsonl`.
