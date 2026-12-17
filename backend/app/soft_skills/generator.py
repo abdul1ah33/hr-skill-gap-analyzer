@@ -37,7 +37,9 @@ logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "sjt-gen-2026-12-17.v3"
 # Item quality depends on the model; flash-lite produced indefensible keys in the golden-item review
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
+# Tried in order by the bank builder: the next model takes over when one is unavailable or out of quota
+DEFAULT_MODELS = ("gemini-3.5-flash", "gemini-3.8-flash", "gemini-3-flash-preview")
 DRAFT_TEMPERATURE = 0.9
 CRITIC_TEMPERATURE = 0.2
 
@@ -270,6 +272,34 @@ class ServiceUnavailable(GenerationStopped):
     """Gemini kept returning server errors (500/503/504) after all retries."""
 
 
+class FallbackLLM:
+    """
+    Tries a list of LLM calls in order. When the current one raises GenerationStopped
+    (quota used up, or service unavailable after its own retries) the next one takes
+    over for the rest of the run; when the last one stops, the error is raised.
+    """
+
+    def __init__(self, calls: Sequence[LLMCall]):
+        if not calls:
+            raise ValueError("FallbackLLM needs at least one call")
+        self.calls = list(calls)
+        self.index = 0
+
+    @property
+    def model_name(self) -> Optional[str]:
+        return getattr(self.calls[self.index], "model_name", None)
+
+    def __call__(self, system: str, prompt: str, schema: type[BaseModel], temperature: float) -> str:
+        while True:
+            try:
+                return self.calls[self.index](system, prompt, schema, temperature)
+            except GenerationStopped as e:
+                if self.index + 1 >= len(self.calls):
+                    raise
+                logger.warning("%s stopped (%s); switching to the next model", self.model_name, str(e)[:120])
+                self.index += 1
+
+
 _RETRY_IN = re.compile(r"retry in ([0-9.]+)s", re.IGNORECASE)
 
 
@@ -437,8 +467,6 @@ def generate_item(
     rng = rng or random.Random()
     tension = tension or rng.choice(TENSIONS[construct_id])
     brief = _brief(construct_id, tier, tension, avoid)
-    model = model_name or getattr(llm, "model_name", None)
-
     current: Optional[dict] = None      # the draft the critic works on next
     lint_errors: list[str] = []
     last_item: Optional[SJTItem] = None
@@ -459,7 +487,8 @@ def generate_item(
             rng.shuffle(letters)
             provenance = Provenance(
                 source="llm",
-                model=model,
+                # read late: a fallback chain may have switched model during the item
+                model=model_name or getattr(llm, "model_name", None),
                 prompt_version=PROMPT_VERSION,
                 critic_passes=critic_passes,
                 created_at=datetime.now(timezone.utc),

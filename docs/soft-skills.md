@@ -100,8 +100,9 @@ python -m app.scripts.build_sjt_bank --retry-failed # regenerate LINT_FAILED ite
 ```
 
 Each item: Gemini draft -> adversarial critic (pairwise key check, cartoon villains, length and politeness cues,
-jargon, construct fit) -> linter; lint errors go back to the critic (up to 4 attempts). Model `gemini-3.8-flash`
-by default (`--model`); `gemini-3.5-flash-lite` produced indefensible keys in the golden-item review. Calls are
+jargon, construct fit) -> linter; lint errors go back to the critic (up to 4 attempts). Models
+`gemini-3.5-flash`, then `gemini-3.8-flash`, then `gemini-3-flash-preview` by default (`--model`, comma-separated;
+the next model takes over when one is out of quota or unavailable); `gemini-3.5-flash-lite` produced indefensible keys in the golden-item review. Calls are
 spaced for the free tier (15 per minute); a daily quota stops the run with exit code 2, and re-running continues.
 
 ## Validation

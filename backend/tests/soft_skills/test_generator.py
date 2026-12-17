@@ -144,3 +144,22 @@ def test_draft_prompt_includes_a_golden_example_from_another_construct():
     assert "reviewed example" in prompt
     integrity_scenario = next(i.scenario for i in golden if i.construct_id == "integrity")
     assert integrity_scenario[:40] not in prompt
+
+
+def test_fallback_switches_model_and_records_the_one_used():
+    from app.soft_skills.generator import FallbackLLM, GenerationStopped, QuotaExhausted
+
+    def down(system, prompt, schema, temperature):
+        raise QuotaExhausted("daily quota")
+    down.model_name = "model-a"
+
+    good = draft_json()
+    backup = FakeLLM([good, critic_json(good)])
+    backup.model_name = "model-b"
+    chain = FallbackLLM([down, backup])
+    item = generate_item("collaboration", "Foundational", 1, chain, rng=random.Random(1))
+    assert item.provenance.model == "model-b"
+    assert chain.index == 1
+
+    with pytest.raises(GenerationStopped):
+        FallbackLLM([down])("s", "p", DraftItem, 0.2)

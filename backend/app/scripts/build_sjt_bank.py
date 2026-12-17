@@ -21,7 +21,7 @@ from pathlib import Path
 
 from app.soft_skills.bank import BANK_PATH, load_bank
 from app.soft_skills.bank_builder import build_bank, item_id_for, plan_targets
-from app.soft_skills.generator import DEFAULT_MODEL, gemini_llm
+from app.soft_skills.generator import DEFAULT_MODELS, FallbackLLM, gemini_llm
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 for noisy in ("httpx", "httpcore", "google_genai"):
@@ -33,7 +33,8 @@ def main() -> int:
     parser.add_argument("--bank", type=Path, default=BANK_PATH)
     parser.add_argument("--per-tier", type=int, default=5, help="items per construct and tier (default 5)")
     parser.add_argument("--constructs", help="comma-separated construct ids (default: all 8)")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model", default=",".join(DEFAULT_MODELS),
+                        help="comma-separated Gemini models, tried in order when one is unavailable or out of quota")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--max-attempts", type=int, default=4)
     parser.add_argument("--retry-failed", action="store_true")
@@ -61,13 +62,12 @@ def main() -> int:
         return 1
 
     stats = build_bank(
-        gemini_llm(api_key, model=args.model),
+        FallbackLLM([gemini_llm(api_key, model=m.strip()) for m in args.model.split(",") if m.strip()]),
         args.bank,
         todo,
         seed=args.seed,
         max_attempts=args.max_attempts,
         retry_failed=args.retry_failed,
-        model_name=args.model,
     )
     print(
         f"Generated {stats.generated} (lint passed {stats.passed}, failed {stats.failed}), "
