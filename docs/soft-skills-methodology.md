@@ -7,7 +7,7 @@
 Eight universal soft skills, each anchored to the U.S. Department of Labor's O*NET Content Model:
 Listening & Social Perceptiveness, Collaboration & Coordination, Conflict & Negotiation, Problem Solving &
 Judgment, Dependability & Accountability, Integrity & Ethical Judgment, Composure & Adaptability, and Initiative &
-Leadership. Each maps to named O*NET Skills (e.g. 2.B.1.d Negotiation) or Work Styles (e.g. 1.C.5.c Integrity) and
+Leadership. Each maps to named O*NET Skills (e.g. 2.B.1.d Negotiation) or Work Styles (e.g. 1.D.3.d Integrity) and
 has behavioural descriptions for three levels: Beginner, Intermediate and Advanced.
 
 ## How we measure it

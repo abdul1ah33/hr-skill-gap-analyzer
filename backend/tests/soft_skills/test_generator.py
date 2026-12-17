@@ -125,7 +125,7 @@ def test_prompt_carries_construct_tier_and_avoid_list():
                   tension="pressure from a senior person to bend a rule", avoid=["A supplier offers a gift"])
     prompt = llm.calls[0]["prompt"]
     assert "Integrity & Ethical Judgment" in prompt
-    assert "1.C.5.c" in prompt
+    assert "1.D.3.d" in prompt
     assert "Strategic" in prompt
     assert "pressure from a senior person to bend a rule" in prompt
     assert "A supplier offers a gift" in prompt

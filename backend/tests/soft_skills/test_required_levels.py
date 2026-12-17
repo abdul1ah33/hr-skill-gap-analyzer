@@ -51,7 +51,7 @@ def test_single_anchor_construct():
     levels = required_levels_for_occupation("13-1071.00", table_with(all_at(3.5)))
     assert levels["collaboration"].level == "Advanced"
     assert levels["collaboration"].source == "onet"
-    assert levels["collaboration"].element_levels == {"2.B.1.b": 3.5}
+    assert levels["collaboration"].element_levels == {"1.D.2.d": 3.5, "2.B.1.b": 3.5}
 
 
 def test_multi_anchor_mean_rounds_half_up():
@@ -63,14 +63,25 @@ def test_multi_anchor_mean_rounds_half_up():
     assert levels["conflict_negotiation"].level == "Advanced"
 
 
-def test_proxy_constructs_use_median_of_the_other_six():
-    lv = all_at(1.0)  # everything Beginner ...
-    lv["2.B.1.b"] = lv["2.B.5.a"] = lv["2.B.5.d"] = 3.5  # ... except collaboration, dependability, leadership
-    lv["2.B.2.i"] = lv["2.B.4.e"] = lv["2.A.2.a"] = 3.5  # and problem solving -> 4 Advanced, 2 Beginner
+def test_work_styles_give_integrity_and_composure_their_own_level():
+    lv = all_at(1.0)
+    lv["1.D.3.d"] = 3.5                                   # Integrity WI high -> Advanced
+    lv["1.D.4.a"], lv["1.D.4.b"], lv["1.D.1.f"] = 3.5, 3.5, 1.0  # 2 Advanced + 1 Beginner -> mean 2.33 -> Intermediate
     levels = required_levels_for_occupation("13-1071.00", table_with(lv))
-    for proxy in ("integrity", "composure_adaptability"):
+    assert levels["integrity"].source == "onet"
+    assert levels["integrity"].level == "Advanced"
+    assert levels["composure_adaptability"].level == "Intermediate"
+    assert "1.D.3.d WI 3.5" in levels["integrity"].rule
+
+
+def test_proxy_when_occupation_has_no_work_styles_ratings():
+    lv = {eid: v for eid, v in all_at(1.0).items() if not eid.startswith("1.D.")}
+    lv["2.B.1.b"] = lv["2.B.5.a"] = 3.5                   # collaboration, dependability Advanced
+    lv["2.B.2.i"] = lv["2.B.4.e"] = lv["2.A.2.a"] = 3.5   # problem solving Advanced; LSP, CNG Beginner
+    levels = required_levels_for_occupation("13-1071.00", table_with(lv))
+    for proxy in ("integrity", "composure_adaptability", "initiative_leadership"):
         assert levels[proxy].source == "onet_proxy"
-        assert levels[proxy].level == "Advanced"
+        assert levels[proxy].level == "Advanced"          # median of 3 Advanced + 2 Beginner
     assert len(levels) == 8
 
 
@@ -139,6 +150,8 @@ def test_build_from_csv(tmp_path: Path):
     rows = []
     for i, soc in enumerate(["11-1011.00", "13-1071.00", "53-7021.00"]):
         for eid in LEVEL_ELEMENT_IDS:
+            if eid.startswith("1.D."):
+                continue
             rows.append([soc, f"Occ {i}", eid, "x", "LV", "Level", str(1.0 + i), "8", "0", "0", "0", "N", "N", "", ""])
             rows.append([soc, f"Occ {i}", eid, "x", "IM", "Importance", "3", "8", "0", "0", "0", "N", "", "", ""])
     rows.append(["53-7021.00", "Occ 2", "2.B.1.b", "x", "LV", "Level", "9", "8", "0", "0", "0", "Y", "N", "", ""])
@@ -147,16 +160,27 @@ def test_build_from_csv(tmp_path: Path):
             writer = csv.writer(f)
             writer.writerow(header)
             writer.writerows(rows if name == "transferable_skills.csv" else [])
+    styles_header = ["O*NET-SOC Code", "Title", "Element ID", "Element Name", "Scale ID", "Scale Name",
+                     "Data Value", "Date", "Domain Source"]
+    with open(tmp_path / "work_styles.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(styles_header)
+        for i, soc in enumerate(["11-1011.00", "13-1071.00", "53-7021.00"]):
+            for eid in LEVEL_ELEMENT_IDS:
+                if eid.startswith("1.D."):
+                    writer.writerow([soc, f"Occ {i}", eid, "x", "WI", "Work Styles Impact", str(i - 1.0), "", ""])
+                    writer.writerow([soc, f"Occ {i}", eid, "x", "DR", "Distinctiveness Rank", "5", "", ""])
     built = build_onet_levels(tmp_path)
     assert set(built["occupations"]) == {"11-1011.00", "13-1071.00", "53-7021.00"}
     assert built["occupations"]["53-7021.00"]["levels"]["2.B.1.b"] == 3.0  # suppressed row ignored
+    assert built["occupations"]["11-1011.00"]["levels"]["1.D.3.d"] == -1.0  # WI read, DR ignored
     assert set(built["cut_points"]) == set(LEVEL_ELEMENT_IDS)
     assert "O*NET" in built["attribution"]
 
 
 def test_committed_table_is_complete():
     table = load_onet_levels()
-    assert len(table["occupations"]) == 910
+    assert len(table["occupations"]) == 923  # 910 with Skills ratings + 13 rated only for Work Styles
     assert set(table["cut_points"]) == set(LEVEL_ELEMENT_IDS)
     for eid, cuts in table["cut_points"].items():  # mid-rank tertiles keep every third reasonably sized
         tiers = [tier_for(o["levels"][eid], cuts) for o in table["occupations"].values() if eid in o["levels"]]

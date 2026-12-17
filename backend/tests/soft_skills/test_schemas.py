@@ -76,5 +76,6 @@ def test_all_eight_constructs_with_unique_codes():
     for construct in CONSTRUCTS.values():
         assert set(construct.behavioral_anchors) == {"Beginner", "Intermediate", "Advanced"}
         assert construct.anchors
-    proxies = {c.id for c in CONSTRUCTS.values() if not c.level_elements}
-    assert proxies == {"integrity", "composure_adaptability"}
+        assert construct.level_elements == tuple(a.element_id for a in construct.anchors)
+        for anchor in construct.anchors:  # current O*NET codes: Skills 2.*, revised Work Styles 1.D.*
+            assert anchor.element_id.startswith("2." if anchor.domain == "Skill" else "1.D.")

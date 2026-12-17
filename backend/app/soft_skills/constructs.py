@@ -1,14 +1,15 @@
 """
 The 8 universal soft-skill constructs, anchored to the O*NET Content Model.
 
-Skills Element IDs (2.A.*, 2.B.*) are checked against the O*NET Skills files in
-datasets/O-net. Work Styles IDs (1.C.*) are the pre-2025 O*NET codes; O*NET revised
-Work Styles in 2025, so re-check them against the current reference before the bank
-is frozen.
+Skills Element IDs (2.A.*, 2.B.*) are checked against the O*NET Skills files and
+Work Styles IDs (1.D.*) against the revised Work Styles taxonomy of O*NET 30.1+
+(checked against the O*NET 31.1 Content Model Reference). The pre-2025 1.C.* codes
+no longer exist.
 
-`level_elements` are the Skills elements whose O*NET Level (LV) ratings give the
-required level for a position. An empty tuple means the construct has no O*NET
-Level data and uses the proxy rule in required_levels.py.
+`level_elements` are the elements whose O*NET ratings give the required level for a
+position: Level (LV, 0-7) for Skills, Work Styles Impact (WI, -3 to +3) for Work
+Styles. Every construct uses all of its anchors. An occupation with no rating for
+any of a construct's elements falls back to the proxy rule in required_levels.py.
 """
 from __future__ import annotations
 
@@ -84,8 +85,8 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
             "Working cooperatively with others and adjusting one's actions to theirs so that shared work "
             "moves forward."
         ),
-        anchors=(_style("1.C.3.a", "Cooperation"), _skill("2.B.1.b", "Coordination")),
-        level_elements=("2.B.1.b",),
+        anchors=(_style("1.D.2.d", "Cooperation"), _skill("2.B.1.b", "Coordination")),
+        level_elements=("1.D.2.d", "2.B.1.b"),
         behavioral_anchors={
             "Beginner": "Does their own part and hands it off without checking how it fits.",
             "Intermediate": "Aligns timing with peers and closes loose ends on shared work.",
@@ -136,8 +137,8 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
             "Being reliable and responsible in fulfilling obligations, managing one's time and owning "
             "the outcome when things slip."
         ),
-        anchors=(_style("1.C.5.a", "Dependability"), _skill("2.B.5.a", "Time Management")),
-        level_elements=("2.B.5.a",),
+        anchors=(_style("1.D.3.c", "Dependability"), _skill("2.B.5.a", "Time Management")),
+        level_elements=("1.D.3.c", "2.B.5.a"),
         behavioral_anchors={
             "Beginner": "Keeps commitments when it is easy to do so.",
             "Intermediate": "Warns early when a commitment is at risk and renegotiates it.",
@@ -149,8 +150,8 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
         code="INT",
         name="Integrity & Ethical Judgment",
         definition="Being honest and ethical, and holding to standards when there is pressure to bend them.",
-        anchors=(_style("1.C.5.c", "Integrity"),),
-        level_elements=(),
+        anchors=(_style("1.D.3.d", "Integrity"),),
+        level_elements=("1.D.3.d",),
         behavioral_anchors={
             "Beginner": "Follows explicit rules but does not notice grey areas.",
             "Intermediate": "Spots grey areas and raises them instead of quietly going along.",
@@ -166,11 +167,11 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
             "including adjusting plans when circumstances shift."
         ),
         anchors=(
-            _style("1.C.4.a", "Self-Control"),
-            _style("1.C.4.b", "Stress Tolerance"),
-            _style("1.C.4.c", "Adaptability/Flexibility"),
+            _style("1.D.4.b", "Self-Control"),
+            _style("1.D.4.a", "Stress Tolerance"),
+            _style("1.D.1.f", "Adaptability"),
         ),
-        level_elements=(),
+        level_elements=("1.D.4.b", "1.D.4.a", "1.D.1.f"),
         behavioral_anchors={
             "Beginner": "Reacts to the pressure of the moment.",
             "Intermediate": "Stays steady and re-plans when things change.",
@@ -185,10 +186,8 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
             "Taking on responsibilities and challenges without being asked, and offering direction "
             "that others choose to follow."
         ),
-        anchors=(_style("1.C.1.c", "Initiative"), _style("1.C.2.b", "Leadership")),
-        # O*NET has no Skills Level data for Initiative or Leadership; Management of
-        # Personnel Resources is the closest Skills element for "leading people" demand.
-        level_elements=("2.B.5.d",),
+        anchors=(_style("1.D.1.e", "Initiative"), _style("1.D.1.i", "Leadership Orientation")),
+        level_elements=("1.D.1.e", "1.D.1.i"),
         behavioral_anchors={
             "Beginner": "Waits for direction before acting.",
             "Intermediate": "Takes on unowned problems within their own scope.",
@@ -200,7 +199,12 @@ _CONSTRUCT_LIST: tuple[Construct, ...] = (
 CONSTRUCTS: dict[str, Construct] = {c.id: c for c in _CONSTRUCT_LIST}
 CONSTRUCT_BY_CODE: dict[str, Construct] = {c.code: c for c in _CONSTRUCT_LIST}
 
-# Every O*NET Skills element whose Level data the engine needs
+# Every O*NET element whose ratings the engine needs
 LEVEL_ELEMENT_IDS: tuple[str, ...] = tuple(
     sorted({eid for c in _CONSTRUCT_LIST for eid in c.level_elements})
 )
+
+# The O*NET scale read for each element: Level for Skills, Work Styles Impact for Work Styles
+ELEMENT_SCALES: dict[str, str] = {
+    a.element_id: ("LV" if a.domain == "Skill" else "WI") for c in _CONSTRUCT_LIST for a in c.anchors
+}

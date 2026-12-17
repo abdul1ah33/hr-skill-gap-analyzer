@@ -36,17 +36,17 @@ SoftSkillGapSection  (stored and shown next to GapAnalysisReport, never merged i
 | Code | Construct | O*NET anchors |
 |---|---|---|
 | LSP | Listening & Social Perceptiveness | 2.A.1.b Active Listening, 2.B.1.a Social Perceptiveness |
-| COL | Collaboration & Coordination | 1.C.3.a Cooperation, 2.B.1.b Coordination |
+| COL | Collaboration & Coordination | 1.D.2.d Cooperation, 2.B.1.b Coordination |
 | CNG | Conflict & Negotiation | 2.B.1.d Negotiation, 2.B.1.c Persuasion |
 | PSJ | Problem Solving & Judgment | 2.B.2.i Complex Problem Solving, 2.B.4.e Judgment and Decision Making, 2.A.2.a Critical Thinking |
-| DEP | Dependability & Accountability | 1.C.5.a Dependability, 2.B.5.a Time Management |
-| INT | Integrity & Ethical Judgment | 1.C.5.c Integrity |
-| CAD | Composure & Adaptability | 1.C.4.a Self-Control, 1.C.4.b Stress Tolerance, 1.C.4.c Adaptability/Flexibility |
-| ILD | Initiative & Leadership | 1.C.1.c Initiative, 1.C.2.b Leadership |
+| DEP | Dependability & Accountability | 1.D.3.c Dependability, 2.B.5.a Time Management |
+| INT | Integrity & Ethical Judgment | 1.D.3.d Integrity |
+| CAD | Composure & Adaptability | 1.D.4.b Self-Control, 1.D.4.a Stress Tolerance, 1.D.1.f Adaptability |
+| ILD | Initiative & Leadership | 1.D.1.e Initiative, 1.D.1.i Leadership Orientation |
 
 Definitions and Beginner / Intermediate / Advanced behavioural anchors: `app/soft_skills/constructs.py`.
-Work Styles IDs (1.C.*) are the pre-2025 O*NET codes; re-check them against the current O*NET Work Styles
-reference before the bank is frozen.
+Work Styles IDs are the revised `1.D.*` codes (O*NET 30.1+, checked against the 31.1 Content Model Reference);
+the pre-2025 `1.C.*` codes no longer exist.
 
 ## Scoring (version `2026-12-15.v1`, provisional)
 
@@ -69,9 +69,11 @@ answers always produce the same report.
 `python -m app.scripts.build_onet_levels` from the git-ignored `datasets/O-net`).
 
 1. Occupation: `data/onet_occupation_overrides.json` (`{"position title in lowercase": "SOC code"}`) first, then
-   Gemini choosing from all 910 O*NET occupations using title and description, then a near-exact title match.
-2. Each anchor's O*NET Level is placed in its tertile across all occupations (mid-rank percentile cut points).
-3. Integrity and Composure have no O*NET Level data: median of the other constructs (`source: onet_proxy`).
+   Gemini choosing from all 923 O*NET occupations using title and description, then a near-exact title match.
+2. Each anchor's O*NET rating (Skills Level LV, or Work Styles Impact WI for Work Styles) is placed in its tertile
+   across all occupations (mid-rank percentile cut points); a construct takes the mean of its anchors' tiers.
+3. If O*NET has no rating for any of a construct's anchors in the occupation (Work Styles are rated for 891
+   occupations), the construct takes the median of the others (`source: onet_proxy`; about 2% of cases).
 4. Junior / entry / trainee / intern / apprentice positions: one level lower.
 
 Check the matches once per client and add overrides where Gemini picks a manager occupation for a

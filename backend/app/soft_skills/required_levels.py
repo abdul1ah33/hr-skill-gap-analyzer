@@ -1,15 +1,18 @@
 """
-Required soft-skill level per position, derived from O*NET Level (LV) data.
+Required soft-skill level per position, derived from O*NET ratings: Skills Level (LV)
+and Work Styles Impact (WI).
 
 1. The position is matched to one O*NET-SOC occupation: a manual override, else a
    Gemini pick from all occupations, else a near-exact fuzzy title match.
-2. For each Skills element anchoring a construct, the occupation's LV (0-7) is placed
-   in that element's tertile across all O*NET occupations (mid-rank percentile, see
-   tertile_cut_points): LV <= first cut Beginner, LV <= second cut Intermediate, else Advanced.
+2. For each element anchoring a construct, the occupation's rating (Skills LV 0-7 or
+   Work Styles WI -3..+3) is placed in that element's tertile across all O*NET occupations
+   (mid-rank percentile, see tertile_cut_points): rating <= first cut Beginner,
+   <= second cut Intermediate, else Advanced.
 3. A construct with several elements takes the mean of their tier ranks (1-3),
    rounded half up.
-4. Constructs without O*NET Skills Level data (integrity, composure_adaptability)
-   take the median of the other constructs' ranks, rounded half up (source onet_proxy).
+4. If an occupation has no rating for any element of a construct (O*NET rates Work
+   Styles for 891 occupations, Skills for 910), that construct takes the median of the
+   other constructs' ranks, rounded half up (source onet_proxy).
 5. Junior / entry / trainee positions go down one level (floor Beginner).
 
 The LVs and cut points come from data/onet_levels.json, built from the O*NET database
@@ -31,7 +34,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from app.soft_skills.constructs import CONSTRUCTS, LEVEL_ELEMENT_IDS, PROFICIENCY_ORDER
+from app.soft_skills.constructs import CONSTRUCTS, ELEMENT_SCALES, LEVEL_ELEMENT_IDS, PROFICIENCY_ORDER
 from app.soft_skills.schemas import RequiredLevel
 
 logger = logging.getLogger(__name__)
@@ -40,12 +43,12 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 LEVELS_PATH = DATA_DIR / "onet_levels.json"
 OVERRIDES_PATH = DATA_DIR / "onet_occupation_overrides.json"
 
-ONET_FILES = ("essential_skills.csv", "transferable_skills.csv")
+ONET_FILES = ("essential_skills.csv", "transferable_skills.csv", "work_styles.csv")
 ATTRIBUTION = (
     "This data includes information from the O*NET Database by the U.S. Department of Labor, "
     "Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. "
-    "O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level scale extracts and tertile "
-    "cut points); USDOL/ETA has not approved, endorsed or tested these modifications."
+    "O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level and Work Styles Impact extracts and "
+    "tertile cut points); USDOL/ETA has not approved, endorsed or tested these modifications."
 )
 
 JUNIOR_PATTERN = re.compile(r"\b(junior|jr|entry|trainee|intern|internship|apprentice)\b", re.IGNORECASE)
@@ -61,7 +64,7 @@ Picker = Callable[[str, Optional[str], list[tuple[str, str]]], Optional[str]]
 # Building and loading the O*NET extract
 # ---------------------------------------------------------------------------
 def build_onet_levels(dataset_dir: Path) -> dict:
-    """Extract the LV ratings the engine needs and compute tertile cut points."""
+    """Extract the LV / WI ratings the engine needs and compute tertile cut points."""
     occupations: dict[str, dict] = {}
     for name in ONET_FILES:
         path = Path(dataset_dir) / name
@@ -71,9 +74,10 @@ def build_onet_levels(dataset_dir: Path) -> dict:
             for row in csv.DictReader(f):
                 soc = row["O*NET-SOC Code"]
                 entry = occupations.setdefault(soc, {"title": row["Title"], "levels": {}})
-                if row["Scale ID"] != "LV" or row["Element ID"] not in LEVEL_ELEMENT_IDS:
+                eid = row["Element ID"]
+                if eid not in LEVEL_ELEMENT_IDS or row["Scale ID"] != ELEMENT_SCALES[eid]:
                     continue
-                if row["Recommend Suppress"] == "Y":  # O*NET flags the estimate as unreliable
+                if row.get("Recommend Suppress") == "Y":  # O*NET flags the estimate as unreliable
                     continue
                 entry["levels"][row["Element ID"]] = float(row["Data Value"])
 
@@ -81,7 +85,7 @@ def build_onet_levels(dataset_dir: Path) -> dict:
     for eid in LEVEL_ELEMENT_IDS:
         values = [o["levels"][eid] for o in occupations.values() if eid in o["levels"]]
         if len(values) < 3:
-            raise ValueError(f"not enough O*NET Level data for element {eid}")
+            raise ValueError(f"not enough O*NET data for element {eid}")
         cut_points[eid] = tertile_cut_points(values)
 
     return {
@@ -182,7 +186,9 @@ def required_levels_for_occupation(
         ranks = [_rank(tier_for(lv, cuts[eid])) for eid, lv in present.items()]
         mean_rank = sum(ranks) / len(ranks)
         measured[construct.id] = mean_rank
-        detail = ", ".join(f"{eid} LV {lv:g} -> {tier_for(lv, cuts[eid])}" for eid, lv in present.items())
+        detail = ", ".join(
+            f"{eid} {ELEMENT_SCALES[eid]} {lv:g} -> {tier_for(lv, cuts[eid])}" for eid, lv in present.items()
+        )
         results[construct.id] = finish(
             construct.id, mean_rank, "onet", present,
             f"O*NET tertiles across occupations ({detail}); mean of tier ranks rounded half up",
@@ -195,7 +201,7 @@ def required_levels_for_occupation(
                 continue
             results[construct.id] = finish(
                 construct.id, median_rank, "onet_proxy", {},
-                "No O*NET Skills Level data for this construct; median of the other constructs' levels",
+                "O*NET has no rating for this construct's elements in this occupation; median of the other constructs' levels",
             )
     return {cid: results[cid] for cid in CONSTRUCTS if cid in results}
 
