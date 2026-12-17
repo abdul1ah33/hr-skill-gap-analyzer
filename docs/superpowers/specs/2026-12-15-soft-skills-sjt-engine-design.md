@@ -142,8 +142,10 @@ Every required level carries its provenance (SOC code, element LVs, cut points, 
   item answered can reach Intermediate at most.
 - Unanswered items (no ranking, e.g. time ran out) score 0 and count in the mean, but produce no inversions, red
   flags or patterns.
-- Patterns: a non-optimal `behavior_tag` placed in the top 2 on 2 or more items of the same construct (or 3 or more
-  items across the test) is recorded as a pattern code, with the item ids as evidence.
+- Patterns: a tag is "overrated" on an item when its option is placed 1st or 2nd and better than its key rank
+  (`constructive` options never count; a `tactical` option counts only when placed 1st). A tag overrated on 2 or
+  more items of the same construct (or 3 or more items across the test) is recorded as a pattern code, with the item
+  ids as evidence.
 
 ## Diagnostic report
 
