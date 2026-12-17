@@ -319,6 +319,7 @@ def gemini_llm(
     """
     from google import genai
     from google.genai import types
+    import httpx
     from google.genai.errors import ClientError, ServerError
 
     # Without a timeout a stalled request blocks the run forever
@@ -346,7 +347,8 @@ def gemini_llm(
                     ),
                 )
                 return response.text or ""
-            except ServerError as e:  # 500 / 503 high demand / 504 deadline
+            # 500 / 503 high demand / 504 deadline, or our own request timeout / dropped connection
+            except (ServerError, httpx.TimeoutException, httpx.TransportError) as e:
                 server_errors += 1
                 if server_errors >= max_retries:
                     raise ServiceUnavailable(f"Gemini {model} unavailable after {max_retries} tries: {e}") from e

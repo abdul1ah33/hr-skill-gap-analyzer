@@ -163,3 +163,30 @@ def test_fallback_switches_model_and_records_the_one_used():
 
     with pytest.raises(GenerationStopped):
         FallbackLLM([down])("s", "p", DraftItem, 0.2)
+
+
+def test_gemini_adapter_retries_a_client_timeout(monkeypatch):
+    import types
+
+    import httpx
+
+    from app.soft_skills import generator
+
+    calls = []
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            calls.append(kwargs["model"])
+            if len(calls) == 1:
+                raise httpx.ReadTimeout("The read operation timed out")
+            return types.SimpleNamespace(text='{"ok": 1}')
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.models = FakeModels()
+
+    monkeypatch.setattr("google.genai.Client", FakeClient)
+    monkeypatch.setattr(generator.time, "sleep", lambda s: None)
+    llm = generator.gemini_llm("key", model="m", min_interval=0)
+    assert llm("s", "p", DraftItem, 0.2) == '{"ok": 1}'
+    assert len(calls) == 2
