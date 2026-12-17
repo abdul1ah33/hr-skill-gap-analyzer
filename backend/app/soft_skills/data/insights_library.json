@@ -1,0 +1,143 @@
+{
+  "version": "2026-12-17.v1",
+  "constructs": {
+    "listening_perceptiveness": {
+      "why_it_matters": "Misreading what people need leads to rework, repeated conversations and decisions that others quietly resist.",
+      "habits": [
+        "In your next three one-to-one conversations, summarise what the other person said in one sentence before you reply, and ask if you got it right.",
+        "When someone pushes back, ask one open question about their concern (\"What worries you most about this?\") before defending your position.",
+        "After meetings, write down one concern someone showed but did not say out loud, and check it with them within a day."
+      ],
+      "reflection": [
+        "In my last disagreement, could I state the other person's main concern in their words?",
+        "When did I last change my approach because of how someone reacted, not just what they said?"
+      ]
+    },
+    "collaboration": {
+      "why_it_matters": "Shared work fails at the handoffs: unchecked assumptions and silent delays turn one person's slip into a team-wide delay.",
+      "habits": [
+        "For each shared task, agree with the other people involved on who does what and by when, and write it where everyone can see it.",
+        "Check in with a dependent colleague as soon as your part or theirs looks at risk, not at the deadline.",
+        "Before handing work over, ask the receiver what they need from it and confirm it meets that."
+      ],
+      "reflection": [
+        "Which shared task this month depended on an agreement nobody wrote down?",
+        "Did I learn about a colleague's delay from them, or from the missed deadline?"
+      ]
+    },
+    "conflict_negotiation": {
+      "why_it_matters": "Disagreements that are avoided or won by pressure come back later as resentment, workarounds and broken agreements.",
+      "habits": [
+        "Raise a disagreement within one working day, privately and directly, starting with the shared goal.",
+        "Before a difficult conversation, write down what the other side needs and one option that would meet both their needs and yours.",
+        "End every agreement by restating who will do what, and follow up once to check it is holding."
+      ],
+      "reflection": [
+        "Which disagreement have I been putting off, and what is it costing?",
+        "In my last negotiation, did the other person leave with something they valued?"
+      ]
+    },
+    "problem_solving_judgment": {
+      "why_it_matters": "Fixing symptoms without understanding causes means the same problem returns and decisions get reversed.",
+      "habits": [
+        "Before acting on a problem, write one sentence on what you think the cause is and what fact would prove you wrong.",
+        "For decisions that are hard to undo, list at least two options with their main cost and risk before choosing.",
+        "After fixing a problem, spend ten minutes asking what allowed it to happen and who needs to know."
+      ],
+      "reflection": [
+        "Which problem have I fixed more than once this quarter?",
+        "For my last important decision, what information did I decide without, and was that a conscious choice?"
+      ]
+    },
+    "dependability": {
+      "why_it_matters": "Others plan around your commitments; a late warning removes their chance to adjust and erodes trust faster than the delay itself.",
+      "habits": [
+        "When you take on a commitment, say the date out loud and put it in your calendar with a check-in two days before.",
+        "The moment a commitment looks at risk, tell the person affected, with a new date and what you need from them.",
+        "When you miss something, state what happened and what you will change, without explaining it away."
+      ],
+      "reflection": [
+        "Which of my current commitments is at risk, and does the person depending on it know?",
+        "When I last missed a deadline, did I describe the cause or defend myself?"
+      ]
+    },
+    "integrity": {
+      "why_it_matters": "Small compromises under pressure set the standard for the whole team and create legal, safety and reputational risk.",
+      "habits": [
+        "When something feels wrong, name it in a neutral question to the right person (\"Is this in line with our policy on X?\") the same day.",
+        "Keep a short written note of what you were asked to do and what you raised, when a request is in a grey area.",
+        "Learn who to go to for guidance on ethics or policy questions before you need them."
+      ],
+      "reflection": [
+        "Is there something I have seen at work that I would not be comfortable explaining to an auditor or customer?",
+        "When I last felt pressure to bend a rule, what made it hard to say something?"
+      ]
+    },
+    "composure_adaptability": {
+      "why_it_matters": "Reactions made under pressure spread to the team, and plans that do not adapt to change fail late and visibly.",
+      "habits": [
+        "When you feel pressure rising, pause before replying to a message or in a meeting, and state the facts before your view.",
+        "When a plan changes, write the new top three priorities within an hour and share them with the people affected.",
+        "After a stressful week, note one thing that helped you stay effective and plan to repeat it."
+      ],
+      "reflection": [
+        "What did I say or send last time I was under pressure that I would phrase differently now?",
+        "How quickly did I adjust my plan after the last unexpected change?"
+      ]
+    },
+    "initiative_leadership": {
+      "why_it_matters": "Problems that nobody owns grow, and teams without someone giving direction lose time waiting for permission.",
+      "habits": [
+        "Each week, pick one unowned problem in your area, tell the people affected you are taking it, and report back on it.",
+        "When you propose a change, bring a concrete first step and invite others to shape it rather than presenting a finished plan.",
+        "When a team is stuck, summarise where things stand and suggest the next step, even if you are not the most senior person."
+      ],
+      "reflection": [
+        "What problem have I noticed more than twice without acting on it?",
+        "When did someone last follow a direction I suggested, and what made them willing to?"
+      ]
+    }
+  },
+  "patterns": {
+    "tactical": {
+      "description": "tends to rate quick fixes above actions that address the cause and involve the people affected",
+      "impact": "Quick fixes solve today's symptom but leave the cause in place, so the same problem comes back.",
+      "habit": "When you choose a quick fix, also book a short follow-up with the people involved to agree on what caused the problem."
+    },
+    "avoidant": {
+      "description": "tends to rate waiting or staying silent as effective when a problem needs to be raised",
+      "impact": "Delaying difficult conversations lets small problems grow and leaves others without information they need.",
+      "habit": "When you notice a problem that affects others, tell the person concerned within one working day, even if you have no solution yet."
+    },
+    "compliant": {
+      "description": "tends to rate going along with a request as effective even when it conflicts with goals or standards",
+      "impact": "Going along without questioning hides risks from the people who could fix them and lets poor decisions stand.",
+      "habit": "When a request conflicts with a goal or standard, ask one clarifying question about the conflict before agreeing."
+    },
+    "over_controlling": {
+      "description": "tends to rate taking control or doing the work yourself above involving others",
+      "impact": "Taking over removes others' ownership, slows the team down and makes you the bottleneck.",
+      "habit": "Before taking over a task, ask the owner what they need to finish it and agree when you will check in."
+    },
+    "escalating_early": {
+      "description": "tends to rate escalating to a manager as effective before talking with the people directly involved",
+      "impact": "Escalating first damages working relationships and pulls managers into issues peers could solve.",
+      "habit": "Before escalating, talk with the person directly involved once, and escalate only if that conversation fails or the risk is urgent."
+    },
+    "deflecting": {
+      "description": "tends to rate protecting your own position or shifting responsibility as effective",
+      "impact": "Shifting responsibility protects you in the short term but destroys trust and hides the real cause.",
+      "habit": "When something goes wrong, describe your own part in it first before discussing anyone else's."
+    },
+    "aggressive": {
+      "description": "tends to rate confrontational or public responses as effective under pressure",
+      "impact": "Confrontation in the moment makes people defensive, stops honest feedback and damages relationships.",
+      "habit": "Move difficult feedback to a private conversation and describe the specific behaviour and its effect, not the person."
+    },
+    "rule_bending": {
+      "description": "tends to rate bending a rule or standard as acceptable when under pressure",
+      "impact": "Bending rules under pressure creates safety, legal and reputational risk and signals to others that standards are optional.",
+      "habit": "When you feel pressure to bend a rule, state the rule and the risk out loud to the person asking, and ask how they want to proceed."
+    }
+  }
+}
