@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import random
+import re
 import time
 from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
@@ -33,8 +34,9 @@ from app.soft_skills.schemas import KNOWLEDGE_INSTRUCTION, BehaviorTag, Provenan
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "sjt-gen-2026-12-17.v1"
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+PROMPT_VERSION = "sjt-gen-2026-12-17.v2"
+# Item quality depends on the model; flash-lite produced indefensible keys in the golden-item review
+DEFAULT_MODEL = "gemini-3.8-flash"
 DRAFT_TEMPERATURE = 0.9
 CRITIC_TEMPERATURE = 0.2
 
@@ -65,6 +67,13 @@ class DraftItem(BaseModel):
 
 
 class CriticReview(BaseModel):
+    key_check: str = Field(
+        ...,
+        description=(
+            "For each adjacent pair (1 vs 2, 2 vs 3, 3 vs 4): could an experienced manager argue the lower-ranked "
+            "action is better? Answer for each pair with a reason."
+        ),
+    )
     problems: list[str] = Field(..., description="Every problem found in the draft; empty if none.")
     revised: DraftItem
 
@@ -170,11 +179,17 @@ or an accountant. No industry terms, tools, software, job titles beyond generic 
 - No personal names, no gendered words; refer to people by role and use they/them.
 - No idioms or culture-specific references. Plain English, short sentences (reading grade 9 or lower).
 - A genuine dilemma: more than one action must look reasonable. Do not hint at the answer.
-- End with the situation itself, not with a question.
+- End with the situation itself: no question and no closing sentence such as "You must decide how \
+to handle this" or "You need to keep trust", which tells the reader what to value.
+- Do not use words in the scenario that point to the best action (trust, transparency, fairness...).
 
 OPTION RULES
 - Exactly 4 actions, each ONE sentence of 18-26 words, each starting with an action verb \
 ("Ask", "Tell", "Wait", "Finish"...), all at the same level of detail and politeness.
+- Each action is a DIFFERENT strategy. Never two ways of doing the same thing (for example two \
+ways of staying silent).
+- Plain words: mostly one- and two-syllable words; avoid abstract nouns such as transparency, \
+responsibility, accountability, collaboration, communication.
 - Every option includes a short reason clause ("so that...", "since...", "because..."), so that \
 giving a reason is not a cue for any rank.
 - Do not give the best option softening or virtue words ("calmly", "respectfully", "openly", \
@@ -188,6 +203,9 @@ without question, takes over, or escalates before talking to the person.
 - Rank 4, tag deflecting / aggressive / rule_bending / avoidant: erodes trust, shifts blame, \
 confronts, or creates risk. It must still sound like something a stressed, reasonable employee \
 might justify to themselves; never cartoonish, rude or obviously unethical on first reading.
+- Order by effect on the target construct and on the organisation. An action that breaks a rule, \
+hides a problem or creates risk always ranks below one that is merely slow, over-cautious or \
+escalates too early. Asking the right person for guidance is usually reasonable, not the worst choice.
 - rationale: why the action sits at its rank, in terms of the construct.
 - blindspot_if_overrated: what it shows if a test taker ranks this option too high (null for rank 1).
 - blindspot_if_underrated: what it shows if a test taker ranks this option too low (null for rank 4).
@@ -198,8 +216,11 @@ before expert review. Find every problem, then return a corrected item that keep
 idea and construct.
 
 CHECK
-1. Key defensibility: would most experienced managers in any industry agree which action is best \
-and which is worst? If the key order is wrong, fix the intended ranks or the actions.
+1. Key defensibility: imagine five experienced managers from different industries ranking the \
+actions. For each adjacent pair (1 vs 2, 2 vs 3, 3 vs 4) say whether they would agree with the order. \
+If a pair is arguable, rewrite the actions so the order is clear (do not only swap the ranks). An \
+action that breaks a rule, hides a problem or creates risk must rank below one that is merely slow, \
+over-cautious or escalates too early. No two actions may be the same strategy.
 2. Cartoon villains: rank 3 and rank 4 must read as plausible choices a stressed employee could \
 justify. Rewrite anything rude, lazy-sounding or obviously unethical on first reading.
 3. Cues: the four options must be similar in length (within 20% of their average word count), \
@@ -207,7 +228,10 @@ structure, specificity and tone. Rank 1 must not be the longest, the most polite
 with a reason clause.
 4. Context independence: remove industry terms, tools, acronyms, idioms, names and gendered words.
 5. Construct fit: the dilemma must call on the target construct, not mainly on another one.
-6. Readability: plain English, scenario at reading grade 9 or lower, 70-110 words.
+6. Readability: plain English, mostly one- and two-syllable words, scenario at reading grade 9 or \
+lower and 70-110 words; each action one sentence of 18-26 words.
+8. The scenario must not cue the answer: no closing "You must decide..." sentence and no value words \
+(trust, fairness, transparency) that the best action echoes.
 7. Rank 1 is tagged constructive; ranks 2-4 use the non-constructive tags given in the brief.
 List the problems you found (empty list if none) and return the revised item in full."""
 
@@ -233,15 +257,39 @@ def _brief(construct_id: str, tier: str, tension: str, avoid: Sequence[str]) -> 
 # ---------------------------------------------------------------------------
 # Gemini adapter
 # ---------------------------------------------------------------------------
-def gemini_llm(api_key: str, model: str = DEFAULT_MODEL, max_retries: int = 3) -> LLMCall:
+class QuotaExhausted(RuntimeError):
+    """The Gemini quota is used up (daily limit, or per-minute limit still hit after retries)."""
+
+
+_RETRY_IN = re.compile(r"retry in ([0-9.]+)s", re.IGNORECASE)
+
+
+def gemini_llm(
+    api_key: str,
+    model: str = DEFAULT_MODEL,
+    max_retries: int = 3,
+    min_interval: float = 4.2,
+    max_rate_limit_waits: int = 6,
+) -> LLMCall:
+    """
+    Gemini adapter. Calls are spaced at least min_interval seconds apart (the free
+    tier allows 15 requests per minute). On a 429 the call waits for the delay the
+    server suggests and retries; a daily quota, or repeated 429s, raise QuotaExhausted.
+    """
     from google import genai
     from google.genai import types
-    from google.genai.errors import ServerError
+    from google.genai.errors import ClientError, ServerError
 
     client = genai.Client(api_key=api_key)
+    last_call = [0.0]
 
     def call(system: str, prompt: str, schema: type[BaseModel], temperature: float) -> str:
-        for attempt in range(1, max_retries + 1):
+        server_errors = rate_waits = 0
+        while True:
+            wait = last_call[0] + min_interval - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            last_call[0] = time.monotonic()
             try:
                 response = client.models.generate_content(
                     model=model,
@@ -255,11 +303,24 @@ def gemini_llm(api_key: str, model: str = DEFAULT_MODEL, max_retries: int = 3) -
                 )
                 return response.text or ""
             except ServerError as e:
-                if attempt == max_retries:
+                server_errors += 1
+                if server_errors >= max_retries:
                     raise
-                logger.warning("Gemini server error (attempt %d/%d), retrying: %s", attempt, max_retries, e)
-                time.sleep(2 * attempt)
-        return ""
+                logger.warning("Gemini server error (%d/%d), retrying: %s", server_errors, max_retries, e)
+                time.sleep(2 * server_errors)
+            except ClientError as e:
+                if getattr(e, "code", None) != 429:
+                    raise
+                message = str(e)
+                if "PerDay" in message or "per day" in message.lower():
+                    raise QuotaExhausted(f"Gemini daily quota exhausted for {model}") from e
+                rate_waits += 1
+                if rate_waits > max_rate_limit_waits:
+                    raise QuotaExhausted(f"Gemini rate limit still hit after {max_rate_limit_waits} waits") from e
+                match = _RETRY_IN.search(message)
+                delay = float(match.group(1)) + 1 if match else 20.0
+                logger.warning("Gemini rate limit, waiting %.0f s (%d/%d)", delay, rate_waits, max_rate_limit_waits)
+                time.sleep(delay)
 
     call.model_name = model  # type: ignore[attr-defined]
     return call

@@ -124,3 +124,13 @@ def test_multi_word_terms_match_whole_words_only():
     assert _find_terms("The heads updated the plan.", IDIOMS) == []
     assert _find_terms("Give them a heads up today.", IDIOMS) == ["heads up"]
     assert _find_terms("Check the P&L before Friday.", JARGON_TERMS) == ["p&l"]
+
+
+@pytest.mark.parametrize("ending", [
+    "You must decide how to handle this mistake while keeping trust.",
+    "You need to secure a workable outcome before the week begins.",
+    "What should you do?",
+])
+def test_cueing_last_sentence_flagged(ending):
+    report = lint_item(make_item(scenario=CLEAN_ITEM["scenario"] + " " + ending))
+    assert "SCENARIO_CUE" in codes(report, "error")

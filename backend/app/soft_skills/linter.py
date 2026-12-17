@@ -19,6 +19,12 @@ from app.soft_skills.schemas import LintIssue, LintReport, SJTItem
 
 _WORD = re.compile(r"[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+# A closing sentence such as "You must decide how to handle this while keeping trust" cues the key
+_CUE_ENDING = re.compile(
+    r"\byou\s+(must|need\s+to|have\s+to|should)\s+(now\s+)?(decide|choose|handle|figure|find|work\s+out|determine|secure)\b"
+    r"|\bwhat\s+(should|would|will)\s+you\b",
+    re.IGNORECASE,
+)
 
 # Industry-specific terms that tie a scenario to one occupation
 JARGON_TERMS: frozenset[str] = frozenset({
@@ -142,6 +148,10 @@ def lint_item(item: SJTItem, config: LintConfig = DEFAULT_CONFIG) -> LintReport:
             "SCENARIO_LENGTH",
             f"scenario has {scenario_words} words; allowed {config.scenario_min_words}-{config.scenario_max_words}",
         )
+
+    sentences = [x for x in _SENTENCE_SPLIT.split(item.scenario.strip()) if x]
+    if sentences and _CUE_ENDING.search(sentences[-1]):
+        error("SCENARIO_CUE", f"scenario ends by telling the reader what to do or value: {sentences[-1]!r}")
 
     option_words = {o.option_id: count_words(o.text) for o in item.options}
     mean_words = sum(option_words.values()) / len(option_words)

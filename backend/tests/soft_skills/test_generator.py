@@ -33,7 +33,8 @@ def draft_json(**changes) -> str:
 
 
 def critic_json(draft: str, problems=()) -> str:
-    return json.dumps({"problems": list(problems), "revised": json.loads(draft)})
+    return json.dumps({"key_check": "1>2 clear; 2>3 clear; 3>4 clear", "problems": list(problems),
+                       "revised": json.loads(draft)})
 
 
 class FakeLLM:
