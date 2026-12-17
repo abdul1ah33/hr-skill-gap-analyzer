@@ -28,13 +28,14 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app.soft_skills.bank import GOLDEN_PATH, load_bank
 from app.soft_skills.constructs import CONSTRUCTS, TIER_CODES, ConstructId, Tier
 from app.soft_skills.linter import apply_lint
 from app.soft_skills.schemas import KNOWLEDGE_INSTRUCTION, BehaviorTag, Provenance, SJTItem
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "sjt-gen-2026-12-17.v2"
+PROMPT_VERSION = "sjt-gen-2026-12-17.v3"
 # Item quality depends on the model; flash-lite produced indefensible keys in the golden-item review
 DEFAULT_MODEL = "gemini-3.8-flash"
 DRAFT_TEMPERATURE = 0.9
@@ -270,6 +271,8 @@ def gemini_llm(
     max_retries: int = 3,
     min_interval: float = 4.2,
     max_rate_limit_waits: int = 6,
+    request_timeout: float = 120.0,
+    thinking_level: Optional[str] = None,
 ) -> LLMCall:
     """
     Gemini adapter. Calls are spaced at least min_interval seconds apart (the free
@@ -280,7 +283,9 @@ def gemini_llm(
     from google.genai import types
     from google.genai.errors import ClientError, ServerError
 
-    client = genai.Client(api_key=api_key)
+    # Without a timeout a stalled request blocks the run forever
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(request_timeout * 1000)))
+    thinking = types.ThinkingConfig(thinking_level=thinking_level) if thinking_level else None
     last_call = [0.0]
 
     def call(system: str, prompt: str, schema: type[BaseModel], temperature: float) -> str:
@@ -299,10 +304,11 @@ def gemini_llm(
                         temperature=temperature,
                         response_mime_type="application/json",
                         response_schema=schema,
+                        thinking_config=thinking,
                     ),
                 )
                 return response.text or ""
-            except ServerError as e:
+            except ServerError as e:  # 500 / 503 high demand / 504 deadline
                 server_errors += 1
                 if server_errors >= max_retries:
                     raise
@@ -384,6 +390,21 @@ def _draft_from_item(item: SJTItem) -> dict:
     }
 
 
+def _example_block(construct_id: str) -> str:
+    """One reviewed golden item, from another construct, as a worked example of the standard."""
+    try:
+        golden = [i for i in load_bank(GOLDEN_PATH) if i.construct_id != construct_id]
+    except (OSError, ValueError):
+        return ""
+    if not golden:
+        return ""
+    example = golden[sum(map(ord, construct_id)) % len(golden)]
+    return (
+        "\n\nA reviewed example of the required quality, for a DIFFERENT construct (match its style, length "
+        "and subtlety; do not copy its situation):\n" + json.dumps(_draft_from_item(example), indent=2)
+    )
+
+
 def _critic_prompt(brief: str, draft: dict, lint_errors: Sequence[str]) -> str:
     prompt = f"{brief}\n\nDraft item (JSON):\n{json.dumps(draft, indent=2)}"
     if lint_errors:
@@ -416,7 +437,8 @@ def generate_item(
     for attempt in range(1, max_attempts + 1):
         try:
             if current is None:
-                raw = llm(DRAFT_SYSTEM, f"{brief}\n\nWrite the item.", DraftItem, DRAFT_TEMPERATURE)
+                prompt = f"{brief}{_example_block(construct_id)}\n\nWrite the item."
+                raw = llm(DRAFT_SYSTEM, prompt, DraftItem, DRAFT_TEMPERATURE)
                 current = DraftItem.model_validate_json(raw).model_dump()
             raw = llm(CRITIC_SYSTEM, _critic_prompt(brief, current, lint_errors), CriticReview, CRITIC_TEMPERATURE)
             review = CriticReview.model_validate_json(raw)

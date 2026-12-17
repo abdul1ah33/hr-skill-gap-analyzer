@@ -130,3 +130,17 @@ def test_prompt_carries_construct_tier_and_avoid_list():
     assert "pressure from a senior person to bend a rule" in prompt
     assert "A supplier offers a gift" in prompt
     assert llm.calls[0]["schema"] is DraftItem
+
+
+def test_draft_prompt_includes_a_golden_example_from_another_construct():
+    from app.soft_skills.bank import GOLDEN_PATH, load_bank
+
+    golden = load_bank(GOLDEN_PATH)
+    assert len(golden) == 3
+    good = draft_json()
+    llm = FakeLLM([good, critic_json(good)])
+    generate_item("integrity", "Strategic", 1, llm, rng=random.Random(1))
+    prompt = llm.calls[0]["prompt"]
+    assert "reviewed example" in prompt
+    integrity_scenario = next(i.scenario for i in golden if i.construct_id == "integrity")
+    assert integrity_scenario[:40] not in prompt

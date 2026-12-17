@@ -29,3 +29,19 @@ def test_duplicates_and_bad_lines_rejected(tmp_path):
     path.write_text(line + "\n{not json}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 2"):
         load_bank(path)
+
+
+def test_committed_golden_items_are_valid_and_lint_clean():
+    from app.soft_skills.bank import BANK_PATH, GOLDEN_PATH
+    from app.soft_skills.linter import lint_item
+
+    golden = load_bank(GOLDEN_PATH)
+    assert {(i.construct_id, i.tier) for i in golden} == {
+        ("dependability", "Foundational"), ("conflict_negotiation", "CrossFunctional"), ("integrity", "Strategic"),
+    }
+    for item in golden:
+        assert lint_item(item).passed
+    bank_ids = {i.item_id for i in load_bank(BANK_PATH)}
+    assert {i.item_id for i in golden} <= bank_ids
+    # the best answer is not always the same letter
+    assert len({next(o.option_id for o in i.options if o.key_rank == 1) for i in golden}) > 1

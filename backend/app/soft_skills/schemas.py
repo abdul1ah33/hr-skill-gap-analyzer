@@ -76,6 +76,7 @@ class Provenance(BaseModel):
     prompt_version: Optional[str] = None
     critic_passes: int = 0
     created_at: Optional[datetime] = None
+    notes: Optional[str] = None
 
 
 class LintIssue(BaseModel):
