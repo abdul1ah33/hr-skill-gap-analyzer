@@ -77,7 +77,7 @@ answers always produce the same report.
 4. Junior / entry / trainee / intern / apprentice positions: one level lower.
 
 Check the matches once per client and add overrides where Gemini picks a manager occupation for a
-non-manager role (seen in testing: "Yard Planner").
+non-manager role (seen in testing: "Yard Planner", now overridden to 13-1081.02 Logistics Analysts).
 
 ## Item bank
 
