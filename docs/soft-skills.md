@@ -6,7 +6,8 @@ change the hard-skill readiness score, readiness status or skill diff.
 
 **Status:** engine, validation pipeline and generator implemented (`backend/app/soft_skills/`). Not built yet:
 database tables, API endpoints and test screens (delivery reuses the assessment session design later).
-The bank needs SME review before scored use (see [Validation](#validation)).
+The bank is complete (120 items, all `LINT_PASSED`) but not yet SME-validated: use it for a pilot with
+`allow_unvalidated=True`, and run the SME review before scored use (see [Validation](#validation)).
 
 See also: design `docs/superpowers/specs/2026-12-15-soft-skills-sjt-engine-design.md` |
 [Methodology summary](soft-skills-methodology.md) | [Hard-skill assessment](assessment.md)
@@ -90,7 +91,18 @@ Item ids look like `COL-S-004` (construct, tier F/C/S, number). Statuses:
 `DRAFT -> LINT_PASSED / LINT_FAILED -> SME_VALIDATED / SME_REVISE -> RETIRED`. Only `LINT_PASSED` and
 `SME_VALIDATED` items can be scored; forms use `SME_VALIDATED` only unless `allow_unvalidated=True` (pilot).
 
+### Current bank
+
+All 120 items (8 constructs x 3 tiers x 5) are in `data/sjt_bank.jsonl`. The 3 golden items were reviewed
+earlier; the other 117 were written by Claude (Opus 5.5) and self-reviewed against the item rules: a
+defensible key order, four distinct strategies, no length or politeness cue, rule-bending ranked below
+over-caution. Their provenance (`model: claude-opus-5-5`, `prompt_version: authored-2026-12-18`) says
+"Not SME-validated". The self-review does not replace the blinded SME panel: run the SME packet below
+before any scored, decision-relevant use.
+
 ### Generating
+
+The Gemini generator below can fill empty slots or replace retired items.
 
 ```bash
 # from backend/
