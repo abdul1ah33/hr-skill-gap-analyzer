@@ -71,3 +71,15 @@ def test_failed_items_kept_and_retried_only_on_request(tmp_path):
     assert build_bank(ScriptedLLM(), bank, plan_targets(1, ["collaboration"])).generated == 0
     retried = build_bank(ScriptedLLM(), bank, plan_targets(1, ["collaboration"]), retry_failed=True)
     assert retried.passed == 3
+
+
+def test_service_outage_stops_cleanly(tmp_path):
+    from app.soft_skills.generator import ServiceUnavailable
+
+    def down(system, prompt, schema, temperature):
+        raise ServiceUnavailable("503 high demand")
+
+    bank = tmp_path / "bank.jsonl"
+    stats = build_bank(down, bank, plan_targets(1, ["collaboration"]))
+    assert stats.stopped_by_quota and stats.generated == 0
+    assert load_bank(bank) == []

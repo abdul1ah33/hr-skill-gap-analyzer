@@ -258,8 +258,16 @@ def _brief(construct_id: str, tier: str, tension: str, avoid: Sequence[str]) -> 
 # ---------------------------------------------------------------------------
 # Gemini adapter
 # ---------------------------------------------------------------------------
-class QuotaExhausted(RuntimeError):
+class GenerationStopped(RuntimeError):
+    """Generation cannot continue for now; a resumable batch run should stop and be re-run later."""
+
+
+class QuotaExhausted(GenerationStopped):
     """The Gemini quota is used up (daily limit, or per-minute limit still hit after retries)."""
+
+
+class ServiceUnavailable(GenerationStopped):
+    """Gemini kept returning server errors (500/503/504) after all retries."""
 
 
 _RETRY_IN = re.compile(r"retry in ([0-9.]+)s", re.IGNORECASE)
@@ -268,7 +276,7 @@ _RETRY_IN = re.compile(r"retry in ([0-9.]+)s", re.IGNORECASE)
 def gemini_llm(
     api_key: str,
     model: str = DEFAULT_MODEL,
-    max_retries: int = 3,
+    max_retries: int = 5,
     min_interval: float = 4.2,
     max_rate_limit_waits: int = 6,
     request_timeout: float = 120.0,
@@ -311,9 +319,11 @@ def gemini_llm(
             except ServerError as e:  # 500 / 503 high demand / 504 deadline
                 server_errors += 1
                 if server_errors >= max_retries:
-                    raise
-                logger.warning("Gemini server error (%d/%d), retrying: %s", server_errors, max_retries, e)
-                time.sleep(2 * server_errors)
+                    raise ServiceUnavailable(f"Gemini {model} unavailable after {max_retries} tries: {e}") from e
+                delay = min(120.0, 10.0 * 2 ** (server_errors - 1))
+                logger.warning("Gemini server error (%d/%d), retrying in %.0f s: %s",
+                               server_errors, max_retries, delay, str(e)[:120])
+                time.sleep(delay)
             except ClientError as e:
                 if getattr(e, "code", None) != 429:
                     raise

@@ -5,7 +5,7 @@ Targets are (construct, tier, number) slots, e.g. COL-S-004. A slot that already
 an item in the bank is skipped, so an interrupted run continues where it stopped.
 The bank is saved after every item. Items that failed the linter stay in the bank
 as LINT_FAILED (the record of what was tried) and are regenerated only with
-retry_failed=True. A QuotaExhausted error stops the run; everything generated so far
+retry_failed=True. A GenerationStopped error (quota used up, or Gemini unavailable after retries) stops the run; everything generated so far
 is already saved.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from app.soft_skills.bank import load_bank, save_bank
 from app.soft_skills.constructs import CONSTRUCTS, TIER_CODES
-from app.soft_skills.generator import TENSIONS, LLMCall, QuotaExhausted, generate_item
+from app.soft_skills.generator import TENSIONS, GenerationStopped, LLMCall, generate_item
 
 logger = logging.getLogger(__name__)
 
@@ -86,7 +86,7 @@ def build_bank(
                 avoid=avoid,
                 model_name=model_name,
             )
-        except QuotaExhausted as e:
+        except GenerationStopped as e:  # quota used up or Gemini unavailable
             logger.warning("Stopping: %s. Run again later to continue.", e)
             stats.stopped_by_quota = True
             break

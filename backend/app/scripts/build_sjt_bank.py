@@ -76,7 +76,7 @@ def main() -> int:
     for error in stats.errors:
         print("  ", error)
     if stats.stopped_by_quota:
-        print("Stopped by the Gemini quota. Run the same command again later to continue.")
+        print("Stopped: Gemini quota used up or service unavailable. Run the same command again later to continue.")
         return 2
     return 0
 
