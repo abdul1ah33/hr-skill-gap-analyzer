@@ -1,7 +1,7 @@
 # Universal Soft Skills Engine (Construct-Focused SJT): Design
 
 Date: 2026-12-15
-Status: draft, awaiting approval
+Status: approved 2026-12-17 (Checkpoint 1 self-review fixes applied)
 
 ## Intent
 
@@ -97,8 +97,10 @@ Behavioural anchors (summary; full text lives in `constructs.py`):
    the code must be in the shortlist or the result is rejected). The match is stored with a confidence label and
    can be overridden in a JSON file.
 2. For each Level-data anchor, the occupation's O*NET Level (LV, 0-7) is placed in that element's tertile across all
-   910 occupations: bottom third Beginner, middle Intermediate, top third Advanced. Cut points are computed from the
-   data at build time (for example Negotiation: 2.12 / 2.88).
+   910 occupations: LV <= first cut Beginner, LV <= second cut Intermediate, above it Advanced (ties at a cut point go
+   to the lower level). Cut points are computed from the data (for example Negotiation: 2.12 / 2.88).
+   `datasets/` is git-ignored, so a build script extracts the needed LVs and cut points into the committed
+   `app/soft_skills/data/onet_levels.json`, with the O*NET CC BY 4.0 attribution.
 3. A construct with several anchors takes the mean of their tier ranks (1-3), rounded half up.
 4. `integrity` and `composure_adaptability` have no O*NET Skills Level data. Their required level is the median of
    the other six constructs' tiers for that occupation, marked `source: "onet_proxy"`. The O*NET Work Styles data
@@ -116,8 +118,11 @@ Every required level carries its provenance (SOC code, element LVs, cut points, 
 - Exactly 4 options: rank 1 Optimal, 2 Acceptable (partial or tactical), 3 Suboptimal (passive, avoidant or
   over-controlling), 4 Counterproductive (still a plausible justification, never a cartoon villain).
 - Option word counts within ±20% of their mean.
+- Structure (4 options, ranks 1-4 each once, fixed instruction, item id format `COL-S-007`) is enforced by the
+  schema; content rules (lengths, readability, wording) by the linter, so a flawed draft can still be loaded and
+  reported on.
 - Each option has a `behavior_tag` (e.g. `constructive`, `tactical`, `avoidant`, `over_controlling`,
-  `escalating_early`, `compliant`, `deflecting`, `aggressive`) plus a rationale and the blindspot shown when it is
+  `escalating_early`, `compliant`, `deflecting`, `aggressive`, `rule_bending`) plus a rationale and the blindspot shown when it is
   ranked too high or too low.
 - Each construct has items at 3 tiers: Foundational, CrossFunctional, Strategic. A test form uses one item per tier
   per construct: 24 items.
@@ -132,7 +137,11 @@ Every required level carries its provenance (SOC code, element LVs, cut points, 
   - Advanced: mean >= 83.3, Strategic item >= 83.3, no red flags
   - Intermediate: mean >= 66.7, at most 1 red flag
   - Beginner: otherwise
-  The rule that fired is stored with the result.
+  The rule that fired is stored with the result. Rules are evaluated on discordant-pair counts so there are no
+  float edge cases: mean score >= 83.3 means mean d <= 1, >= 66.7 means mean d <= 2. A construct with no Strategic
+  item answered can reach Intermediate at most.
+- Unanswered items (no ranking, e.g. time ran out) score 0 and count in the mean, but produce no inversions, red
+  flags or patterns.
 - Patterns: a non-optimal `behavior_tag` placed in the top 2 on 2 or more items of the same construct (or 3 or more
   items across the test) is recorded as a pattern code, with the item ids as evidence.
 
@@ -141,7 +150,9 @@ Every required level carries its provenance (SOC code, element LVs, cut points, 
 For each construct below its required level, or with a red flag or pattern: what to improve (construct + observed
 pattern), why it matters (workplace impact, written per construct × pattern), how to improve (exactly 3 observable
 habits) and self-reflection checkpoints. Text comes from `insights_library.json`, keyed by construct and pattern
-code, written once and reviewed. The same answers always give the same report. Every report carries the
+code, written once and reviewed: one entry per construct (why it matters, 3 habits, reflection checkpoints) and
+one entry per behaviour tag (pattern description, its impact, one targeted habit that replaces the construct's
+third habit when the pattern is present). The same answers always give the same report. Every report carries the
 provisional / development-use caveat.
 
 ## Separate section in the gap analysis
@@ -154,8 +165,8 @@ analysis response under its own key and does not change `readiness_score`, `read
 ## Defensibility pipeline
 
 1. Linter (every item, before anything else): scenario word count, option word-count parity (±20%),
-   Flesch-Kincaid grade per scenario and per option within a set band (target grade 8-10; options within 2 grades
-   of each other), jargon list, cultural idiom list, gendered words (he/she/his/her, chairman, guys...; scenarios use roles such as
+   Flesch-Kincaid grade: scenario <= 10 and each option <= 12 (errors), option-to-option spread
+   > 4 grades (warning only, FK is unstable on short texts), rank-1 option the longest by more than 10% (warning), jargon list, cultural idiom list, gendered words (he/she/his/her, chairman, guys...; scenarios use roles such as
    "your colleague" and they/them, and no personal names),
    near-duplicate options (token Jaccard similarity under a threshold), rank/band consistency. Failing items
    are `LINT_FAILED` with reasons and go back to the generator.
