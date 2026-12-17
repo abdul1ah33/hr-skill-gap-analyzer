@@ -123,8 +123,8 @@ so every test runs offline.
 with a small inline table (no dependency on git-ignored datasets).
 
 **Interfaces:** `build_onet_levels(dataset_dir: Path) -> dict` (shape `{"attribution", "cut_points": {eid: [c1, c2]},
-"occupations": {soc: {"title", "levels": {eid: lv}}}}`, cut points = `statistics.quantiles(values, n=3)`),
-`load_onet_levels(path=None)`, `tier_for(lv, cuts) -> Proficiency` (<= c1 Beginner, <= c2 Intermediate, else Advanced),
+"occupations": {soc: {"title", "levels": {eid: lv}}}}`, cut points = mid-rank percentile tertiles),
+`load_onet_levels(path=None)`, `tier_for(lv, cuts) -> Proficiency` (<= c1 Beginner, <= c2 Intermediate, else Advanced); picker signature `(title, description, all_occupations) -> soc | None`,
 `required_levels_for_occupation(soc, table, position_level: str | None = None) -> dict[ConstructId, RequiredLevel]`,
 `shortlist_occupations(title, table, k=10) -> list[tuple[str, str, float]]`, `OccupationMatch` (soc, title, method
 `override|llm|fuzzy`, score), `match_occupation(title, table, picker=None, overrides=None, min_score=0.5) -> OccupationMatch | None`,

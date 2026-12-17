@@ -92,13 +92,17 @@ Behavioural anchors (summary; full text lives in `constructs.py`):
 
 ## Required level per position (from O*NET, not HR)
 
-1. Each position is matched to one O*NET-SOC occupation (910 in the local data). A fuzzy title search over the
-   local occupation titles gives a shortlist of 10; Gemini picks one code from that shortlist (structured output,
-   the code must be in the shortlist or the result is rejected). The match is stored with a confidence label and
-   can be overridden in a JSON file.
+1. Each position is matched to one O*NET-SOC occupation (910 in the local data): a manual override in
+   `onet_occupation_overrides.json` first; else Gemini picks from ALL 910 occupation titles, given the position's
+   title and description (structured output; an unknown code is rejected); else, without Gemini, only a near-exact
+   fuzzy title match (score >= 0.85). Checkpoint 2 review: a fuzzy shortlist missed most real port titles
+   ("Reach Stacker Operator", "Berth Planner") and mismatched others ("Reefer Technician" -> Nuclear Technicians),
+   so the shortlist is no longer what the LLM chooses from. Tested on 12 port titles: all mapped sensibly.
 2. For each Level-data anchor, the occupation's O*NET Level (LV, 0-7) is placed in that element's tertile across all
-   910 occupations: LV <= first cut Beginner, LV <= second cut Intermediate, above it Advanced (ties at a cut point go
-   to the lower level). Cut points are computed from the data (for example Negotiation: 2.12 / 2.88).
+   910 occupations: LV <= first cut Beginner, LV <= second cut Intermediate, above it Advanced. Cut points use the
+   mid-rank percentile (a tied block of ratings is placed by its middle), because O*NET ratings are coarse and plain
+   quantiles left Coordination at 52% Beginner. Every third now holds at least 20% of occupations
+   (for example Negotiation: 2.12 / 2.88).
    `datasets/` is git-ignored, so a build script extracts the needed LVs and cut points into the committed
    `app/soft_skills/data/onet_levels.json`, with the O*NET CC BY 4.0 attribution.
 3. A construct with several anchors takes the mean of their tier ranks (1-3), rounded half up.
