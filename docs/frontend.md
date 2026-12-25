@@ -50,6 +50,7 @@ my_frontend/src/
 │   └── DashboardLayout.tsx      # Older unstyled layout, not used
 ├── pages/                       # One file per route (see below)
 ├── services/                    # Axios wrappers, one file per resource
+├── components/CourseRecommendationList.tsx  # Company courses on the gap analysis page
 ├── components/EmployeePicker.tsx  # Searchable employee grid (Gap Analysis and Assessments pages)
 ├── components/assessment/       # AssessmentHistoryTable, EmployeeAssessmentsCard (HR)
 ├── hooks/assessment/            # useAssessmentTimer, useAssessmentSecurity
@@ -80,7 +81,7 @@ Defined in `src/App.tsx`. Routes are grouped by role with `ProtectedRoute roles=
 | `/positions` | `PositionsPage` | List, create, edit, delete positions |
 | `/positions/:id` | `PositionDetailsPage` | Required skills for a position: view, add, edit level/essential, delete, regenerate with AI |
 | `/gap-analysis` | `GapAnalysisPage` | Pick an employee (those with a position) to analyse |
-| `/gap-analysis/:id` | `GapAnalysisResultPage` | Skill diff + Gemini report (readiness score, pathways, reconciled skills, strengths) |
+| `/gap-analysis/:id` | `GapAnalysisResultPage` | Skill diff + Gemini report (readiness score, pathways, reconciled skills, strengths) + recommended company courses |
 | `/skill-assessments` | `SkillAssessmentsPage` | Pick an employee (those with a position) to test (sidebar "Assessments") |
 | `/skill-assessments/:id` | `EmployeeSkillAssessmentsPage` | Employee header + `EmployeeAssessmentsCard`: Start Test, Assign Test, Cancel, history |
 | `/skills` | `SkillsPage` | Placeholder ("coming soon") |
@@ -118,7 +119,7 @@ All services use the shared axios instance in `services/api.ts` (`baseURL` from 
 | `positionSkillService.ts` | `getPositionSkills`, `generatePositionSkills`, `addPositionSkill`, `updatePositionSkill`, `deletePositionSkill` | `/positionSkills/{positionId}/skills[/{psId}]`, `/positionSkills/{positionId}/generate-skills` |
 | `skillService.ts` | `getSkills` | `GET /skills/` |
 | `resumeService.ts` | `extractResume` | `POST /resume/extract` (multipart) |
-| `gapAnalysisService.ts` | `getSkillGapAnalysis` | `GET /employees/{id}/skill-gap` |
+| `gapAnalysisService.ts` | `getSkillGapAnalysis`, `getCourseRecommendations` | `GET /employees/{id}/skill-gap`, `GET /employees/{id}/course-recommendations` |
 
 | `assessmentService.ts` | employee: `getMyPreview`, `startMyAssessment`, `listMyAssessments`; any: `openSession`, `getAssessment`, `sendHeartbeat`, `saveAnswer`, `reportViolation`, `submitAssessment`, `getResult`; HR: `getEmployeePreview`, `listEmployeeAssessments`, `assignAssessment`, `cancelAssessment`, `startOnBehalf` (assigns first if needed, then starts); `toAssessmentError` | `/assessments…`, `/employees/{id}/assessments…` |
 
@@ -138,7 +139,7 @@ The assessment session token is kept per tab in `sessionStorage` (`assessment-se
 | `position.ts` | `Position` |
 | `positionSkill.ts` | `PositionSkill` (`required_skill_level`, `is_essential`, `short_description`), add/update payloads |
 | `skill.ts` | `Skill` |
-| `gapAnalysis.ts` | `SkillDiff`, `GapAnalysisReport`, `ReconciledSkill`, `UpskillRecommendation`, `SkillGapResult` |
+| `gapAnalysis.ts` | `SkillDiff`, `GapAnalysisReport`, `ReconciledSkill`, `UpskillRecommendation`, `SkillGapResult`, `CourseRecommendations` |
 | `assessment.ts` | Mirrors `backend/app/schemas/assessment.py`: `AssessmentDetail`, `AssessmentSession`, `AssessmentQuestion`, `AssessmentPreview`, `AssessmentResult`, `AssessmentSummary`, statuses and profile actions |
 
 ---

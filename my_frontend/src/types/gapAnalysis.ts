@@ -78,3 +78,25 @@ export interface SkillGapResult {
   skill_diff: SkillDiff;
   gap_analysis: GapAnalysisReport;
 }
+
+// ─── Course Recommendations ───────────────────────────────────────────────────
+
+export interface RecommendedCourse {
+  course_id: number;
+  title: string;
+  addressed_gaps: string[];
+  priority: "Essential" | "Optional";
+  justification: string;
+}
+
+export interface UnaddressedGap {
+  skill: string;
+  priority: "Essential" | "Optional";
+  reason: string;
+}
+
+export interface CourseRecommendations {
+  summary: string;
+  recommended_courses: RecommendedCourse[];
+  unaddressed_gaps: UnaddressedGap[];
+}

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
-import { getSkillGapAnalysis } from "../services/gapAnalysisService";
+import CourseRecommendationList from "../components/CourseRecommendationList";
+import { getCourseRecommendations, getSkillGapAnalysis } from "../services/gapAnalysisService";
 import type { Employee } from "../types/employee";
-import type { SkillGapResult } from "../types/gapAnalysis";
+import type { CourseRecommendations, SkillGapResult } from "../types/gapAnalysis";
 import { Button } from "../components/ui/button";
 import {
   BadgeCheck,
@@ -24,6 +26,7 @@ import {
   Link2,
   ArrowLeftRight,
   ShieldCheck,
+  GraduationCap,
 } from "lucide-react";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -212,12 +215,27 @@ export default function GapAnalysisResultPage() {
   const [result, setResult] = useState<SkillGapResult | null>(null);
   const [analysisState, setAnalysisState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [courses, setCourses] = useState<CourseRecommendations | null>(null);
+  const [coursesError, setCoursesError] = useState("");
 
   useEffect(() => {
     getEmployeeById(employeeId).then(setEmployee).catch(console.error);
   }, [employeeId]);
 
+  async function loadCourses() {
+    setCourses(null);
+    setCoursesError("");
+    try {
+      setCourses(await getCourseRecommendations(employeeId));
+    } catch (err) {
+      const detail = isAxiosError(err) ? err.response?.data?.detail : undefined;
+      setCoursesError(typeof detail === "string" ? detail : "Could not load course recommendations.");
+    }
+  }
+
   async function runAnalysis() {
+    // On its own, so a failure here doesn't affect the analysis
+    loadCourses();
     try {
       setAnalysisState("loading");
       setResult(null);
@@ -638,6 +656,13 @@ export default function GapAnalysisResultPage() {
                 </Section>
               </div>
             )}
+
+            {/* ── 5b. Recommended Courses ── */}
+            <div className="reveal-section" style={{ animationDelay: "440ms" }}>
+              <Section title="Recommended Courses" icon={GraduationCap} accent="#0891b2">
+                <CourseRecommendationList data={courses} error={coursesError} onRetry={loadCourses} />
+              </Section>
+            </div>
 
             {/* ── 6. Top-Priority Upskill Pathway ── */}
             {ga.upskill_pathways.length > 0 && (() => {
