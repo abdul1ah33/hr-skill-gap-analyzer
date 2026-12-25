@@ -438,6 +438,10 @@ class TemplateService:
                 continue
             course = Course(
                 title=item.title,
+                code=item.code,
+                category=item.category,
+                start_date=item.start_date,
+                end_date=item.end_date,
                 provider=item.provider,
                 url=item.url,
                 difficulty=item.difficulty,

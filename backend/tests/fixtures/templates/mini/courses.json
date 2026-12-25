@@ -1,6 +1,10 @@
 [
   {
     "title": "IMDG Code Basics",
+    "code": "DG01",
+    "category": "Safety",
+    "start_date": "2027-01-10",
+    "end_date": "2027-01-14",
     "provider": "Test Academy",
     "difficulty": "Beginner",
     "estimated_hours": 8,

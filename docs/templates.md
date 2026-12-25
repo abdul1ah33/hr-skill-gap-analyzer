@@ -95,6 +95,10 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
 [
   {
     "title": "IMDG Code Basics",
+    "code": "DG01",
+    "category": "Safety",
+    "start_date": "2027-01-10",
+    "end_date": "2027-01-14",
     "provider": "Test Academy",
     "url": "https://...",
     "difficulty": "Beginner",
@@ -104,6 +108,8 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
   }
 ]
 ```
+
+Only `title` is required. Courses whose `end_date` has passed are not recommended, and re-applying a template doesn't change existing courses, so new dates for a course that is already loaded have to be updated in the database.
 
 ### `question_bank/*.jsonl` (optional)
 

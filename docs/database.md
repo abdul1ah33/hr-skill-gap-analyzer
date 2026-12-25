@@ -230,7 +230,7 @@ Who this deployment belongs to. Each company has its own server and database (se
 
 | Table | Main columns |
 |---|---|
-| `courses` | title, provider, url, difficulty, estimated_hours, description |
+| `courses` | title, code, category, start_date, end_date, provider, url, difficulty, estimated_hours, description |
 | `course_skills` | course_id, skill_id |
 | `recommendations` | employee_id, course_id, reason, priority, status, recommended_on, completed_on |
 

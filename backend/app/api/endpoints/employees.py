@@ -2,9 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import GEMINI_API_KEY
+from app.services.course_recommendation_service import CourseRecommendationService
 from app.services.gap_analysis_service import SkillGapService
 
 from app.dependencies import get_db
+from app.schemas.course_recommendation import CourseRecommendationResponse
 from app.schemas.employee import (
     EmployeeCreate,
     EmployeeUpdate,
@@ -179,6 +181,42 @@ def employee_skill_gap_route(
 
     # The AI call failed (e.g. Gemini overloaded); the details are in the log
     if result["gap_analysis"] is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is busy or unavailable right now. Please try again in a minute.",
+        )
+
+    return result
+
+
+# ─── GET /employees/{employee_id}/course-recommendations ─────────────────────
+
+@router.get(
+    "/{employee_id}/course-recommendations",
+    response_model=CourseRecommendationResponse,
+    summary="Recommend the company's own courses for an employee's skill gaps",
+)
+def employee_course_recommendations_route(
+    employee_id: int,
+    db: Session = Depends(get_db),
+):
+    if not GEMINI_API_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="Gemini API key is not configured.",
+        )
+
+    try:
+        result = CourseRecommendationService().recommend_for_employee(
+            db=db,
+            employee_id=employee_id,
+            api_key=GEMINI_API_KEY,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+    # The AI call failed (e.g. Gemini overloaded); the details are in the log
+    if result is None:
         raise HTTPException(
             status_code=503,
             detail="The AI service is busy or unavailable right now. Please try again in a minute.",

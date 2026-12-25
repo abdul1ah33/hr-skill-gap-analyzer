@@ -13,9 +13,10 @@ A template is a folder of JSON files:
 Each file is validated on its own here; IndustryTemplate.check_references()
 validates the references between files.
 """
+from datetime import date
 from typing import Annotated, Optional
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 from app.models.employee_skill import SkillLevel
 from app.utils.skill_names import normalize_skill_name
@@ -89,12 +90,22 @@ class TemplatePosition(BaseModel):
 
 class TemplateCourse(BaseModel):
     title: Text
+    code: OptionalText = None
+    category: OptionalText = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
     provider: OptionalText = None
     url: OptionalText = None
     difficulty: OptionalText = None
     estimated_hours: Optional[int] = Field(default=None, ge=1)
     description: OptionalText = None
     skills: list[SkillName] = []
+
+    @model_validator(mode="after")
+    def _dates_in_order(self) -> "TemplateCourse":
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("end_date is before start_date")
+        return self
 
 
 class IndustryTemplate(BaseModel):

@@ -116,8 +116,31 @@ Generates an AI skill gap analysis for the employee based on their current posit
     }
   }
   ```
-- Skills listed in `reconciled_skills` are removed from `skill_diff.unmatched`, `needs_improvement` and `additional_skills` before the response is returned.
-- **Errors:** 404 (Employee/Position not found), 500 (Gemini API error or missing `GEMINI_API_KEY`).
+- Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`. With `Needs Improvement` they stay a gap, in `needs_improvement`, with the employee's level and `matched_via`. Both are removed from `additional_skills`.
+- **Errors:** 404 (Employee/Position not found), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
+
+### `GET /employees/{id}/course-recommendations`
+Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. One Gemini call; nothing is saved. Courses that have ended are never recommended.
+- **Response:**
+  ```json
+  {
+    "employee_id": 1,
+    "job_title": "Data Specialist",
+    "summary": "1 of 2 skill gaps covered by the company's own courses. See the reason given for each remaining gap.",
+    "recommended_courses": [
+      {
+        "course_id": 12, "code": "C28", "title": "...", "category": "...", "estimated_hours": 25,
+        "start_date": "2027-01-03", "end_date": "2027-01-07",
+        "addressed_gaps": ["sql"], "priority": "Essential", "fit_strength": "Direct Match", "justification": "..."
+      }
+    ],
+    "unaddressed_gaps": [
+      { "skill": "kubernetes", "priority": "Essential", "required_level": "Intermediate", "reason": "..." }
+    ]
+  }
+  ```
+- `fit_strength`: `Direct Match` or `Strong Partial Match`.
+- **Errors:** 404 (employee not found or without a position), 500 (missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
 ---
 

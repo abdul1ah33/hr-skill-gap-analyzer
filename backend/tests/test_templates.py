@@ -3,6 +3,7 @@ import json
 import shutil
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,13 @@ def test_missing_required_file(mini):
         load_template(mini)
 
 
+def test_course_dates_must_be_in_order(mini):
+    _edit(mini, "courses.json", lambda c: c[0].update(start_date="2027-02-01", end_date="2027-01-01"))
+
+    with pytest.raises(TemplateError, match="end_date is before start_date"):
+        load_template(mini)
+
+
 # ─── Applying ────────────────────────────────────────────────────────────────
 
 def test_apply_creates_everything(db):
@@ -128,6 +136,8 @@ def test_apply_creates_everything(db):
 
     course = db.query(Course).filter_by(title="IMDG Code Basics").one()
     assert [cs.skill.name for cs in course.course_skills] == ["dangerous goods handling"]
+    assert (course.code, course.category) == ("DG01", "Safety")
+    assert (course.start_date, course.end_date) == (date(2027, 1, 10), date(2027, 1, 14))
 
     assert db.query(SkillQuestion).filter_by(source="template:mini").count() == 30
 

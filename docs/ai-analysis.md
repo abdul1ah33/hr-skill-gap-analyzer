@@ -73,7 +73,7 @@ Once the deterministic comparison is complete, Gemini generates a human-readable
      - Provide a `managerial_summary`.
      - Reconcile semantic matches: if a required skill the employee "lacks" is really one they have under a different name (near-direct matches only), record it in `reconciled_skills` with a justification.
    - **Output:** A strict JSON schema (`GapAnalysisReport`).
-4. **Post-processing (`gap_analysis_service.py`):** Skills in `reconciled_skills` are removed from `unmatched`, `needs_improvement` and `additional_skills` in `skill_diff`, and from `bonus_skills_analysis`.
+4. **Post-processing (`gap_analysis_service.py`):** Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`; with `Needs Improvement` they stay a gap, with the employee's level. Both are removed from `additional_skills` and `bonus_skills_analysis`.
 5. **Delivery:** The combined `{ employee_id, job_title, skill_diff, gap_analysis }` is returned and rendered by `GapAnalysisResultPage` in `my_frontend`.
 
 ---
@@ -100,6 +100,17 @@ When HR uploads a candidate's resume, AI extracts the data to automatically crea
 
 ---
 
-## 5. Skill Assessments (in progress)
+## 5. Course Recommendations
+
+`GET /employees/{id}/course-recommendations` matches the gaps to the company's own courses.
+
+1. **Gaps:** taken from the stored skill comparison, not from the AI gap report.
+2. **Catalog:** the `courses` table, without courses that have ended.
+3. **Gemini (`course_recommender.py`):** picks courses that really teach the skill at the right level, in Arabic or English. No match is a valid answer. The employee's name is not sent.
+4. **Checks in code:** courses that aren't in the catalog and skills that aren't gaps are dropped, every gap ends up either covered or listed with a reason, and the summary counts are calculated.
+
+---
+
+## 6. Skill Assessments (in progress)
 
 The unmatched and needs-improvement skills from the comparison feed the assessment feature: employees take timed multiple-choice tests drawn from a pre-generated question bank (`backend/app/data/question_bank/output_question_bank.jsonl`), and the backend grades them to derive a verified proficiency level. No AI call happens at test time. See [assessment.md](assessment.md).

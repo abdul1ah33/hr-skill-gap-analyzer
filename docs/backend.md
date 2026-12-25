@@ -111,6 +111,7 @@ backend/
     │   ├── esco_skills_extractor.py
     │   ├── position_skill_service.py
     │   ├── skill_comparison_service.py
+    │   ├── course_recommendation_service.py
     │   ├── gap_analysis_service.py
     │   ├── resume_service.py
     │   ├── pdf_extractor.py
@@ -124,6 +125,7 @@ backend/
     │   └── old/                 # Superseded services (still imported by assessment.py)
     ├── ai/                      # Gemini AI modules
     │   ├── perfect_profile.py
+    │   ├── course_recommender.py
     │   ├── gap_analysis_ai.py
     │   ├── resume_parser.py
     │   └── question_generator.py # Gemini question generation
