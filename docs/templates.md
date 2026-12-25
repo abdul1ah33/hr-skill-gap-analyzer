@@ -109,7 +109,7 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
 ]
 ```
 
-Only `title` is required. Courses whose `end_date` has passed are not recommended, and re-applying a template doesn't change existing courses, so new dates for a course that is already loaded have to be updated in the database.
+Only `title` is required. Courses whose `end_date` has passed are only recommended when no current course covers the gap. Courses with the same title apart from the level (`Excel (Level 1)` / `Excel (Level 2)`, `X` / `X - Advanced`, or the Arabic equivalents) are treated as a series, and the employee's level decides which one is recommended. Re-applying a template doesn't change existing courses, so new dates for a course that is already loaded have to be updated in the database.
 
 ### `question_bank/*.jsonl` (optional)
 

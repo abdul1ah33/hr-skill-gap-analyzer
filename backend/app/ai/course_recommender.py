@@ -384,7 +384,7 @@ def extract_gaps_from_analysis(analysis_payload: dict) -> dict:
 # -----------------------------------------------------------------------------
 # Deterministic Post-LLM Verification Guardrail
 # -----------------------------------------------------------------------------
-def _build_summary(covered: int, total: int) -> str:
+def build_summary(covered: int, total: int) -> str:
     summary = f"{covered} of {total} skill gaps covered by the company's own courses."
     if covered < total:
         summary += " See the reason given for each remaining gap."
@@ -565,7 +565,7 @@ def _verify_and_sanitize_report(
         target_position=normalized_context["target_position"],
         recommended_courses=verified_courses,
         unaddressed_gaps=sorted_unaddressed,
-        recommendation_summary=_build_summary(len(covered_gap_keys), len(gaps_by_key)),
+        recommendation_summary=build_summary(len(covered_gap_keys), len(gaps_by_key)),
     )
 
 

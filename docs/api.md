@@ -120,7 +120,7 @@ Generates an AI skill gap analysis for the employee based on their current posit
 - **Errors:** 404 (Employee/Position not found), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
 ### `GET /employees/{id}/course-recommendations`
-Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. One Gemini call; nothing is saved. Courses that have ended are never recommended.
+Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. One or two Gemini calls; nothing is saved. Courses that have ended are only recommended for gaps no current course covers.
 - **Response:**
   ```json
   {

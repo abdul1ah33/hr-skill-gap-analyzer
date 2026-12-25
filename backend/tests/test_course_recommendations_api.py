@@ -5,6 +5,7 @@ import pytest
 
 from app.api.endpoints import employees as employees_endpoint
 from app.models.course import Course
+from app.models.employee_skill import SkillLevel
 from app.services import course_recommendation_service
 
 
@@ -12,12 +13,22 @@ from app.services import course_recommendation_service
 def ai(monkeypatch):
     """Replaces the AI call; records what it was given and returns ai.report."""
     class Fake:
-        report = None
-        received = None
+        report = None       # the same answer for every call...
+        reports = None      # ...or one per call
+
+        def __init__(self):
+            self.calls = []
+
+        @property
+        def received(self):
+            return self.calls[0]
+
+        def offered(self):
+            return [[c["course_name"] for c in call["courses_catalog"]] for call in self.calls]
 
         def __call__(self, **kwargs):
-            self.received = kwargs
-            return self.report
+            self.calls.append(kwargs)
+            return self.reports[len(self.calls) - 1] if self.reports else self.report
 
     fake = Fake()
     monkeypatch.setattr(employees_endpoint, "GEMINI_API_KEY", "test")
@@ -59,22 +70,83 @@ def test_returns_the_stored_course_details(client, db, employee, hr_headers, ai)
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert (body["job_title"], body["summary"]) == ("Data Specialist", "1 of 1 skill gaps covered.")
+    assert (body["job_title"], body["summary"]) == ("Data Specialist", "1 of 1 skill gaps covered by the company's own courses.")
     [item] = body["recommended_courses"]
     assert (item["course_id"], item["code"], item["title"]) == (course.id, "C28", "SQL Server")
     assert (item["estimated_hours"], item["end_date"]) == (25, ends.isoformat())
     assert [gap["skill"] for gap in ai.received["analysis_result"]["skill_diff"]["unmatched"]] == ["sql"]
 
 
-def test_ended_courses_are_not_offered(client, db, employee, hr_headers, ai):
-    today = date.today()
-    _add_course(db, "Ended", end_date=today - timedelta(days=1))
-    _add_course(db, "Ends today", end_date=today)
+def _report(*courses, unaddressed=()):
+    return {
+        "recommendation_summary": "",
+        "recommended_courses": [
+            {"catalog_id": str(course.id), "addressed_gaps": ["sql"], "priority": "Essential",
+             "fit_strength": "Direct Match", "justification": "Teaches SQL."}
+            for course in courses
+        ],
+        "unaddressed_gaps": [
+            {"skill": skill, "priority": "Essential", "required_level": None, "reason": "None fits."}
+            for skill in unaddressed
+        ],
+    }
+
+
+YESTERDAY = date.today() - timedelta(days=1)
+
+
+def test_ended_courses_are_used_only_when_no_current_course_fits(client, db, employee, hr_headers, ai):
+    ended = _add_course(db, "Ended", end_date=YESTERDAY)
+    _add_course(db, "Ends today", end_date=date.today())
     _add_course(db, "Not scheduled")
+    ai.reports = [_report(unaddressed=["sql"]), _report(ended)]
+
+    body = client.get(_url(employee.id), headers=hr_headers).json()
+
+    assert ai.offered() == [["Ends today", "Not scheduled"], ["Ended"]]
+    assert [c["title"] for c in body["recommended_courses"]] == ["Ended"]
+    assert body["unaddressed_gaps"] == []
+    assert body["summary"].startswith("1 of 1")
+
+
+def test_ended_courses_are_not_tried_when_every_gap_is_covered(client, db, employee, hr_headers, ai):
+    _add_course(db, "Ended", end_date=YESTERDAY)
+    ai.report = _report(_add_course(db, "Current"))
 
     client.get(_url(employee.id), headers=hr_headers)
 
-    assert [c["course_name"] for c in ai.received["courses_catalog"]] == ["Ends today", "Not scheduled"]
+    assert ai.offered() == [["Current"]]
+
+
+def test_second_call_only_asks_about_the_remaining_gaps(client, db, factory, employee, hr_headers, ai):
+    factory.position_skill(employee.position, factory.skill("python"))
+    _add_course(db, "Ended", end_date=YESTERDAY)
+    current = _add_course(db, "Current")
+    ai.reports = [_report(current, unaddressed=["python"]), _report(unaddressed=["python"])]
+
+    body = client.get(_url(employee.id), headers=hr_headers).json()
+
+    assert [g["skill"] for g in ai.calls[1]["analysis_result"]["skill_diff"]["unmatched"]] == ["python"]
+    assert body["summary"].startswith("1 of 2")
+
+
+@pytest.mark.parametrize("level, expected", [
+    (None, "SQL (مستوى أول)"),
+    (SkillLevel.BEGINNER, "SQL (مستوى ثاني)"),
+])
+def test_course_level_follows_the_employee_level(client, db, factory, hr_headers, ai, level, expected):
+    position, skill = factory.position(), factory.skill("sql")
+    factory.position_skill(position, skill, SkillLevel.ADVANCED)
+    employee = factory.employee(position)
+    if level:
+        factory.employee_skill(employee, skill, level)
+    # Both levels picked by the AI: only the fitting one remains
+    ai.report = _report(_add_course(db, "SQL (مستوى أول)"), _add_course(db, "SQL (مستوى ثاني)"))
+
+    body = client.get(_url(employee.id), headers=hr_headers).json()
+
+    [course] = body["recommended_courses"]
+    assert (course["title"], course["addressed_gaps"]) == (expected, ["sql"])
 
 
 def test_ai_failure_returns_503(client, employee, hr_headers, ai):

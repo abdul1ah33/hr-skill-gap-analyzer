@@ -2,13 +2,18 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.ai.course_recommender import recommend_courses
+from app.ai.course_recommender import (
+    FIT_STRENGTH_ORDER,
+    PRIORITY_ORDER,
+    build_summary,
+    recommend_courses,
+)
 from app.models.course import Course
 from app.models.employee import Employee
 from app.services.skill_comparison_service import SkillComparisonService
+from app.utils.course_levels import course_for_level, course_series
 
 
 class CourseRecommendationService:
@@ -16,7 +21,10 @@ class CourseRecommendationService:
     Recommends the company's own courses for an employee's skill gaps.
 
     The gaps come from the stored skill comparison, not from the AI gap
-    report, so this works on its own with a single AI call.
+    report, so this works on its own.
+
+    Courses that haven't ended are tried first. Ended courses are only used
+    for gaps that no current course covers, because the catalog repeats.
     """
 
     def __init__(self):
@@ -45,58 +53,115 @@ class CourseRecommendationService:
             db=db,
             employee_id=employee_id,
         )
-        courses = {str(course.id): course for course in self._available_courses(db)}
+        gaps = {
+            entry["skill"].strip().lower(): entry
+            for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]
+        }
 
-        report = recommend_courses(
+        courses = {course.id: course for course in db.query(Course).order_by(Course.id)}
+        today = date.today()
+        ended = [c for c in courses.values() if c.end_date and c.end_date < today]
+        current = [c for c in courses.values() if c not in ended]
+
+        report = self._ask(job_title, skill_diff, current, api_key)
+        if report is None:
+            return None
+        matches = report["recommended_courses"]
+        unaddressed = report["unaddressed_gaps"]
+
+        if unaddressed and ended:
+            open_gaps = {gap["skill"].strip().lower() for gap in unaddressed}
+            remaining = {
+                category: [
+                    entry for entry in entries
+                    if category not in ("needs_improvement", "unmatched")
+                    or entry["skill"].strip().lower() in open_gaps
+                ]
+                for category, entries in skill_diff.items()
+            }
+            report = self._ask(job_title, remaining, ended, api_key)
+            if report is None:
+                return None
+            matches = matches + report["recommended_courses"]
+            unaddressed = report["unaddressed_gaps"]
+
+        return {
+            "employee_id": employee_id,
+            "job_title": job_title,
+            "summary": build_summary(len(gaps) - len(unaddressed), len(gaps)),
+            "recommended_courses": self._at_the_right_level(matches, gaps, courses),
+            "unaddressed_gaps": unaddressed,
+        }
+
+    @staticmethod
+    def _ask(job_title: str, skill_diff: dict, courses: list[Course], api_key: str) -> dict | None:
+        return recommend_courses(
             analysis_result={"job_title": job_title, "skill_diff": skill_diff},
             courses_catalog=[
                 {
-                    "catalog_id": catalog_id,
+                    "catalog_id": str(course.id),
                     "course_code": course.code,
                     "course_name": course.title,
                     "category": course.category,
                     "hours": course.estimated_hours,
                 }
-                for catalog_id, course in courses.items()
+                for course in courses
             ],
             api_key=api_key,
         )
-        if report is None:
-            return None
-
-        return {
-            "employee_id": employee_id,
-            "job_title": job_title,
-            "summary": report["recommendation_summary"],
-            "recommended_courses": [
-                self._course_entry(courses[item["catalog_id"]], item)
-                for item in report["recommended_courses"]
-            ],
-            "unaddressed_gaps": report["unaddressed_gaps"],
-        }
 
     @staticmethod
-    def _available_courses(db: Session) -> list[Course]:
-        """Courses that haven't ended; a course without dates counts as available."""
-        return (
-            db.query(Course)
-            .filter(or_(Course.end_date.is_(None), Course.end_date >= date.today()))
-            .order_by(Course.id)
-            .all()
+    def _at_the_right_level(
+        matches: list[dict],
+        gaps: dict[str, dict],
+        courses: dict[int, Course],
+    ) -> list[dict]:
+        """
+        Replace a course by the one in its series that fits the employee's
+        level, separately for each skill, and merge what ends up the same.
+        """
+        series = course_series({course_id: course.title for course_id, course in courses.items()})
+        entries: dict[int, dict] = {}
+
+        for match in matches:
+            picked_id = int(match["catalog_id"])
+
+            for skill in match["addressed_gaps"]:
+                gap = gaps[skill.strip().lower()]
+                level = gap["employee_level"]
+                course_id = picked_id
+                justification = match["justification"]
+
+                if picked_id in series:
+                    course_id = course_for_level(series[picked_id], level)
+                if course_id != picked_id:
+                    justification = (
+                        f"Covers {skill} and is the right starting point in this course series "
+                        + (f"for someone at {level} level." if level != "None" else "for someone new to it.")
+                    )
+
+                course = courses[course_id]
+                entry = entries.setdefault(course_id, {
+                    "course_id": course.id,
+                    "code": course.code,
+                    "title": course.title,
+                    "category": course.category,
+                    "estimated_hours": course.estimated_hours,
+                    "start_date": course.start_date,
+                    "end_date": course.end_date,
+                    "addressed_gaps": [],
+                    "priority": gap["priority"],
+                    "fit_strength": match["fit_strength"],
+                    "justification": justification,
+                })
+                if skill not in entry["addressed_gaps"]:
+                    entry["addressed_gaps"].append(skill)
+                entry["priority"] = min(entry["priority"], gap["priority"], key=PRIORITY_ORDER.get)
+                entry["fit_strength"] = min(
+                    entry["fit_strength"], match["fit_strength"], key=FIT_STRENGTH_ORDER.get,
+                )
+
+        return sorted(
+            entries.values(),
+            key=lambda e: (PRIORITY_ORDER[e["priority"]], FIT_STRENGTH_ORDER[e["fit_strength"]], e["course_id"]),
         )
-
-    @staticmethod
-    def _course_entry(course: Course, item: dict) -> dict:
-        return {
-            "course_id": course.id,
-            "code": course.code,
-            "title": course.title,
-            "category": course.category,
-            "estimated_hours": course.estimated_hours,
-            "start_date": course.start_date,
-            "end_date": course.end_date,
-            "addressed_gaps": item["addressed_gaps"],
-            "priority": item["priority"],
-            "fit_strength": item["fit_strength"],
-            "justification": item["justification"],
-        }

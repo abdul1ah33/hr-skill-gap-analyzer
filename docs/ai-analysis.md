@@ -105,9 +105,10 @@ When HR uploads a candidate's resume, AI extracts the data to automatically crea
 `GET /employees/{id}/course-recommendations` matches the gaps to the company's own courses.
 
 1. **Gaps:** taken from the stored skill comparison, not from the AI gap report.
-2. **Catalog:** the `courses` table, without courses that have ended.
+2. **Catalog:** the `courses` table. Courses that haven't ended are tried first; a second call tries ended courses for the gaps still open.
 3. **Gemini (`course_recommender.py`):** picks courses that really teach the skill at the right level, in Arabic or English. No match is a valid answer. The employee's name is not sent.
 4. **Checks in code:** courses that aren't in the catalog and skills that aren't gaps are dropped, every gap ends up either covered or listed with a reason, and the summary counts are calculated.
+5. **Level (`utils/course_levels.py`):** when the picked course is part of a series, code chooses the level from the employee's current level, because the AI doesn't follow level rules reliably.
 
 ---
 
