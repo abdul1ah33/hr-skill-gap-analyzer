@@ -138,9 +138,13 @@ class SkillGapService:
 
             reconciled_skills = gap_analysis.get("reconciled_skills", [])
 
+            self._keep_reconciled_gaps(skill_diff, reconciled_skills)
+
+            # Only skills at the required level are no longer gaps
             reconciled_target_names = {
                 reconciled_skill["target_skill"].strip().lower()
                 for reconciled_skill in reconciled_skills
+                if reconciled_skill["match_status"] == "Matched"
             }
 
             reconciled_employee_names = {
@@ -187,3 +191,47 @@ class SkillGapService:
             "skill_diff": skill_diff,
             "gap_analysis": gap_analysis,
         }
+
+    @staticmethod
+    def _keep_reconciled_gaps(
+        skill_diff: dict,
+        reconciled_skills: list[dict],
+    ) -> None:
+        """
+        A required skill the employee has under another name, but
+        at too low a level, is still a gap: move it from
+        "unmatched" to "needs_improvement" with the employee's
+        level from the other skill.
+        """
+
+        additional = {
+            entry["skill"].strip().lower(): entry
+            for entry in skill_diff["additional_skills"]
+        }
+
+        for reconciled_skill in reconciled_skills:
+
+            employee_entry = additional.get(
+                reconciled_skill["employee_skill"].strip().lower()
+            )
+
+            if (
+                reconciled_skill["match_status"] != "Needs Improvement"
+                or employee_entry is None
+            ):
+                continue
+
+            target_name = reconciled_skill["target_skill"].strip().lower()
+
+            for entry in list(skill_diff["unmatched"]):
+
+                if entry["skill"].strip().lower() == target_name:
+                    skill_diff["unmatched"].remove(entry)
+                    skill_diff["needs_improvement"].append(
+                        {
+                            **entry,
+                            "employee_level": employee_entry["employee_level"],
+                            "verified": employee_entry.get("verified", False),
+                            "matched_via": employee_entry["skill"],
+                        }
+                    )

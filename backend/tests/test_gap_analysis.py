@@ -67,3 +67,28 @@ def test_gap_report_gives_up_after_max_attempts(fake_gemini):
 
     assert models.calls == gap_analysis_ai.MAX_ATTEMPTS
     assert report is None
+
+
+@pytest.mark.parametrize("status, still_a_gap", [("Needs Improvement", True), ("Matched", False)])
+def test_reconciled_skill_stays_a_gap_only_when_the_level_is_too_low(
+    client, factory, hr_headers, monkeypatch, status, still_a_gap,
+):
+    position = factory.position()
+    factory.position_skill(position, factory.skill("procurement"))
+    employee = factory.employee(position)
+    factory.employee_skill(employee, factory.skill("strategic procurement"))
+    report = {
+        "reconciled_skills": [{
+            "target_skill": "Procurement", "employee_skill": "Strategic Procurement",
+            "match_status": status, "justification": "Same skill.",
+        }],
+    }
+    monkeypatch.setattr(employees_endpoint, "GEMINI_API_KEY", "test")
+    monkeypatch.setattr(gap_analysis_service, "generate_gap_report", lambda **kwargs: report)
+
+    diff = client.get(f"/employees/{employee.id}/skill-gap", headers=hr_headers).json()["skill_diff"]
+
+    assert diff["unmatched"] == []
+    assert diff["additional_skills"] == []
+    gaps = [(g["skill"], g["employee_level"], g["matched_via"]) for g in diff["needs_improvement"]]
+    assert gaps == ([("procurement", "Beginner", "strategic procurement")] if still_a_gap else [])
