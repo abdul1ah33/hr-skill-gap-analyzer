@@ -235,14 +235,15 @@ export default function GapAnalysisResultPage() {
   }
 
   async function runAnalysis(refresh: boolean) {
-    // On its own, so a failure here doesn't affect the analysis
-    loadCourses();
     try {
       setAnalysisState("loading");
       setResult(null);
       const data = await getSkillGapAnalysis(employeeId, refresh);
       setResult(data);
       setAnalysisState("done");
+      // After the analysis, because the courses are chosen from its result.
+      // Not awaited: a failure here doesn't affect the analysis.
+      loadCourses();
     } catch (err) {
       setErrorMsg(getErrorMessage(err, "Analysis failed. Please try again."));
       setAnalysisState("error");

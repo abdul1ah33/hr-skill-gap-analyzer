@@ -33,6 +33,7 @@ function AddEmployeePage() {
   // A resume without an email address, waiting for HR to type one
   const [resumeWithoutEmail, setResumeWithoutEmail] = useState<File | null>(null);
   const [resumeEmail, setResumeEmail] = useState("");
+  const [resumePositionId, setResumePositionId] = useState("");
   const [formError, setFormError] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
@@ -86,9 +87,14 @@ function AddEmployeePage() {
       setResumeError("");
       setResumeWithoutEmail(null);
 
-      const result = await extractResume(file, email);
+      const result = await extractResume(file, {
+        email,
+        positionId: resumePositionId ? Number(resumePositionId) : undefined,
+      });
 
-      navigate(`/employees/${result.employee_id}`);
+      navigate(`/employees/${result.employee_id}`, {
+        state: { skillsNotChecked: !result.skills_checked },
+      });
     } catch (error) {
       setResumeError(getErrorMessage(error, "Failed to process the resume."));
       if (getErrorCode(error) === "RESUME_EMAIL_REQUIRED") setResumeWithoutEmail(file);
@@ -145,7 +151,7 @@ function AddEmployeePage() {
 
       {/* PDF/DOCX upload zone */}
       <div
-        className="flex items-center justify-between rounded-2xl p-5"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5"
         style={{
           background: "var(--accent)",
           border: "1px dashed var(--primary)",
@@ -156,8 +162,22 @@ function AddEmployeePage() {
             Import from Resume
           </p>
           <p className="mt-0.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
-            Upload a PDF or DOCX file to auto-fill employee information
+            Upload a PDF or DOCX file. Its skills are compared with the position you choose.
           </p>
+          <select
+            aria-label="Position for the resume"
+            value={resumePositionId}
+            onChange={(event) => setResumePositionId(event.target.value)}
+            disabled={uploadingResume}
+            className="mt-3 h-[38px] w-full max-w-sm rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+          >
+            <option value="">Use the job title in the resume</option>
+            {positions.map((position) => (
+              <option key={position.id} value={position.id}>
+                {position.title}
+              </option>
+            ))}
+          </select>
         </div>
 
         <label

@@ -7,6 +7,8 @@ from google import genai
 from pydantic import BaseModel, Field, ValidationError
 from typing import Literal, Optional, List
 
+from app.ai.gemini import generate_with_retry
+
 # -------------------------------------------------------------------------
 # Logging Setup
 # -------------------------------------------------------------------------
@@ -75,6 +77,8 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
     - Infer IMPLICIT skills. For example, if the resume mentions "Built backend with Express", you MUST infer and list "Express.js", "Node.js", and "REST APIs".
     - Extract BOTH Technical Skills (e.g., Python, Docker) and Soft Skills (e.g., Leadership, Agile, Communication).
 
+    - Include every language the candidate speaks, named like "English Language". Basic is "Beginner", good is "Intermediate", fluent or native is "Advanced".
+
     # 2. SKILL NORMALIZATION
     - Standardize ALL skill names to industry norms. 
     - Examples: "NodeJS" -> "Node.js", "ReactJS" -> "React", "python3" -> "Python", "k8s" -> "Kubernetes".
@@ -128,7 +132,8 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
             f"Sending raw resume text ({len(raw_text)} chars) to {model_name}..."
         )
 
-        response = client.models.generate_content(
+        response = generate_with_retry(
+            client,
             model=model_name,
             contents=raw_text,
             config={

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_hr
-from app.core.exceptions import EmployeeConflictError, ResumeEmailRequiredError
+from app.core.exceptions import EmployeeConflictError, PositionNotFoundError, ResumeEmailRequiredError
 from app.dependencies import get_db
 from app.services.resume_service import ResumeService
 
@@ -27,11 +27,13 @@ router = APIRouter(
 def extract_resume(
     file: UploadFile = File(...),
     email: str | None = Form(None),
+    position_id: int | None = Form(None),
     db: Session = Depends(get_db),
 ):
     """
     Extract a resume and create the employee in the database. `email` is for
-    resumes without one (error code RESUME_EMAIL_REQUIRED).
+    resumes without one (error code RESUME_EMAIL_REQUIRED). Without a
+    `position_id`, the position is taken from the resume.
     """
 
     if not file.filename:
@@ -78,6 +80,7 @@ def extract_resume(
             db=db,
             candidate=candidate,
             email=email,
+            position_id=position_id,
         )
 
         return {
@@ -85,10 +88,12 @@ def extract_resume(
             "employee_id": employee.id,
             "employee_number": employee.employee_number,
             "candidate": candidate,
+            # False: the AI couldn't compare the resume with the position
+            "skills_checked": service.skills_checked,
         }
 
-    except (ResumeEmailRequiredError, EmployeeConflictError):
-        # Turned into 422 / 409 by the exception handlers
+    except (ResumeEmailRequiredError, EmployeeConflictError, PositionNotFoundError):
+        # Turned into 422 / 409 / 404 by the exception handlers
         db.rollback()
         raise
 

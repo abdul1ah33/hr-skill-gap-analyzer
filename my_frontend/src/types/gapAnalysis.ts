@@ -85,6 +85,8 @@ export interface SkillGapResult {
 export interface RecommendedCourse {
   course_id: number;
   title: string;
+  start_date: string | null;
+  end_date: string | null;
   addressed_gaps: string[];
   priority: "Essential" | "Optional";
   justification: string;

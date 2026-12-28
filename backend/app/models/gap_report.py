@@ -27,4 +27,7 @@ class GapReport(Base):
     readiness_status: Mapped[str] = mapped_column(String(30), nullable=False)
     skill_diff: Mapped[dict] = mapped_column(JSONB, nullable=False)
     gap_analysis: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    # The course recommendations for this report; courses_hash detects catalog changes
+    courses: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    courses_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -1,8 +1,11 @@
 """Creating an employee from a resume (the AI extraction is replaced)."""
 import inspect
+import json
+from types import SimpleNamespace
 
 import pytest
 
+from app.ai import resume_matcher
 from app.api.endpoints import resume as resume_endpoint
 from app.models.employee import Employee
 from app.models.position import Position
@@ -82,3 +85,87 @@ def test_large_files_are_refused(upload, monkeypatch):
     monkeypatch.setattr(resume_endpoint, "MAX_FILE_BYTES", 0)
 
     assert upload().status_code == 413
+
+
+# ─── Comparing the resume with the position's required skills ────────────────
+
+RESUME = "Built web sites\nwith Django. أوامر الشراء"
+
+
+@pytest.fixture
+def gemini(monkeypatch):
+    """The matcher's AI answer; the checks on it are the real ones."""
+    def install(*skills):
+        class Client:
+            def __init__(self, api_key):
+                self.models = self
+
+            def generate_content(self, **kwargs):
+                if skills == ("fail",):
+                    raise RuntimeError("no connection")
+                return SimpleNamespace(text=json.dumps({"skills": list(skills)}))
+
+        monkeypatch.setattr(resume_matcher.genai, "Client", Client)
+        monkeypatch.setattr(ResumeService, "resume_text", RESUME, raising=False)
+        monkeypatch.setattr(ResumeService, "__init__", lambda self: setattr(self, "skills_checked", True))
+
+    return install
+
+
+def _shown(skill, evidence, level="Intermediate"):
+    return {"skill": skill, "evidence": evidence, "shown": level is not None, "level": level}
+
+
+@pytest.fixture
+def web_position(factory):
+    position = factory.position("Web Officer")
+    for name in ("web development", "issue purchase orders", "teaching", "first aid"):
+        factory.position_skill(position, factory.skill(name))
+    return position
+
+
+def _levels(db):
+    return {row.skill.name: row.level.value for row in db.query(Employee).one().employee_skills}
+
+
+def test_required_skills_shown_in_the_resume_are_added(upload, db, web_position, gemini):
+    gemini(
+        _shown("Web Development", "web sites with Django"),      # across a line break
+        _shown("issue purchase orders", "أوامر الشراء"),
+        _shown("teaching", "taught 30 students"),                  # not in the resume
+        _shown("welding", "Django"),                               # not required
+        _shown("first aid", "", level=None),                       # the AI says it isn't shown
+    )
+
+    response = upload(
+        form={"position_id": str(web_position.id)},
+        skills=[{"name": "Django", "proficiency": "Intermediate"}, {"name": "web development", "proficiency": "Beginner"}],
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["skills_checked"] is True
+    assert _levels(db) == {
+        "django": "Intermediate", "web development": "Intermediate", "issue purchase orders": "Intermediate",
+    }
+
+
+def test_the_chosen_position_is_used_instead_of_the_resumes(upload, db, web_position, gemini):
+    gemini()
+    assert upload(form={"position_id": str(web_position.id)}, position=None).status_code == 200
+
+    assert db.query(Employee).one().position_id == web_position.id
+    assert db.query(Position).count() == 1
+
+
+def test_an_unknown_position_is_refused(upload, db):
+    assert upload(form={"position_id": "999999"}).status_code == 404
+    assert db.query(Employee).count() == 0
+
+
+def test_the_import_succeeds_when_the_comparison_fails(upload, db, web_position, gemini):
+    gemini("fail")
+    response = upload(form={"position_id": str(web_position.id)}, skills=[{"name": "Django", "proficiency": "Beginner"}])
+
+    assert response.status_code == 200
+    assert response.json()["skills_checked"] is False
+    assert _levels(db) == {"django": "Beginner"}

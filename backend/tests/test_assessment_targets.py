@@ -1,4 +1,6 @@
 """Choosing which skills an assessment tests (plan §7.1, §A.6; Phase 7)."""
+from datetime import datetime, timezone
+
 import pytest
 
 from app.core.exceptions import (
@@ -6,7 +8,9 @@ from app.core.exceptions import (
     NoAssessableSkillsError,
     PositionHasNoSkillsError,
 )
-from app.models.assessment_enums import SkillGapCategory
+from app.models.assessment import Assessment
+from app.models.assessment_enums import AssessmentStatus, SkillGapCategory
+from app.models.assessment_skill import AssessmentSkill
 from app.models.employee_skill import SkillLevel
 from app.services.assessment_target_service import (
     INSUFFICIENT_QUESTIONS,
@@ -215,3 +219,39 @@ def test_gap_analysis_keeps_skill_id_out_of_the_prompt(db, factory, monkeypatch)
     assert "skill_id" not in sent["unmatched"][0]
     assert all("verified" not in entry for entries in sent.values() for entry in entries)
     assert result["skill_diff"]["unmatched"][0]["skill_id"] == skill.id
+
+
+def test_skills_not_tested_yet_come_first(db, factory):
+    position = factory.position()
+    employee = factory.employee(position)
+    skills = {name: _required(factory, position, name) for name in ("a", "b", "c", "d", "e")}
+    factory.employee_skill(employee, skills["a"], A)
+
+    def order():
+        return [t.skill_name for t in AssessmentTargetService().select_targets(db, employee.id, max_skills=2).targets]
+
+    def tested(*names, day, counted=True):
+        assessment = Assessment(
+            employee_id=employee.id,
+            status=AssessmentStatus.SUBMITTED if counted else AssessmentStatus.TERMINATED,
+            applied_to_profile=counted,
+        )
+        db.add(assessment)
+        db.flush()
+        for number, name in enumerate(names, 1):
+            db.add(AssessmentSkill(
+                assessment_id=assessment.id, skill_id=skills[name].id, display_order=number,
+                category=SkillGapCategory.UNMATCHED, is_essential=True, required_level=I,
+                graded_at=datetime(2026, 1, day, tzinfo=timezone.utc),
+            ))
+        db.flush()
+
+    assert order() == ["a", "b"]
+    tested("a", "b", day=1, counted=False)   # terminated: doesn't count
+    assert order() == ["a", "b"]
+    tested("a", "b", day=2)
+    assert order() == ["c", "d"]
+    tested("c", "d", day=3)
+    assert order() == ["e", "a"]
+    tested("e", "a", day=4)
+    assert order() == ["b", "c"]

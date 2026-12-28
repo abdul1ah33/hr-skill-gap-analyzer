@@ -54,7 +54,7 @@ One-time links HR sends to employees: id, employee_id (cascade), purpose (`invit
 
 ### `gap_reports`
 
-Saved gap analyses: id, employee_id (cascade), job_title, input_hash, readiness_score, readiness_status, skill_diff (JSONB), gap_analysis (JSONB), created_at. The newest one is shown while its `input_hash` still matches.
+Saved gap analyses: id, employee_id (cascade), job_title, input_hash, readiness_score, readiness_status, skill_diff (JSONB), gap_analysis (JSONB), courses (JSONB, the course recommendations), courses_hash, created_at. The newest one is shown while its `input_hash` still matches.
 
 ### `departments`
 

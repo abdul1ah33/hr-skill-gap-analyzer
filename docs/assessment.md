@@ -18,7 +18,7 @@ HR opens an employee                    Employee logs in (employee portal)
         │
         ▼
 AssessmentTargetService: the position's required skills
-  order: matched → needs improvement → missing, essential first; max 8 skills;
+  order: never tested first, then longest ago; within that matched → needs improvement → missing, essential first; max 8 skills;
   skills without enough bank questions are skipped (with a reason)
         │
         ▼

@@ -4,14 +4,16 @@ import os
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
+from app.ai.resume_matcher import match_resume_to_skills
 from app.ai.resume_parser import parse_resume
-from app.core.exceptions import ResumeEmailRequiredError
+from app.core.exceptions import PositionNotFoundError, ResumeEmailRequiredError
 from app.crud.employee import ensure_contact_is_free
 from app.models.certification import Certification
 from app.models.education import Education
 from app.models.employee import Employee
 from app.models.employee_skill import EmployeeSkill, SkillLevel
 from app.models.position import Position
+from app.models.position_skill import PositionSkill
 from app.models.skill import Skill
 from app.services.pdf_extractor import PDFService
 from app.utils.skill_names import normalize_skill_name
@@ -50,6 +52,10 @@ class ResumeService:
 
     def __init__(self):
         self.pdf_service = PDFService()
+        # Set by extract_candidate, for comparing the resume with the position
+        self.resume_text: str | None = None
+        # False when that comparison was needed but the AI call failed
+        self.skills_checked = True
 
     def extract_candidate(self, file_path: str) -> dict:
         """
@@ -64,10 +70,10 @@ class ResumeService:
                 "GEMINI_API_KEY environment variable is not configured."
             )
 
-        raw_text = self.pdf_service.extract_text(file_path)
+        self.resume_text = self.pdf_service.extract_text(file_path)
 
         return parse_resume(
-            raw_text=raw_text,
+            raw_text=self.resume_text,
             api_key=api_key,
         )
 
@@ -76,15 +82,17 @@ class ResumeService:
         db: Session,
         candidate: dict,
         email: str | None = None,
+        position_id: int | None = None,
     ) -> Employee:
         """
-        Create the employee. `email` (typed by HR) is used instead of the
-        one in the resume.
+        Create the employee. `email` (typed by HR) and `position_id` (chosen
+        by HR) are used instead of the ones in the resume.
 
         Raises:
             ResumeEmailRequiredError: no usable email in the resume or from HR.
             EmployeeConflictError: another employee has this email or phone.
-            ValueError: the resume doesn't show a position.
+            PositionNotFoundError: there is no position with this id.
+            ValueError: no position was chosen and the resume doesn't show one.
         """
 
         # ---------------------------------------------------------
@@ -93,7 +101,7 @@ class ResumeService:
 
         position_title = _text(candidate.get("position"), 100)
 
-        if not position_title:
+        if position_id is None and not position_title:
             raise ValueError(
                 "Could not determine the candidate's position from the resume."
             )
@@ -113,11 +121,16 @@ class ResumeService:
         # 2. Find or create position
         # ---------------------------------------------------------
 
-        position = (
-            db.query(Position)
-            .filter(Position.title.ilike(position_title))
-            .first()
-        )
+        if position_id is not None:
+            position = db.get(Position, position_id)
+            if position is None:
+                raise PositionNotFoundError()
+        else:
+            position = (
+                db.query(Position)
+                .filter(Position.title.ilike(position_title))
+                .first()
+            )
 
         position_is_new = position is None
 
@@ -158,29 +171,7 @@ class ResumeService:
         # 4. Create / attach skills
         # ---------------------------------------------------------
 
-        for skill_name, level in _unique_skills(candidate.get("skills") or []).items():
-
-            skill = (
-                db.query(Skill)
-                .filter(Skill.name == skill_name)
-                .first()
-            )
-
-            if not skill:
-                skill = Skill(
-                    name=skill_name
-                )
-
-                db.add(skill)
-                db.flush()
-
-            db.add(
-                EmployeeSkill(
-                    employee_id=employee.id,
-                    skill_id=skill.id,
-                    level=level,
-                )
-            )
+        self._add_skills(db, employee, candidate.get("skills") or [])
 
         # ---------------------------------------------------------
         # 5. Education and certifications
@@ -220,4 +211,55 @@ class ResumeService:
                     position_title,
                 )
 
+        # ---------------------------------------------------------
+        # 8. Look for the position's required skills in the resume
+        # ---------------------------------------------------------
+
+        self._add_required_skills_shown(db, employee)
+
         return employee
+
+    def _add_required_skills_shown(self, db: Session, employee: Employee) -> None:
+        """The import still succeeds without this; see skills_checked."""
+        required = [
+            name for (name,) in db.query(Skill.name)
+            .join(PositionSkill, PositionSkill.skill_id == Skill.id)
+            .filter(PositionSkill.position_id == employee.position_id)
+        ]
+        if not self.resume_text or not required:
+            return
+
+        try:
+            shown = match_resume_to_skills(
+                resume_text=self.resume_text,
+                job_title=employee.position.title,
+                required_skills=required,
+                api_key=os.getenv("GEMINI_API_KEY"),
+            )
+            self._add_skills(db, employee, shown)
+            db.commit()
+        except Exception:
+            db.rollback()
+            self.skills_checked = False
+            logger.exception("Comparing the resume with the position failed for employee %s", employee.id)
+
+    @staticmethod
+    def _add_skills(db: Session, employee: Employee, skills: list[dict]) -> None:
+        """Add the skills; one the employee has already keeps its highest level."""
+        own = {
+            row.skill_id: row
+            for row in db.query(EmployeeSkill).filter(EmployeeSkill.employee_id == employee.id)
+        }
+
+        for skill_name, level in _unique_skills(skills).items():
+            skill = db.query(Skill).filter(Skill.name == skill_name).first()
+            if not skill:
+                skill = Skill(name=skill_name)
+                db.add(skill)
+                db.flush()
+
+            existing = own.get(skill.id)
+            if existing is None:
+                db.add(EmployeeSkill(employee_id=employee.id, skill_id=skill.id, level=level))
+            elif LEVEL_ORDER.index(level) > LEVEL_ORDER.index(existing.level):
+                existing.level = level

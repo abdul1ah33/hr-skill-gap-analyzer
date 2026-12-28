@@ -43,6 +43,7 @@ NON-NEGOTIABLE RULES:
 2. ZERO FORCE-FITTING (PRECISION OVER RECALL):
    - Returning an empty `recommended_courses` list is COMPLETELY ACCEPTABLE and REQUIRED when no course genuinely teaches the missing/weak skills.
    - Never recommend a weak, tangential, or stretch course just to show coverage.
+   - Before you call a gap unaddressed, compare it with EVERY course in the catalog, one by one. A course that teaches the skill's subject counts even when its title uses other words, another language or a wider scope that includes the skill (e.g. a course on effective communication and dealing with people teaches 'customer service'; a course on accounting teaches 'bookkeeping').
    - Every gap in `skill_gaps` that lacks a genuine, direct, or strongly relevant catalog course MUST be placed in `unaddressed_gaps` with a concise, objective reason.
 
 3. EXPLICIT ANTI-FORCE-FIT PROHIBITIONS:

@@ -1,9 +1,12 @@
 """Gap analysis endpoint and Gemini retries."""
 
+import json
+from types import SimpleNamespace
+
 import pytest
 from google.genai.errors import ServerError
 
-from app.ai import gap_analysis_ai
+from app.ai import gap_analysis_ai, skill_matcher
 from app.api.endpoints import employees as employees_endpoint
 from app.models.employee_skill import SkillLevel
 from app.services import gap_analysis_service
@@ -79,38 +82,44 @@ def analyse(client, hr_headers, monkeypatch):
     """Call the endpoint with a fake AI report; analyse.calls counts AI calls."""
     monkeypatch.setattr(employees_endpoint, "GEMINI_API_KEY", "test")
 
-    def run(employee, reconciled=(), query=""):
+    def run(employee, reconciled=(), query="", skip_steps=()):
+        """skip_steps: for each AI call, whether the report has no steps."""
         def fake_report(**kwargs):
             run.calls += 1
-            return {"managerial_summary": f"Report {run.calls}", "reconciled_skills": list(reconciled)}
+            run.diffs.append(kwargs["skill_diff"])
+            gaps = kwargs["skill_diff"]["needs_improvement"] + kwargs["skill_diff"]["unmatched"]
+            no_steps = len(skip_steps) >= run.calls and skip_steps[run.calls - 1]
+            return {
+                "managerial_summary": f"Report {run.calls}",
+                "upskill_pathways": [] if no_steps else [{"skill": gap["skill"]} for gap in gaps],
+            }
 
         monkeypatch.setattr(gap_analysis_service, "generate_gap_report", fake_report)
+        monkeypatch.setattr(gap_analysis_service, "match_same_skills", lambda **kwargs: reconciled)
         return client.get(f"/employees/{employee.id}/skill-gap{query}", headers=hr_headers)
 
     run.calls = 0
+    run.diffs = []
     return run
 
 
-def _same_skill(target, own, status="Matched"):
-    return {"target_skill": target, "employee_skill": own, "match_status": status, "justification": "Same skill."}
+def _same_skill(target, own):
+    return {"target_skill": target, "employee_skill": own, "justification": "Same skill."}
 
 
-@pytest.mark.parametrize("level, ai_status, still_a_gap, score", [
-    (SkillLevel.BEGINNER, "Needs Improvement", True, 50),
-    (SkillLevel.INTERMEDIATE, "Matched", False, 100),
-    # The AI compared the levels wrongly: the code decides
-    (SkillLevel.BEGINNER, "Matched", True, 50),
-    (SkillLevel.INTERMEDIATE, "Needs Improvement", False, 100),
+@pytest.mark.parametrize("level, still_a_gap, score", [
+    (SkillLevel.BEGINNER, True, 50),
+    (SkillLevel.INTERMEDIATE, False, 100),
 ])
 def test_reconciled_skill_stays_a_gap_only_when_the_level_is_too_low(
-    factory, analyse, level, ai_status, still_a_gap, score,
+    factory, analyse, level, still_a_gap, score,
 ):
     position = factory.position()
     factory.position_skill(position, factory.skill("procurement"))
     employee = factory.employee(position)
     factory.employee_skill(employee, factory.skill("strategic procurement"), level)
 
-    body = analyse(employee, [_same_skill("Procurement", "Strategic Procurement", ai_status)]).json()
+    body = analyse(employee, [_same_skill("Procurement", "Strategic Procurement")]).json()
 
     diff = body["skill_diff"]
     assert diff["unmatched"] == []
@@ -159,3 +168,60 @@ def test_position_without_required_skills_is_a_clear_error(factory, analyse):
     assert response.status_code == 409
     assert "no required skills" in response.json()["detail"]
     assert analyse.calls == 0
+
+
+def _steps(body):
+    return [pathway["skill"] for pathway in body["gap_analysis"]["upskill_pathways"]]
+
+
+def test_a_report_without_steps_is_written_again(factory, analyse):
+    position = factory.position()
+    factory.position_skill(position, factory.skill("welding"))
+
+    body = analyse(factory.employee(position), skip_steps=[True, False]).json()
+
+    assert analyse.calls == 2
+    assert _steps(body) == ["welding"]
+
+
+def test_the_report_is_written_from_the_corrected_comparison(factory, analyse):
+    position = factory.position()
+    factory.position_skill(position, factory.skill("procurement"))
+    factory.position_skill(position, factory.skill("welding"))
+    employee = factory.employee(position)
+    factory.employee_skill(employee, factory.skill("strategic procurement"), SkillLevel.ADVANCED)
+
+    body = analyse(employee, [_same_skill("procurement", "strategic procurement")]).json()
+
+    assert analyse.calls == 1
+    assert [entry["skill"] for entry in analyse.diffs[0]["matched"]] == ["procurement"]
+    assert analyse.diffs[0]["additional_skills"] == []
+    assert _steps(body) == ["welding"]
+    assert len(body["gap_analysis"]["reconciled_skills"]) == 1
+
+
+def test_no_report_when_the_skill_matching_fails(factory, analyse):
+    """The score would be too low, so it's better to show an error."""
+    position = factory.position()
+    factory.position_skill(position, factory.skill("welding"))
+
+    assert analyse(factory.employee(position), reconciled=None).status_code == 503
+    assert analyse.calls == 0
+
+
+def test_skill_matching_drops_answers_without_a_match(monkeypatch):
+    pairs = [
+        {"required_skill": "nlp", "employee_skill": "natural language processing", "reason": "Abbreviation."},
+        {"required_skill": "welding", "employee_skill": None, "reason": ""},
+    ]
+    monkeypatch.setattr(skill_matcher.genai, "Client", lambda api_key: None)
+    monkeypatch.setattr(
+        skill_matcher, "generate_with_retry", lambda *a, **k: SimpleNamespace(text=json.dumps({"pairs": pairs})),
+    )
+
+    assert skill_matcher.match_same_skills("Engineer", ["nlp", "welding"], ["natural language processing"], "key") == [
+        {"target_skill": "nlp", "employee_skill": "natural language processing", "justification": "Abbreviation."},
+    ]
+    # Nothing to compare: no AI call
+    monkeypatch.setattr(skill_matcher, "generate_with_retry", None)
+    assert skill_matcher.match_same_skills("Engineer", ["nlp"], [], "key") == []

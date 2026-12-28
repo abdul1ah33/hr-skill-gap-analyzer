@@ -8,7 +8,27 @@ interface Props {
   onRetry: () => void;
 }
 
-/** The company's own courses for the employee's gaps; loads apart from the gap analysis. */
+const formatDate = (date: string) =>
+  new Date(`${date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** When the course runs; ended courses are suggested because the catalog repeats. */
+function CourseDates({ start, end }: { start: string | null; end: string | null }) {
+  if (end && new Date(`${end}T23:59:59`) < new Date()) {
+    return (
+      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+        Ended {formatDate(end)}: ask about the next run
+      </span>
+    );
+  }
+  if (!start) return null;
+  return (
+    <span className="text-xs text-muted-foreground">
+      {formatDate(start)}{end ? ` to ${formatDate(end)}` : ""}
+    </span>
+  );
+}
+
+/** The company's own courses for the employee's gaps; loads after the gap analysis. */
 export default function CourseRecommendationList({ data, error, onRetry }: Props) {
   if (error) {
     return (
@@ -41,6 +61,7 @@ export default function CourseRecommendationList({ data, error, onRetry }: Props
           <div className="min-w-0 flex-1 space-y-2">
             {/* Titles can be Arabic or English */}
             <p dir="auto" className="text-sm font-bold text-foreground">{course.title}</p>
+            <CourseDates start={course.start_date} end={course.end_date} />
             <div className="flex flex-wrap gap-2">
               {course.addressed_gaps.map((skill) => (
                 <span key={skill} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">

@@ -6,7 +6,7 @@ import pytest
 from app.api.endpoints import employees as employees_endpoint
 from app.models.course import Course
 from app.models.employee_skill import SkillLevel
-from app.services import course_recommendation_service
+from app.services import course_recommendation_service, gap_analysis_service
 
 
 @pytest.fixture
@@ -162,3 +162,50 @@ def test_hr_only(client, factory, employee, ai):
 
     assert client.get(_url(employee.id)).status_code == 401
     assert client.get(_url(employee.id), headers=headers).status_code == 403
+
+
+@pytest.fixture
+def gap_report(client, employee, hr_headers, monkeypatch):
+    """Run the gap analysis; the AI says "database queries" is the required "sql"."""
+    monkeypatch.setattr(gap_analysis_service, "match_same_skills", lambda **kwargs: [
+        {"target_skill": "sql", "employee_skill": "database queries", "justification": "Same skill."},
+    ])
+    monkeypatch.setattr(gap_analysis_service, "generate_gap_report", lambda **kwargs: {"managerial_summary": "Fine."})
+    return lambda: client.get(f"/employees/{employee.id}/skill-gap", headers=hr_headers)
+
+
+def test_no_course_for_a_skill_the_gap_report_recognised(
+    client, db, factory, employee, hr_headers, ai, gap_report,
+):
+    factory.position_skill(employee.position, factory.skill("python"))
+    factory.employee_skill(employee, factory.skill("database queries"), SkillLevel.ADVANCED)
+    _add_course(db, "Current")
+    ai.report = _report(unaddressed=["python"])
+    assert gap_report().status_code == 200
+
+    body = client.get(_url(employee.id), headers=hr_headers).json()
+
+    assert [g["skill"] for g in ai.received["analysis_result"]["skill_diff"]["unmatched"]] == ["python"]
+    assert body["summary"].startswith("0 of 1")
+
+
+def test_courses_are_saved_until_the_catalog_or_skills_change(
+    client, db, factory, employee, hr_headers, ai, gap_report,
+):
+    course = _add_course(db, "Current", end_date=date.today())
+    ai.report = _report(course)
+    gap_report()
+
+    first = client.get(_url(employee.id), headers=hr_headers).json()
+    assert client.get(_url(employee.id), headers=hr_headers).json() == first
+    assert len(ai.calls) == 1
+
+    course.title = "Renamed"
+    db.flush()
+    assert client.get(_url(employee.id), headers=hr_headers).json()["recommended_courses"][0]["title"] == "Renamed"
+    assert len(ai.calls) == 2
+
+    # The report is out of date now, so its courses are too
+    factory.employee_skill(employee, employee.position.position_skills[0].skill, SkillLevel.BEGINNER)
+    client.get(_url(employee.id), headers=hr_headers)
+    assert len(ai.calls) == 3

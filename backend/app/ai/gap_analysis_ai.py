@@ -65,24 +65,6 @@ class BonusSkillAnalysis(BaseModel):
         description="1 sentence explaining how this helps or why it's irrelevant."
     )
 
-class ReconciledSkill(BaseModel):
-    target_skill: str = Field(
-        ..., 
-        description="The required skill the backend marked as 'unmatched' (e.g., 'Procurement')."
-    )
-    employee_skill: str = Field(
-        ..., 
-        description="The employee's actual skill from 'additional_skills' (e.g., 'Strategic and operational procurement')."
-    )
-    match_status: Literal["Matched", "Needs Improvement"] = Field(
-        ..., 
-        description="The new status evaluated by comparing the employee's level in the additional skill against the target required level."
-    )
-    justification: str = Field(
-        ..., 
-        description="1 short sentence explaining why these are practically equivalent."
-    )
-
 class GapAnalysisReport(BaseModel):
     # The readiness score isn't here: services/readiness.py calculates it
     managerial_summary: str = Field(
@@ -101,10 +83,6 @@ class GapAnalysisReport(BaseModel):
         default_factory=list,
         description="2-3 bullet points summarizing the candidate's strongest matching skills and how they anchor the employee in this new role."
     )
-    reconciled_skills: List[ReconciledSkill] = Field(
-        default_factory=list,
-        description="Skills that the AI determined were falsely marked as unmatched by the backend due to naming differences, but are actually possessed by the employee."
-    )
 # -----------------------------------------------------------------------------
 # Constants & Configuration
 # -----------------------------------------------------------------------------
@@ -119,13 +97,7 @@ CRITICAL RULES:
 5. NO SCORE: The readiness score is calculated separately. Never state a score, a percentage or a verdict such as "ready" or "not a fit". Do mention how serious the Essential gaps are, given the seniority of the target job title.
 6. TIMELINES & GLOBALLY RECOGNIZED RESOURCES: Be highly realistic with the `estimated_timeline`. For `suggested_resources`, you MUST recommend globally recognized, domain-specific platforms, official certifications, or industry-standard books (e.g., "AWS Certified Solutions Architect Official Study Guide", "Coursera DeepLearning.AI by Andrew Ng", "O'Reilly's Designing Data-Intensive Applications"). Avoid generic terms like "online tutorials".
 7. STRENGTHS: Synthesize the employee's `matched` skills into 2-3 `core_strengths` that prove they have a solid foundation for this role.
-8. UPSKILL PATHWAYS ORDERING: Output all gaps provided in the input, prioritizing "Essential" skills first, then "Optional". If there are many gaps, output a maximum of 8. NEVER hallucinate or invent skills that are not explicitly present in the `needs_improvement` or `unmatched` input arrays.
-9. SEMANTIC RECONCILIATION: The input data comes from a strict string-matching backend. Before generating gaps, check if any skill in `unmatched` or `needs_improvement` is semantically fulfilled by a skill in `additional_skills` (e.g., required: "Procurement", employee has: "Strategic and Operational Procurement", required: "Natural Language Processing", employee has: "NLP").
-   - If a semantic match exists, document it in the `reconciled_skills` array.
-   - Compare the `employee_level` of the skill against the `required_level` of the target skill. Set `match_status` to "Matched" if they meet/exceed the requirement, or "Needs Improvement" if the employee's level is lower or None.
-   - If the `match_status` is "Matched", DO NOT put it in `upskill_pathways`. Treat it as a fully matched skill.
-   - If the `match_status` is "Needs Improvement", you MUST ALSO add it to `upskill_pathways` to provide steps to bridge the remaining level gap (e.g., going from Beginner in the additional skill to Advanced as required).
-   - Do not over reconcile. The reconciled skills should have near direct matches. (eg: deep learning cannot match to computer vision)
+8. UPSKILL PATHWAYS ORDERING: `matched_via` is the name the employee's own skill has. Output all gaps provided in the input, prioritizing "Essential" skills first, then "Optional". If there are many gaps, output a maximum of 8. NEVER hallucinate or invent skills that are not explicitly present in the `needs_improvement` or `unmatched` input arrays.
 """
 
 # LLM model version

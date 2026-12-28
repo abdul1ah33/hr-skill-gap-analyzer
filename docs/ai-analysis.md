@@ -70,10 +70,10 @@ Once the deterministic comparison is complete, Gemini generates a human-readable
      - Never state a score or a verdict; those are calculated in code.
      - Generate tactical `upskill_pathways` with timelines and resources.
      - Provide a `managerial_summary`.
-     - Reconcile semantic matches: if a required skill the employee "lacks" is really one they have under a different name (near-direct matches only), record it in `reconciled_skills` with a justification.
    - **Output:** A strict JSON schema (`GapAnalysisReport`).
-4. **Post-processing (`gap_analysis_service.py`):** The AI only decides that two skills are the same; the code compares the levels. Reconciled skills at the required level are removed from the gaps in `skill_diff`; below it they stay a gap, with the employee's level. Both are removed from `additional_skills` and `bonus_skills_analysis`. Matches naming skills that aren't in the comparison are dropped.
+4. **Same skill under another name (`skill_matcher.py`):** before the report is written, a separate AI call answers for every gap whether one of the employee's additional skills is the same skill. The AI only decides that; the code compares the levels. Matched skills at the required level are removed from the gaps in `skill_diff`; below it they stay a gap, with the employee's level. Both are removed from `additional_skills`. Matches naming skills that aren't in the comparison are dropped. If this call fails, there is no report, because the score would be too low. The report is written from the corrected comparison.
 5. **Readiness (`readiness.py`):** each required skill earns employee level / required level (at most 1; Beginner 1, Intermediate 2, Advanced 3). Essential skills weigh 3, optional ones 1. With an essential skill missing completely the score is at most 74. 90+ is "Ready", 35–89 "Needs Upskilling", below 35 "Not a Fit".
+   - **Missing steps:** when a gap has no steps in the report, it is written once more; the better version is kept.
 6. **Saving:** the report is stored in `gap_reports` with a hash of its input, and returned again until that input changes or HR re-runs it.
 7. **Delivery:** The combined `{ employee_id, job_title, skill_diff, gap_analysis }` is returned and rendered by `GapAnalysisResultPage` in `my_frontend`.
 
@@ -99,13 +99,15 @@ When HR uploads a candidate's resume, AI extracts the data to automatically crea
    - The backend creates the `Employee` record, `Education`, `Certification`, and `EmployeeSkill` records.
    - If a new position title is detected, it creates the `Position` and triggers the Position Skill Generation background task.
 
+5. **Comparison with the position (`resume_matcher.py`):** the resume's own words ("Django") often differ from the required skill's name ("web development"). A second AI call answers for every required skill of the position whether the resume shows it, with a level and a quote. Code drops skills that aren't required and quotes that aren't in the resume; the rest are added to the employee. If this call fails, the import still succeeds and HR is told to check the skills (`skills_checked: false`).
+
 ---
 
 ## 5. Course Recommendations
 
 `GET /employees/{id}/course-recommendations` matches the gaps to the company's own courses.
 
-1. **Gaps:** taken from the stored skill comparison, not from the AI gap report.
+1. **Gaps:** taken from the saved gap report, so skills it recognised under another name get no course. Without an up-to-date report, the plain skill comparison is used. The result is saved with the report (`gap_reports.courses`) until the report or the course catalog changes.
 2. **Catalog:** the `courses` table. Courses that haven't ended are tried first; a second call tries ended courses for the gaps still open.
 3. **Gemini (`course_recommender.py`):** picks courses that really teach the skill at the right level, in Arabic or English. No match is a valid answer. The employee's name is not sent.
 4. **Checks in code:** courses that aren't in the catalog and skills that aren't gaps are dropped, every gap ends up either covered or listed with a reason, and the summary counts are calculated.

@@ -6,11 +6,16 @@ import json
 from sqlalchemy.orm import Session
 
 from app.ai.gap_analysis_ai import generate_gap_report
+from app.ai.skill_matcher import match_same_skills
 from app.crud.organization import get_organization
 from app.models.employee import Employee
 from app.models.gap_report import GapReport
 from app.services.readiness import LEVEL_POINTS, SCORING_VERSION, calculate_readiness
 from app.services.skill_comparison_service import SkillComparisonService
+
+
+# Rule 8 of the prompt in gap_analysis_ai.py
+MAX_PATHWAYS = 8
 
 
 class NoRequiredSkillsError(Exception):
@@ -26,10 +31,10 @@ class SkillGapService:
     The gap analysis of an employee:
 
         1. compare the employee's skills with the position (code)
-        2. let the AI write the report and point out skills that are the
-           same under another name
+        2. let the AI point out skills that are the same under another name
         3. apply those matches and calculate the readiness score (code)
-        4. save the report
+        4. let the AI write the report from the corrected comparison
+        5. save the report
 
     A saved report is returned again until the skills, the position or the
     organization change, or a new one is asked for (refresh).
@@ -81,50 +86,57 @@ class SkillGapService:
         input_hash = self._input_hash(job_title, skill_diff, industry, company_name)
 
         if not refresh:
-            saved = (
-                db.query(GapReport)
-                .filter(GapReport.employee_id == employee_id)
-                .order_by(GapReport.created_at.desc(), GapReport.id.desc())
-                .first()
-            )
+            saved = self._latest_report(db, employee_id)
             if saved is not None and saved.input_hash == input_hash:
                 return self._response(saved)
 
-        # skill_id and verified are only for our own code and the UI;
-        # keep them out of the prompt
-        prompt_skill_diff = {
-            category: [
-                {key: value for key, value in entry.items() if key not in ("skill_id", "verified")}
-                for entry in entries
-            ]
-            for category, entries in skill_diff.items()
+        def write_report(diff: dict) -> dict | None:
+            return generate_gap_report(
+                job_title=job_title,
+                skill_diff=self._for_prompt(diff),
+                api_key=api_key,
+                industry=industry,
+                company_name=company_name,
+            )
+
+        no_report = {
+            "employee_id": employee_id,
+            "job_title": job_title,
+            "skill_diff": skill_diff,
+            "gap_analysis": None,
+            "generated_at": None,
         }
 
-        gap_analysis = generate_gap_report(
+        same_skills = match_same_skills(
             job_title=job_title,
-            skill_diff=prompt_skill_diff,
+            required_skills=[
+                entry["skill"] for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]
+            ],
+            employee_skills=[entry["skill"] for entry in skill_diff["additional_skills"]],
             api_key=api_key,
-            industry=industry,
-            company_name=company_name,
         )
+        # Without this step the score could be far too low
+        if same_skills is None:
+            return no_report
 
+        reconciled_skills, reconciled_matches = self._apply_same_skills(skill_diff, same_skills)
+        corrected = {**skill_diff, "matched": skill_diff["matched"] + reconciled_matches}
+
+        gap_analysis = write_report(corrected)
         if not gap_analysis:
-            return {
-                "employee_id": employee_id,
-                "job_title": job_title,
-                "skill_diff": skill_diff,
-                "gap_analysis": None,
-                "generated_at": None,
-            }
+            return no_report
 
-        reconciled_matches = self._apply_reconciled_skills(skill_diff, gap_analysis)
+        # The AI sometimes leaves out the steps: ask once more
+        missing = self._gaps_without_steps(skill_diff, gap_analysis)
+        if missing:
+            again = write_report(corrected)
+            if again and len(self._gaps_without_steps(skill_diff, again)) < len(missing):
+                gap_analysis = again
 
-        score, status = calculate_readiness(
-            skill_diff["matched"]
-            + skill_diff["needs_improvement"]
-            + skill_diff["unmatched"]
-            + reconciled_matches
-        )
+        self._drop_unknown_skills(skill_diff, gap_analysis)
+        gap_analysis["reconciled_skills"] = reconciled_skills
+
+        score, status = calculate_readiness(corrected["matched"] + skill_diff["needs_improvement"] + skill_diff["unmatched"])
         gap_analysis["readiness_score"] = score
         gap_analysis["readiness_status"] = status
 
@@ -141,6 +153,63 @@ class SkillGapService:
         db.commit()
 
         return self._response(report)
+
+    def current_report(self, db: Session, employee: Employee) -> GapReport | None:
+        """The saved report, if the skills, position and organization are still the same."""
+        skill_diff = self.comparison_service.compare_employee_to_position(db=db, employee_id=employee.id)
+        organization = get_organization(db)
+        input_hash = self._input_hash(
+            employee.position.title,
+            skill_diff,
+            organization.industry if organization else None,
+            organization.name if organization else None,
+        )
+        saved = self._latest_report(db, employee.id)
+        return saved if saved is not None and saved.input_hash == input_hash else None
+
+    @staticmethod
+    def _latest_report(db: Session, employee_id: int) -> GapReport | None:
+        return (
+            db.query(GapReport)
+            .filter(GapReport.employee_id == employee_id)
+            .order_by(GapReport.created_at.desc(), GapReport.id.desc())
+            .first()
+        )
+
+    @staticmethod
+    def _for_prompt(skill_diff: dict) -> dict:
+        """In a fixed order, and without what is only for our own code and the UI."""
+        return {
+            category: [
+                {key: value for key, value in entry.items() if key not in ("skill_id", "verified")}
+                for entry in sorted(entries, key=lambda entry: entry["skill"])
+            ]
+            for category, entries in skill_diff.items()
+        }
+
+    @staticmethod
+    def _gaps_without_steps(skill_diff: dict, gap_analysis: dict) -> list[str]:
+        """
+        Gaps the report should have steps for but doesn't. The AI is asked for
+        at most MAX_PATHWAYS, so with more gaps some are expected to be left out.
+        """
+        gaps = {_key(entry["skill"]) for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]}
+        covered = {_key(pathway["skill"]) for pathway in gap_analysis.get("upskill_pathways", [])} & gaps
+        if len(covered) >= MAX_PATHWAYS:
+            return []
+        return sorted(gaps - covered)
+
+    @staticmethod
+    def _drop_unknown_skills(skill_diff: dict, gap_analysis: dict) -> None:
+        """Remove steps for skills that aren't gaps and bonus skills already matched."""
+        gaps = {_key(entry["skill"]) for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]}
+        additional = {_key(entry["skill"]) for entry in skill_diff["additional_skills"]}
+        gap_analysis["upskill_pathways"] = [
+            pathway for pathway in gap_analysis.get("upskill_pathways", []) if _key(pathway["skill"]) in gaps
+        ]
+        gap_analysis["bonus_skills_analysis"] = [
+            bonus for bonus in gap_analysis.get("bonus_skills_analysis", []) if _key(bonus["skill"]) in additional
+        ]
 
     @staticmethod
     def _response(report: GapReport) -> dict:
@@ -174,9 +243,9 @@ class SkillGapService:
         return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
     @staticmethod
-    def _apply_reconciled_skills(skill_diff: dict, gap_analysis: dict) -> list[dict]:
+    def _apply_same_skills(skill_diff: dict, same_skills: list[dict]) -> tuple[list[dict], list[dict]]:
         """
-        Apply the AI's "same skill under another name" matches to skill_diff.
+        Apply the "same skill under another name" matches to skill_diff.
 
         The AI only decides that two skills are the same; whether the level is
         high enough is decided here. A skill at the required level is no longer
@@ -185,8 +254,8 @@ class SkillGapService:
         additional skill. Matches naming skills that aren't in the comparison
         are dropped.
 
-        Returns the skills that are no longer a gap, with the employee's
-        level, for the score.
+        Returns the applied matches with their status, and the skills that are
+        no longer a gap, with the employee's level.
         """
         additional = {_key(entry["skill"]): entry for entry in skill_diff["additional_skills"]}
         gaps = {
@@ -199,7 +268,7 @@ class SkillGapService:
         matched: list[dict] = []
         used_names: set[str] = set()
 
-        for reconciled in gap_analysis.get("reconciled_skills", []):
+        for reconciled in same_skills:
             target = _key(reconciled["target_skill"])
             employee_name = _key(reconciled["employee_skill"])
             gap = gaps.get(target)
@@ -237,22 +306,8 @@ class SkillGapService:
 
             applied.append({**reconciled, "match_status": match_status})
 
-        gap_analysis["reconciled_skills"] = applied
-
         skill_diff["additional_skills"] = [
             entry for entry in skill_diff["additional_skills"] if _key(entry["skill"]) not in used_names
         ]
-        gap_analysis["bonus_skills_analysis"] = [
-            bonus
-            for bonus in gap_analysis.get("bonus_skills_analysis", [])
-            if _key(bonus["skill"]) not in used_names
-        ]
-        # No steps for a skill that turned out not to be a gap
-        matched_names = {_key(entry["skill"]) for entry in matched}
-        gap_analysis["upskill_pathways"] = [
-            pathway
-            for pathway in gap_analysis.get("upskill_pathways", [])
-            if _key(pathway["skill"]) not in matched_names
-        ]
 
-        return matched
+        return applied, matched

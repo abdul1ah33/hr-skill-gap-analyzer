@@ -3,7 +3,8 @@ Chooses which skills an assessment tests (plan §7.1, §A.6).
 
 Every skill the employee's position requires is a candidate: matched,
 needs_improvement and unmatched (D2); additional skills are not tested.
-Candidates are ordered matched → needs_improvement → unmatched, essential
+Skills never tested come first, then the ones tested longest ago. Inside
+that, candidates are ordered matched → needs_improvement → unmatched, essential
 before optional inside each group, then by name (D3). Skills without enough
 active bank questions (1 Beginner / 2 Intermediate / 2 Advanced) are
 reported as not assessable. Only the first max_skills are tested; the rest
@@ -12,7 +13,9 @@ are reported as over_limit.
 Read-only: nothing is written to the database.
 """
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import ASSESSMENT_MAX_SKILLS
@@ -22,7 +25,9 @@ from app.core.exceptions import (
     PositionHasNoSkillsError,
 )
 from app.crud.question_bank import count_active_questions
+from app.models.assessment import Assessment
 from app.models.assessment_enums import SkillGapCategory
+from app.models.assessment_skill import AssessmentSkill
 from app.models.employee import Employee
 from app.models.employee_skill import SkillLevel
 from app.services.assessment_scoring_service import QUESTIONS_PER_LEVEL
@@ -70,8 +75,25 @@ class TargetSelection:
         return [s for s in self.skipped if s.reason == OVER_LIMIT]
 
 
-def _sort_key(candidate: CandidateSkill) -> tuple:
+NEVER = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _last_tested(db: Session, employee_id: int) -> dict[int, datetime]:
+    """When each skill was last tested, for attempts that counted."""
+    rows = (
+        db.query(AssessmentSkill.skill_id, func.max(AssessmentSkill.graded_at))
+        .join(Assessment, Assessment.id == AssessmentSkill.assessment_id)
+        .filter(Assessment.employee_id == employee_id, Assessment.applied_to_profile.is_(True))
+        .group_by(AssessmentSkill.skill_id)
+    )
+    return {skill_id: tested_at for skill_id, tested_at in rows if tested_at}
+
+
+def _sort_key(candidate: CandidateSkill, last_tested: dict[int, datetime]) -> tuple:
     return (
+        # Skills never tested first, then the ones tested longest ago, so
+        # repeated tests cover every skill even when they don't fit in one
+        last_tested.get(candidate.skill_id, NEVER),
         CATEGORY_ORDER.index(candidate.category),
         not candidate.is_essential,
         candidate.skill_name,
@@ -109,7 +131,8 @@ class AssessmentTargetService:
         if not candidates:
             raise PositionHasNoSkillsError()
 
-        return sorted(candidates, key=_sort_key)
+        last_tested = _last_tested(db, employee_id)
+        return sorted(candidates, key=lambda candidate: _sort_key(candidate, last_tested))
 
     def select_targets(
         self,

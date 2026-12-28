@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "../lib/apiError";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getEmployeeById, deleteEmployee } from "../services/employeeService";
 import type { Employee } from "../types/employee";
 import { Button } from "../components/ui/button";
@@ -42,6 +42,8 @@ const levelBadgeClasses: Record<string, string> = {
 
 function EmployeeDetailsPage() {
   const { id } = useParams();
+  // Set after a resume import whose comparison with the position failed
+  const skillsNotChecked = Boolean(useLocation().state?.skillsNotChecked);
   const navigate = useNavigate();
 
   const [employee, setEmployee] = useState<Employee | null>(null);
@@ -175,6 +177,12 @@ function EmployeeDetailsPage() {
 
   return (
     <div className="space-y-6">
+      {skillsNotChecked && (
+        <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-foreground">
+          The employee was imported, but the resume could not be compared with the position's required skills.
+          Please check the skills below and add any that are missing before running a gap analysis.
+        </p>
+      )}
       {/* Back button */}
       <Link
         to="/employees"

@@ -16,6 +16,8 @@ from google import genai
 from google.genai import types
 from google.genai.errors import APIError
 
+from app.ai.gemini import generate_with_retry
+
 # ==========================================
 # Logging Configuration
 # ==========================================
@@ -157,7 +159,8 @@ def generate_perfect_profile(
         logger.debug(f"Sending prompt to {model_name}...")
         
         # Initialize the Generative Model with our system instruction and execute LLM call
-        response = client.models.generate_content(
+        response = generate_with_retry(
+            client,
             model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(

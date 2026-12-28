@@ -142,7 +142,7 @@ The employee's skill gap analysis for their current position. The report is save
 - **Errors:** 404 (Employee/Position not found), 409 (the position has no required skills), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
 ### `GET /employees/{id}/course-recommendations`
-Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. One or two Gemini calls; nothing is saved. Courses that have ended are only recommended for gaps no current course covers.
+Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. The gaps come from the saved gap report when it is up to date; the result is then saved with it until the report or the catalog changes. Otherwise one or two Gemini calls. Courses that have ended are only recommended for gaps no current course covers.
 - **Response:**
   ```json
   {
@@ -285,15 +285,15 @@ Deletes an alias.
 ## Resume Parsing
 
 ### `POST /resume/extract`
-Uploads a resume (PDF or DOCX, at most 10 MB) and automatically creates an employee record. A resume without an email returns 422 with code `RESUME_EMAIL_REQUIRED`; send it again with the form field `email`. 409 when the employee already exists.
+Uploads a resume (PDF or DOCX, at most 10 MB) and automatically creates an employee record. A resume without an email returns 422 with code `RESUME_EMAIL_REQUIRED`; send it again with the form field `email`. With the form field `position_id`, that position is used instead of the job title in the resume (404 if it does not exist). 409 when the employee already exists.
 - **Headers:** `Authorization: Bearer <token>` (Requires HR role)
 - **Content-Type:** `multipart/form-data`
 - **Body:** `file` (PDF or DOCX)
 - **Response:**
   ```json
-  { "message": "Employee created successfully", "employee_id": 12, "employee_number": "EMP0012", "candidate": { ... } }
+  { "message": "Employee created successfully", "employee_id": 12, "employee_number": "EMP0012", "candidate": { ... }, "skills_checked": true }
   ```
-  `candidate` is the profile Gemini extracted.
+  `candidate` is the profile Gemini extracted. `skills_checked` is false when comparing the resume with the position's required skills failed; the employee is still created.
 - **Errors:** 400 (Invalid file type), 500 (Parsing error).
 
 ---

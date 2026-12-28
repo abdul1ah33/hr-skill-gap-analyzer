@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import hashlib
+import json
+from collections.abc import Iterable
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -12,6 +15,8 @@ from app.ai.course_recommender import (
 )
 from app.models.course import Course
 from app.models.employee import Employee
+from app.schemas.course_recommendation import CourseRecommendationResponse
+from app.services.gap_analysis_service import SkillGapService
 from app.services.skill_comparison_service import SkillComparisonService
 from app.utils.course_levels import course_for_level, course_series
 
@@ -20,8 +25,10 @@ class CourseRecommendationService:
     """
     Recommends the company's own courses for an employee's skill gaps.
 
-    The gaps come from the stored skill comparison, not from the AI gap
-    report, so this works on its own.
+    The gaps come from the saved gap report, so skills it recognised under
+    another name aren't treated as gaps here. The result is saved with that
+    report and returned again until the course catalog changes. Without an
+    up-to-date report, the plain skill comparison is used and nothing is saved.
 
     Courses that haven't ended are tried first. Ended courses are only used
     for gaps that no current course covers, because the catalog repeats.
@@ -29,6 +36,7 @@ class CourseRecommendationService:
 
     def __init__(self):
         self.comparison_service = SkillComparisonService()
+        self.gap_service = SkillGapService()
 
     def recommend_for_employee(
         self,
@@ -49,10 +57,16 @@ class CourseRecommendationService:
             raise ValueError(f"Employee with id={employee_id} does not have a position.")
 
         job_title = employee.position.title
-        skill_diff = self.comparison_service.compare_employee_to_position(
-            db=db,
-            employee_id=employee_id,
-        )
+        report = self.gap_service.current_report(db, employee)
+        if report is not None:
+            skill_diff = report.skill_diff
+            reconciled = report.gap_analysis.get("reconciled_skills", [])
+        else:
+            skill_diff = self.comparison_service.compare_employee_to_position(
+                db=db,
+                employee_id=employee_id,
+            )
+            reconciled = []
         gaps = {
             entry["skill"].strip().lower(): entry
             for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]
@@ -63,11 +77,15 @@ class CourseRecommendationService:
         ended = [c for c in courses.values() if c.end_date and c.end_date < today]
         current = [c for c in courses.values() if c not in ended]
 
-        report = self._ask(job_title, skill_diff, current, api_key)
-        if report is None:
+        catalog_hash = self._catalog_hash(courses.values(), ended)
+        if report is not None and report.courses and report.courses_hash == catalog_hash:
+            return report.courses
+
+        answer = self._ask(job_title, skill_diff, reconciled, current, api_key)
+        if answer is None:
             return None
-        matches = report["recommended_courses"]
-        unaddressed = report["unaddressed_gaps"]
+        matches = answer["recommended_courses"]
+        unaddressed = answer["unaddressed_gaps"]
 
         if unaddressed and ended:
             open_gaps = {gap["skill"].strip().lower() for gap in unaddressed}
@@ -79,13 +97,13 @@ class CourseRecommendationService:
                 ]
                 for category, entries in skill_diff.items()
             }
-            report = self._ask(job_title, remaining, ended, api_key)
-            if report is None:
+            answer = self._ask(job_title, remaining, reconciled, ended, api_key)
+            if answer is None:
                 return None
-            matches = matches + report["recommended_courses"]
-            unaddressed = report["unaddressed_gaps"]
+            matches = matches + answer["recommended_courses"]
+            unaddressed = answer["unaddressed_gaps"]
 
-        return {
+        result = {
             "employee_id": employee_id,
             "job_title": job_title,
             "summary": build_summary(len(gaps) - len(unaddressed), len(gaps)),
@@ -93,10 +111,40 @@ class CourseRecommendationService:
             "unaddressed_gaps": unaddressed,
         }
 
+        if report is not None:
+            report.courses = CourseRecommendationResponse(**result).model_dump(mode="json")
+            report.courses_hash = catalog_hash
+            db.commit()
+
+        return result
+
     @staticmethod
-    def _ask(job_title: str, skill_diff: dict, courses: list[Course], api_key: str) -> dict | None:
+    def _catalog_hash(courses: Iterable[Course], ended: list[Course]) -> str:
+        """Changes when a course is added, removed, edited or has ended."""
+        ended_ids = {course.id for course in ended}
+        data = [
+            [
+                course.id, course.code, course.title, course.category, course.estimated_hours,
+                str(course.start_date), str(course.end_date), course.id in ended_ids,
+            ]
+            for course in courses
+        ]
+        return hashlib.sha256(json.dumps(data).encode()).hexdigest()
+
+    @staticmethod
+    def _ask(
+        job_title: str,
+        skill_diff: dict,
+        reconciled: list[dict],
+        courses: list[Course],
+        api_key: str,
+    ) -> dict | None:
         return recommend_courses(
-            analysis_result={"job_title": job_title, "skill_diff": skill_diff},
+            analysis_result={
+                "job_title": job_title,
+                "skill_diff": skill_diff,
+                "reconciled_skills": reconciled,
+            },
             courses_catalog=[
                 {
                     "catalog_id": str(course.id),
