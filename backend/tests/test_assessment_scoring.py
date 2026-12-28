@@ -1,4 +1,4 @@
-"""Scoring rules (plan §A.7) and profile actions (§A.8)."""
+"""Scoring rules (docs/assessment.md) and profile actions (§A.8)."""
 import itertools
 
 import pytest
@@ -18,31 +18,30 @@ pytestmark = pytest.mark.unit
 
 B, I, A = SkillLevel.BEGINNER, SkillLevel.INTERMEDIATE, SkillLevel.ADVANCED
 
-# Copied from the approved table in plan §A.7
 EXPECTED = [
     (0, 0, 0, None),
     (0, 0, 1, None),
+    (0, 0, 2, None),
     (0, 1, 0, None),
-    (0, 0, 2, B),
-    (0, 1, 1, B),
-    (0, 2, 0, B),
-    (0, 1, 2, B),
-    (0, 2, 1, B),
+    (0, 1, 1, None),
+    (0, 1, 2, None),
+    (0, 2, 0, I),
+    (0, 2, 1, I),
     (0, 2, 2, A),
-    (1, 0, 0, None),
+    (1, 0, 0, B),
     (1, 0, 1, B),
     (1, 0, 2, B),
     (1, 1, 0, B),
     (1, 1, 1, B),
     (1, 1, 2, A),
     (1, 2, 0, I),
-    (1, 2, 1, A),
+    (1, 2, 1, I),
     (1, 2, 2, A),
 ]
 
 
 def test_version():
-    assert SCORING_RULES_VERSION == "2026-10-08.v1"
+    assert SCORING_RULES_VERSION == "2026-12-28.v2"
 
 
 def test_table_covers_every_possible_outcome():
@@ -58,15 +57,14 @@ def test_all_18_outcomes(b, i, a, level):
 
 @pytest.mark.parametrize(("b", "i", "a"), sorted(SCORING_TABLE))
 def test_table_matches_the_short_rule(b, i, a):
-    total = b + i + a
-    if total <= 1:
-        expected = None
-    elif total >= 4:
+    if a == 2 and b + i + a >= 4:
         expected = A
-    elif total == 3 and b == 1 and i == 2:
+    elif i == 2:
         expected = I
-    else:
+    elif b == 1:
         expected = B
+    else:
+        expected = None
     assert SCORING_TABLE[(b, i, a)] == expected
 
 
@@ -74,6 +72,18 @@ def test_table_matches_the_short_rule(b, i, a):
 def test_impossible_counts_are_rejected(counts):
     with pytest.raises(ScoringError):
         level_for_counts(*counts)
+
+
+def test_knowing_only_the_beginner_question_is_enough_for_beginner():
+    assert level_for_counts(1, 0, 0) == B
+
+
+def test_one_more_correct_answer_never_lowers_the_level():
+    rank = {None: 0, B: 1, I: 2, A: 3}
+    for (b, i, a), level in SCORING_TABLE.items():
+        for better in ((b + 1, i, a), (b, i + 1, a), (b, i, a + 1)):
+            if better in SCORING_TABLE:
+                assert rank[SCORING_TABLE[better]] >= rank[level], (b, i, a)
 
 
 # ==========================================
@@ -121,8 +131,8 @@ def test_wrong_question_layout_is_rejected(answers):
         (None, None, ProfileAction.NO_CHANGE),
         (None, B, ProfileAction.CREATED),
         (None, A, ProfileAction.CREATED),
-        (B, None, ProfileAction.REMOVED),
-        (A, None, ProfileAction.REMOVED),
+        (B, None, ProfileAction.NOT_CONFIRMED),
+        (A, None, ProfileAction.NOT_CONFIRMED),
         (B, B, ProfileAction.CONFIRMED),
         (I, I, ProfileAction.CONFIRMED),
         (A, A, ProfileAction.CONFIRMED),

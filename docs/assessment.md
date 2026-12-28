@@ -18,7 +18,7 @@ HR opens an employee                    Employee logs in (employee portal)
         │
         ▼
 AssessmentTargetService: the position's required skills
-  order: never tested first, then longest ago; within that matched → needs improvement → missing, essential first; max 8 skills;
+  order: never tested first, then not confirmed, then longest ago; within that matched → needs improvement → missing, essential first; max 8 skills;
   skills without enough bank questions are skipped (with a reason)
         │
         ▼
@@ -33,19 +33,23 @@ One open session (token, heartbeat every 20 s, takeover after 60 s idle)
 Submit (or time runs out) → grading per skill (scoring table below)
         │
         ▼
-Profile update: level set / skill added (verified), or skill removed if None
+Profile update: level set / skill added (verified), or "not confirmed" if None
 ```
 
 Grading stays on the server; the browser never receives correct answers, option types, explanations or bank ids. One test can be assigned or running per employee at a time.
 
-### Scoring (per skill, version `2026-10-08.v1`)
+### Scoring (per skill, version `2026-12-28.v2`)
+
+The first rule that fits decides:
 
 | Correct answers | Level |
 |---|---|
-| 0–1 | None |
-| 4–5 | Advanced |
-| exactly 3, with the Beginner question and both Intermediate questions right | Intermediate |
-| any other 2–3 | Beginner |
+| both Advanced questions, and at least 4 of 5 in total | Advanced |
+| both Intermediate questions | Intermediate |
+| the Beginner question | Beginner |
+| anything else | None |
+
+The previous version counted correct answers only, and a beginner who knew just the Beginner question failed. In a simulation (90% right at or below the own level, blind guessing above it) the share of beginners who fail dropped from 52% to 10%.
 
 Unanswered and timed-out questions count as wrong. The full 18-case table is in `backend/app/services/assessment_scoring_service.py`.
 
@@ -53,10 +57,12 @@ Unanswered and timed-out questions count as wrong. The full 18-case table is in 
 
 | Result | Employee had the skill | Employee didn't have it |
 |---|---|---|
-| None | skill deleted (`removed`) | nothing (`no_change`) |
+| None | skill kept at its level, `verified = false`, shown as **Not confirmed** (`not_confirmed`) | nothing (`no_change`) |
 | Beginner / Intermediate / Advanced | level set, `verified = true` (`upgraded` / `downgraded` / `confirmed`) | skill created, `verified = true` (`created`) |
 
 Submitted and expired tests are applied; terminated tests (too many violations) are graded but not applied. Editing a level by hand sets `verified = false`.
+
+A skill that is not confirmed still counts at its previous level in the gap analysis, with a badge. HR decides on the employee's page: **Keep**, change the level, remove it, or test again. Results from before version 2 can still show `removed`.
 
 ---
 

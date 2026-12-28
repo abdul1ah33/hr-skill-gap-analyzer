@@ -57,7 +57,7 @@ export default function AssessmentResultPage() {
   }
 
   const header = {
-    submitted: { icon: CheckCircle2, title: "Assessment submitted", text: "The skill levels below were updated from your answers." },
+    submitted: { icon: CheckCircle2, title: "Assessment submitted", text: "The skill levels below come from your answers." },
     expired: { icon: TimerOff, title: "Time ran out", text: "The test was graded with the answers saved before the time limit. Unanswered questions count as wrong." },
     terminated: { icon: ShieldAlert, title: "Assessment ended", text: "The test was ended after too many violations. It was graded, but skill levels were not changed." },
   }[result.status as "submitted" | "expired" | "terminated"] ?? {
@@ -130,6 +130,12 @@ export default function AssessmentResultPage() {
                 </tbody>
               </table>
             </div>
+            {result.skills.some((skill) => skill.profile_action === "not_confirmed") && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                "Not confirmed" means the test did not show the skill. It stays in the profile at its previous level
+                until HR reviews it.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

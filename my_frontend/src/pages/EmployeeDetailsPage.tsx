@@ -16,6 +16,7 @@ import type { Skill } from "../types/employee";
 import type { SkillLevel } from "../types/employeeSkills";
 
 import EmployeeAccountCard from "../components/EmployeeAccountCard";
+import NotConfirmedBadge from "../components/NotConfirmedBadge";
 import EmployeeAssessmentsCard from "../components/assessment/EmployeeAssessmentsCard";
 
 import {
@@ -123,14 +124,14 @@ function EmployeeDetailsPage() {
     }
   }
 
-  async function handleUpdateSkill(skillId: number) {
+  async function handleUpdateSkill(skillId: number, level: SkillLevel = editingLevel) {
     if (!employee) {
       return;
     }
 
     try {
       const updatedSkill = await updateEmployeeSkill(employee.id, skillId, {
-        level: editingLevel,
+        level,
       });
 
       setEmployee({
@@ -488,6 +489,8 @@ function EmployeeDetailsPage() {
                           Verified
                         </span>
                       )}
+
+                      {employeeSkill.not_confirmed && <NotConfirmedBadge />}
                     </div>
 
                     {editingSkillId === employeeSkill.id ? (
@@ -525,6 +528,18 @@ function EmployeeDetailsPage() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
+                        {employeeSkill.not_confirmed && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleUpdateSkill(employeeSkill.skill.id, employeeSkill.level as SkillLevel)}
+                            title="Keep the skill at this level despite the test"
+                          >
+                            Keep
+                          </Button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => {

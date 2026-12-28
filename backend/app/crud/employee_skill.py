@@ -100,9 +100,14 @@ def update_employee_skill(
 
     update_data = employee_skill.model_dump(exclude_unset=True)
 
-    # A manual level change is no longer the assessed level
-    if "level" in update_data and update_data["level"] != db_employee_skill.level:
+    # HR's decision replaces the test result: a changed level is no longer the
+    # assessed one, and saving a "not confirmed" skill keeps it
+    if "level" in update_data and (
+        update_data["level"] != db_employee_skill.level or db_employee_skill.not_confirmed
+    ):
         db_employee_skill.verified = False
+        db_employee_skill.last_assessed_at = None
+        db_employee_skill.last_assessment_id = None
 
     for key, value in update_data.items():
         setattr(db_employee_skill, key, value)

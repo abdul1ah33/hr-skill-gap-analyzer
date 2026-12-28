@@ -132,8 +132,8 @@ When a `Skill` is deleted, all its `SkillAlias` records are deleted automaticall
 | skill_id | Integer | FK skills.id CASCADE | |
 | level | Enum(SkillLevel) | | Beginner / Intermediate / Advanced |
 | verified | Boolean | | True when the level was set by a graded skill assessment; reset to false when the level is edited by hand |
-| last_assessed_at | DateTime(tz) | | When the last assessment set this level |
-| last_assessment_id | Integer | FK assessments.id SET NULL | The assessment that set this level |
+| last_assessed_at | DateTime(tz) | | When the skill was last tested; cleared when HR sets the level. Set with `verified = false`: the test did not confirm the skill |
+| last_assessment_id | Integer | FK assessments.id SET NULL | The last assessment that tested it |
 | created_at | DateTime | | |
 | updated_at | DateTime | | |
 
@@ -218,7 +218,7 @@ One row in `assessments` per attempt; see [assessment.md](assessment.md) for the
 
 Partial unique index `uq_assessments_one_active_per_employee` on `(employee_id) WHERE status IN ('ASSIGNED', 'IN_PROGRESS')`: at most one assigned or running test per employee.
 
-**`assessment_skills`**: one row per tested skill. `assessment_id` (CASCADE), `skill_id` (RESTRICT), `display_order`, snapshot of the gap analysis (`category` matched / needs_improvement / unmatched, `is_essential`, `claimed_level`, `required_level`), and after grading `beginner_correct`, `intermediate_correct`, `advanced_correct`, `total_correct`, `assessed_level` (null = no proficiency), `graded_at`, `profile_action` (`confirmed`, `upgraded`, `downgraded`, `created`, `removed`, `no_change`, `not_applied`). Unique `(assessment_id, skill_id)` and `(assessment_id, display_order)`.
+**`assessment_skills`**: one row per tested skill. `assessment_id` (CASCADE), `skill_id` (RESTRICT), `display_order`, snapshot of the gap analysis (`category` matched / needs_improvement / unmatched, `is_essential`, `claimed_level`, `required_level`), and after grading `beginner_correct`, `intermediate_correct`, `advanced_correct`, `total_correct`, `assessed_level` (null = no proficiency), `graded_at`, `profile_action` (`confirmed`, `upgraded`, `downgraded`, `created`, `not_confirmed`, `removed` (old results only), `no_change`, `not_applied`). Unique `(assessment_id, skill_id)` and `(assessment_id, display_order)`.
 
 **`assessment_questions`**: one row per served question. `assessment_id` (CASCADE), `assessment_skill_id` (CASCADE), `skill_question_id` (RESTRICT), `display_order`, `proficiency_level`, `option_order` (JSONB list of bank option ids in the shown order), `selected_option_id` (RESTRICT), `selected_option_type`, `is_correct`, `answered_at`. Unique `(assessment_id, display_order)` and `(assessment_id, skill_question_id)`.
 

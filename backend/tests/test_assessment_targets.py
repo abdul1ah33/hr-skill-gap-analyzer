@@ -255,3 +255,24 @@ def test_skills_not_tested_yet_come_first(db, factory):
     assert order() == ["e", "a"]
     tested("e", "a", day=4)
     assert order() == ["b", "c"]
+
+
+def test_a_skill_that_was_not_confirmed_is_tested_before_passed_ones(db, factory):
+    position = factory.position()
+    employee = factory.employee(position)
+    skills = [_required(factory, position, name) for name in ("a", "b", "c")]
+    assessment = Assessment(employee_id=employee.id, status=AssessmentStatus.SUBMITTED, applied_to_profile=True)
+    db.add(assessment)
+    db.flush()
+    tested_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for number, skill in enumerate(skills[:2], 1):
+        row = factory.employee_skill(employee, skill, I)
+        row.last_assessed_at = tested_at
+        row.verified = skill.name == "a"
+        db.add(AssessmentSkill(
+            assessment_id=assessment.id, skill_id=skill.id, display_order=number,
+            category=SkillGapCategory.MATCHED, is_essential=True, required_level=I, graded_at=tested_at,
+        ))
+    db.flush()
+
+    assert [c.skill_name for c in AssessmentTargetService().candidates(db, employee.id)] == ["c", "b", "a"]

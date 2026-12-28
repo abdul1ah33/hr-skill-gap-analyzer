@@ -3,7 +3,8 @@ Chooses which skills an assessment tests (plan §7.1, §A.6).
 
 Every skill the employee's position requires is a candidate: matched,
 needs_improvement and unmatched (D2); additional skills are not tested.
-Skills never tested come first, then the ones tested longest ago. Inside
+Skills never tested come first, then the ones the last test did not
+confirm, then the ones tested longest ago. Inside
 that, candidates are ordered matched → needs_improvement → unmatched, essential
 before optional inside each group, then by name (D3). Skills without enough
 active bank questions (1 Beginner / 2 Intermediate / 2 Advanced) are
@@ -53,6 +54,7 @@ class CandidateSkill:
     is_essential: bool
     claimed_level: SkillLevel | None   # None when the employee doesn't have it
     required_level: SkillLevel
+    not_confirmed: bool = False        # the last test did not show it
 
 
 @dataclass(frozen=True)
@@ -92,7 +94,10 @@ def _last_tested(db: Session, employee_id: int) -> dict[int, datetime]:
 def _sort_key(candidate: CandidateSkill, last_tested: dict[int, datetime]) -> tuple:
     return (
         # Skills never tested first, then the ones tested longest ago, so
-        # repeated tests cover every skill even when they don't fit in one
+        # repeated tests cover every skill even when they don't fit in one.
+        # Between the two: skills the last test didn't confirm.
+        candidate.skill_id in last_tested,
+        not candidate.not_confirmed,
         last_tested.get(candidate.skill_id, NEVER),
         CATEGORY_ORDER.index(candidate.category),
         not candidate.is_essential,
@@ -124,6 +129,7 @@ class AssessmentTargetService:
                 is_essential=entry["priority"] == "Essential",
                 claimed_level=_level_or_none(entry["employee_level"]),
                 required_level=SkillLevel(entry["required_level"]),
+                not_confirmed=entry.get("not_confirmed", False),
             )
             for category in CATEGORY_ORDER
             for entry in comparison[category.value]

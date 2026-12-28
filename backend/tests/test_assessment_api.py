@@ -304,7 +304,7 @@ def test_submit_grades_and_updates_the_profile(client, db, world):
     assert result["status"] == "submitted"
     assert result["employee_id"] == world["employee"].id
     assert result["applied_to_profile"] is True
-    assert result["scoring_version"] == "2026-10-08.v1"
+    assert result["scoring_version"] == "2026-12-28.v2"
     by_skill = {s["skill_name"]: s for s in result["skills"]}
     assert by_skill["sql"] == {
         "skill_id": world["sql"].id, "skill_name": "sql", "category": "matched",
@@ -331,7 +331,7 @@ def test_submit_grades_and_updates_the_profile(client, db, world):
     assert detail["skills"] == []
 
 
-def test_failing_an_owned_skill_removes_it_and_passing_a_new_one_creates_it(client, db, world):
+def test_failing_an_owned_skill_keeps_it_for_review_and_passing_a_new_one_creates_it(client, db, world):
     started = _start(client, world["headers"])
     headers = _with_session(world["headers"], started["session_token"])
     assessment_id = started["assessment"]["id"]
@@ -341,12 +341,23 @@ def test_failing_an_owned_skill_removes_it_and_passing_a_new_one_creates_it(clie
     result = client.post(f"/assessments/{assessment_id}/submit", headers=headers).json()
 
     actions = {s["skill_name"]: s["profile_action"] for s in result["skills"]}
-    assert actions == {"sql": "removed", "docker": "created"}
+    assert actions == {"sql": "not_confirmed", "docker": "created"}
     rows = {
         row.skill_id: row
         for row in db.query(EmployeeSkill).filter_by(employee_id=world["employee"].id)
     }
-    assert world["sql"].id not in rows
+    failed = rows[world["sql"].id]
+    assert (failed.level, failed.verified, failed.not_confirmed) == (B, False, True)
+    assert failed.last_assessment_id == assessment_id
+
+    # The employee page and the next test show it; HR can keep it as it is
+    url = f"/employees/{world['employee'].id}"
+    skills = client.get(url, headers=world["hr_headers"]).json()["employee_skills"]
+    assert {s["skill"]["name"]: s["not_confirmed"] for s in skills} == {"sql": True, "docker": False}
+    kept = client.put(f"{url}/skills/{world['sql'].id}", headers=world["hr_headers"], json={"level": "Beginner"})
+    assert kept.status_code == 200, kept.text
+    assert (kept.json()["level"], kept.json()["not_confirmed"], kept.json()["verified"]) == ("Beginner", False, False)
+
     assert (rows[world["docker"].id].level, rows[world["docker"].id].verified) == (A, True)
 
 
@@ -409,7 +420,7 @@ def test_expired_assessment_is_graded_and_applied(client, db, world):
     assert result["status"] == "expired"
     assert result["applied_to_profile"] is True
     actions = {s["skill_name"]: s["profile_action"] for s in result["skills"]}
-    assert actions == {"sql": "removed", "docker": "created"}
+    assert actions == {"sql": "not_confirmed", "docker": "created"}
 
 
 # ==========================================

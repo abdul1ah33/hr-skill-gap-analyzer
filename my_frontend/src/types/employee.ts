@@ -20,6 +20,7 @@ export interface EmployeeSkill {
   skill: Skill;
   // Set by a graded skill assessment; reset when the level is edited by hand
   verified?: boolean;
+  not_confirmed?: boolean; // the last test did not show it
   last_assessed_at?: string | null;
 }
 

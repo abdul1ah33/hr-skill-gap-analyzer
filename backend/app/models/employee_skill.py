@@ -39,7 +39,7 @@ class EmployeeSkill(Base):
         nullable=False,
     )
 
-    # Set by a graded assessment; reset when the level is edited manually
+    # Set by a passed assessment; reset by a failed one or a manual change
     verified: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
@@ -54,6 +54,11 @@ class EmployeeSkill(Base):
     last_assessment_id: Mapped[int | None] = mapped_column(
         ForeignKey("assessments.id", ondelete="SET NULL"),
     )
+
+    @property
+    def not_confirmed(self) -> bool:
+        """The last test didn't show this skill, and HR hasn't decided yet."""
+        return not self.verified and self.last_assessed_at is not None
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,

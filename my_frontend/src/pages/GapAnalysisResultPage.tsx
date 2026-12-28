@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
 import CourseRecommendationList from "../components/CourseRecommendationList";
+import NotConfirmedBadge from "../components/NotConfirmedBadge";
 import { getCourseRecommendations, getSkillGapAnalysis } from "../services/gapAnalysisService";
 import type { Employee } from "../types/employee";
 import type { CourseRecommendations, SkillGapResult } from "../types/gapAnalysis";
@@ -518,7 +519,7 @@ export default function GapAnalysisResultPage() {
                             <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" style={{ width: 15, height: 15, flexShrink: 0 }} />
                             <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{sk.skill}</span>
                             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>{pb.label}</span>
-                            {sk.verified && <VerifiedBadge />}
+                            {sk.verified && <VerifiedBadge />}{sk.not_confirmed && <NotConfirmedBadge />}
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="flex w-16 justify-center">
@@ -618,7 +619,7 @@ export default function GapAnalysisResultPage() {
                               <TrendingUp className="text-amber-700 dark:text-amber-400" style={{ width: 14, height: 14 }} />
                               <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{sk.skill}</span>
                               <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>{pb.label}</span>
-                              {sk.verified && <VerifiedBadge />}
+                              {sk.verified && <VerifiedBadge />}{sk.not_confirmed && <NotConfirmedBadge />}
                             </div>
                             <div className="flex items-center gap-2">
                               <LevelBadge level={sk.employee_level} />

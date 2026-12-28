@@ -4,7 +4,8 @@ profile (plan §9.4, §A.8, D12).
 
 - SUBMITTED and EXPIRED attempts are graded and applied.
 - TERMINATED attempts are graded but not applied (NOT_APPLIED).
-- Applying: assessed None deletes the employee skill (REMOVED); otherwise
+- Applying: assessed None keeps the employee skill but marks it "not
+  confirmed", for HR to keep, remove or test again (NOT_CONFIRMED); otherwise
   the level is set (or the skill created) and marked verified.
 
 The caller holds the row lock and commits.
@@ -92,8 +93,11 @@ def _apply_to_profile(
     assessed_level = assessment_skill.assessed_level
     action = profile_action_for(current_level, assessed_level)
 
-    if action == ProfileAction.REMOVED:
-        db.delete(employee_skill)
+    if action == ProfileAction.NOT_CONFIRMED:
+        # One short test isn't reliable enough to delete a skill
+        employee_skill.verified = False
+        employee_skill.last_assessed_at = now
+        employee_skill.last_assessment_id = assessment.id
     elif action == ProfileAction.CREATED:
         db.add(EmployeeSkill(
             employee_id=assessment.employee_id,

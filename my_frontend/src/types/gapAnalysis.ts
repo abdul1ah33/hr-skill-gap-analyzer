@@ -6,6 +6,7 @@ export interface MatchedSkill {
   required_level: string;
   priority: "Essential" | "Optional";
   verified?: boolean; // level set by a skill assessment
+  not_confirmed?: boolean; // the last test did not show it
 }
 
 export interface NeedsImprovementSkill {
@@ -14,6 +15,7 @@ export interface NeedsImprovementSkill {
   required_level: string;
   priority: "Essential" | "Optional";
   verified?: boolean;
+  not_confirmed?: boolean;
 }
 
 export interface UnmatchedSkill {
@@ -27,6 +29,7 @@ export interface AdditionalSkill {
   skill: string;
   employee_level: string;
   verified?: boolean;
+  not_confirmed?: boolean;
 }
 
 export interface SkillDiff {

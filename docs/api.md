@@ -345,6 +345,6 @@ Question-based tests that verify an employee's levels for the skills their posit
 
 | Result | Employee had the skill | Employee didn't have it |
 |---|---|---|
-| None (0–1 correct) | skill **deleted** (`removed`) | nothing (`no_change`) |
+| None | skill kept, marked not confirmed for HR to review (`not_confirmed`) | nothing (`no_change`) |
 | Beginner / Intermediate / Advanced | level set, `verified = true` (`upgraded` / `downgraded` / `confirmed`) | skill created, `verified = true` (`created`) |
 

@@ -9,6 +9,7 @@ export interface EmployeeSkill {
   skill_id: number;
   level: SkillLevel;
   verified?: boolean;
+  not_confirmed?: boolean; // the last test did not show it
   last_assessed_at?: string | null;
   skill: {
     id: number;

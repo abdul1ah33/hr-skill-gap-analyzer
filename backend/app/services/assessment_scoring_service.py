@@ -3,12 +3,16 @@ Pure scoring rules for skill assessments (plan §A.7, §A.8). No database access
 
 Each tested skill gets 5 questions: 1 Beginner, 2 Intermediate, 2 Advanced.
 The assessed level comes from an explicit lookup table keyed by the number of
-correct answers per level, so the table itself is the specification:
+correct answers per level, so the table itself is the specification. The first
+rule that fits decides:
 
-- 0-1 correct          -> None
-- 4-5 correct          -> Advanced
-- 3 correct with the Beginner and both Intermediate questions right -> Intermediate
-- any other 2-3        -> Beginner
+- both Advanced questions right and at least 4 of 5 correct -> Advanced
+- both Intermediate questions right                         -> Intermediate
+- the Beginner question right                               -> Beginner
+- anything else                                             -> None
+
+Which questions were right matters more than how many: a real beginner is only
+expected to know the single Beginner question.
 
 Unanswered and timed-out questions count as wrong.
 """
@@ -19,7 +23,7 @@ from app.models.assessment_enums import ProfileAction
 from app.models.employee_skill import SkillLevel
 
 # Stored on assessments.scoring_version; change it whenever the table changes
-SCORING_RULES_VERSION = "2026-10-08.v1"
+SCORING_RULES_VERSION = "2026-12-28.v2"
 
 QUESTIONS_PER_LEVEL: dict[SkillLevel, int] = {
     SkillLevel.BEGINNER: 1,
@@ -37,21 +41,21 @@ _A = SkillLevel.ADVANCED
 SCORING_TABLE: dict[tuple[int, int, int], SkillLevel | None] = {
     (0, 0, 0): None,
     (0, 0, 1): None,
+    (0, 0, 2): None,
     (0, 1, 0): None,
-    (0, 0, 2): _B,
-    (0, 1, 1): _B,
-    (0, 2, 0): _B,
-    (0, 1, 2): _B,
-    (0, 2, 1): _B,
+    (0, 1, 1): None,
+    (0, 1, 2): None,
+    (0, 2, 0): _I,
+    (0, 2, 1): _I,
     (0, 2, 2): _A,
-    (1, 0, 0): None,
+    (1, 0, 0): _B,
     (1, 0, 1): _B,
     (1, 0, 2): _B,
     (1, 1, 0): _B,
     (1, 1, 1): _B,
     (1, 1, 2): _A,
     (1, 2, 0): _I,
-    (1, 2, 1): _A,
+    (1, 2, 1): _I,
     (1, 2, 2): _A,
 }
 
@@ -127,7 +131,7 @@ def profile_action_for(
     if claimed_level is None:
         return ProfileAction.NO_CHANGE if assessed_level is None else ProfileAction.CREATED
     if assessed_level is None:
-        return ProfileAction.REMOVED
+        return ProfileAction.NOT_CONFIRMED
     if _LEVEL_RANK[assessed_level] > _LEVEL_RANK[claimed_level]:
         return ProfileAction.UPGRADED
     if _LEVEL_RANK[assessed_level] < _LEVEL_RANK[claimed_level]:

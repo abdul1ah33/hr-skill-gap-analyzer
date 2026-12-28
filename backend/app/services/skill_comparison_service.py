@@ -17,7 +17,7 @@ class SkillComparisonService:
     Every entry includes the skill_id, so callers (e.g. the assessment
     target selection) don't have to look skills up by name again. Entries
     for skills the employee has also say whether the level was verified
-    by a skill assessment.
+    by a skill assessment, or not confirmed by one.
 
     The comparison produces four categories:
 
@@ -269,6 +269,7 @@ class SkillComparisonService:
                 "required_level": required_level,
                 "priority": priority,
                 "verified": employee_skill.verified,
+                "not_confirmed": employee_skill.not_confirmed,
             }
 
             # The employee's own skill name, when it
@@ -313,6 +314,7 @@ class SkillComparisonService:
                             employee_skill.level.value
                         ),
                         "verified": employee_skill.verified,
+                        "not_confirmed": employee_skill.not_confirmed,
                     }
                 )
 

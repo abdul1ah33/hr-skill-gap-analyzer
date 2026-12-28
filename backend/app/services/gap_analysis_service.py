@@ -181,7 +181,7 @@ class SkillGapService:
         """In a fixed order, and without what is only for our own code and the UI."""
         return {
             category: [
-                {key: value for key, value in entry.items() if key not in ("skill_id", "verified")}
+                {key: value for key, value in entry.items() if key not in ("skill_id", "verified", "not_confirmed")}
                 for entry in sorted(entries, key=lambda entry: entry["skill"])
             ]
             for category, entries in skill_diff.items()
@@ -292,6 +292,7 @@ class SkillGapService:
                     **gap,
                     "employee_level": own["employee_level"],
                     "verified": own.get("verified", False),
+                    "not_confirmed": own.get("not_confirmed", False),
                     "matched_via": own["skill"],
                 }
             else:

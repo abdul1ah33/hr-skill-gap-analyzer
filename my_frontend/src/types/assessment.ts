@@ -25,7 +25,8 @@ export type ProfileAction =
   | "upgraded"
   | "downgraded"
   | "created"
-  | "removed"
+  | "not_confirmed"
+  | "removed" // only in old results
   | "no_change"
   | "not_applied";
 

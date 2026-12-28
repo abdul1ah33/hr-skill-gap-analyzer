@@ -31,6 +31,7 @@ class EmployeeSkillResponse(BaseModel):
     skill_id: int
     level: Optional[SkillLevel] = None
     verified: bool = False
+    not_confirmed: bool = False
     last_assessed_at: Optional[datetime] = None
     last_assessment_id: Optional[int] = None
     created_at: datetime

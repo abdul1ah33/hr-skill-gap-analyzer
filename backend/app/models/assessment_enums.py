@@ -40,6 +40,7 @@ class ProfileAction(str, enum.Enum):
     UPGRADED = "upgraded"
     DOWNGRADED = "downgraded"
     CREATED = "created"          # unmatched skill passed; new employee skill
-    REMOVED = "removed"          # assessed None; employee skill deleted
+    NOT_CONFIRMED = "not_confirmed"  # assessed None; skill kept for HR to review
+    REMOVED = "removed"          # only in old results: the skill used to be deleted
     NO_CHANGE = "no_change"      # unmatched skill assessed None
     NOT_APPLIED = "not_applied"  # graded but not applied (e.g. terminated)
