@@ -1,30 +1,25 @@
                     HR
                      │
           Creates Employee Record
-                     │
       (name, email, department, position...)
                      │
                      ▼
-            Employee table only
+        Clicks "Create login link" on the employee page
+                     │
+        Sends the link to the employee (works once, 7 days)
                      │
 ────────────────────────────────────────────
                      │
-             Employee opens website
+          Employee opens the link
                      │
-                Clicks "Sign Up"
-                     │
-      Enters email + username + password
-                     │
-                     ▼
-     Does an employee with this email exist?
+     Is the link valid, unused and not expired?
               │                  │
              No                 Yes
               │                  │
-      Reject signup       Does a User exist?
-                              │         │
-                             Yes       No
-                              │         │
-                       Reject signup  Create User
-                                         │
-                                         ▼
-                              Employee can log in
+      "Ask HR for a       Chooses username + password
+       new link"                 │
+                                 ▼
+                     User created and signed in
+
+Forgotten password: HR clicks "Create password reset link" (works once,
+24 hours) and the employee chooses a new password the same way.

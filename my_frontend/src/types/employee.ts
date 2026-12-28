@@ -61,6 +61,9 @@ export interface Employee {
   employee_skills: EmployeeSkill[];
   education: Education[];
   certifications: Certification[];
+
+  // Their login; null until they accept an invite link
+  account: { username: string; last_login: string | null } | null;
 }
 
 export interface CreateEmployeeRequest {

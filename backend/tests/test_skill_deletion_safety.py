@@ -45,10 +45,19 @@ def test_deleting_a_position_keeps_its_skills(client, db, factory, hr_headers):
     assert db.get(Skill, only_here.id) is not None
 
 
-def test_changing_position_title_removes_links_but_keeps_skills(client, db, factory, hr_headers):
+@pytest.mark.parametrize("source, regenerated", [
+    ("ai", True),
+    ("manual", False),
+    ("template:port@1", False),
+])
+def test_changing_position_title_keeps_its_skills(
+    client, db, factory, hr_headers, monkeypatch, source, regenerated,
+):
+    calls = []
+    monkeypatch.setattr(positions_endpoint, "_generate_skills_background", lambda **kwargs: calls.append(kwargs))
     position = factory.position(title="Backend Engineer")
-    skill = factory.skill()
-    factory.position_skill(position, skill)
+    factory.position_skill(position, factory.skill()).source = source
+    db.flush()
 
     response = client.put(
         f"/positions/{position.id}",
@@ -57,8 +66,8 @@ def test_changing_position_title_removes_links_but_keeps_skills(client, db, fact
     )
 
     assert response.status_code == 200
-    assert db.query(PositionSkill).filter_by(position_id=position.id).count() == 0
-    assert db.get(Skill, skill.id) is not None
+    assert db.query(PositionSkill).filter_by(position_id=position.id).count() == 1
+    assert [call["replace_ai"] for call in calls] == ([True] if regenerated else [])
 
 
 def test_skill_with_bank_questions_cannot_be_deleted(client, db, factory, hr_headers):

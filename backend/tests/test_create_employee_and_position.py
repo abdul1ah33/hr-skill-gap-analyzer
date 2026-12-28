@@ -42,6 +42,42 @@ def test_two_employees_get_different_numbers(client, factory, hr_headers):
     assert len(numbers) == 2
 
 
+def _new(position, **changes):
+    return {"first_name": "A", "last_name": "B", "email": "a@example.com", "position_id": position.id, **changes}
+
+
+def test_duplicate_email_or_phone_is_a_conflict(client, factory, hr_headers):
+    position = factory.position()
+    post = lambda **changes: client.post("/employees/", json=_new(position, **changes), headers=hr_headers)  # noqa: E731
+
+    first = post(phone="123")
+    assert first.status_code == 201
+    assert post(email="A@example.com").status_code == 409
+    assert post(email="b@example.com", phone="123").status_code == 409
+
+    second = post(email="b@example.com", phone="456")
+    path = f"/employees/{second.json()['id']}"
+    assert client.put(path, json={"email": "a@example.com"}, headers=hr_headers).status_code == 409
+    # Saving the form with their own values is fine
+    assert client.put(path, json={"email": "b@example.com", "phone": "456"}, headers=hr_headers).status_code == 200
+
+
+def test_several_employees_can_have_no_phone(client, factory, hr_headers):
+    position = factory.position()
+    responses = [
+        client.post("/employees/", json=_new(position, email=f"{n}@example.com", phone=" "), headers=hr_headers)
+        for n in range(2)
+    ]
+
+    assert [(r.status_code, r.json()["phone"]) for r in responses] == [(201, None)] * 2
+
+
+def test_employee_with_unknown_position_is_404(client, factory, hr_headers):
+    body = {**_new(factory.position()), "position_id": 999999}
+
+    assert client.post("/employees/", json=body, headers=hr_headers).status_code == 404
+
+
 # ─── Positions ───────────────────────────────────────────────────────────────
 
 def test_create_position_without_a_department(client, hr_headers):

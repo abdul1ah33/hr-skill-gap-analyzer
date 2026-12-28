@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ClipboardCheck, LogOut, Sparkles } from "lucide-react";
+import { ClipboardCheck, KeyRound, LogOut, Sparkles } from "lucide-react";
 
 import api from "../services/api";
 import { logout } from "../lib/auth";
@@ -58,18 +58,26 @@ export default function EmployeeLayout() {
             </div>
           </div>
 
-          <NavLink
-            to="/my/assessments"
-            className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all hover:bg-[var(--sidebar-accent)]"
-            style={({ isActive }) =>
-              isActive
-                ? { background: "linear-gradient(135deg, var(--primary), #a78bfa)", color: "#ffffff" }
-                : { color: "var(--sidebar-foreground)" }
-            }
-          >
-            <ClipboardCheck style={{ width: "16px", height: "16px" }} />
-            My Assessments
-          </NavLink>
+          <nav className="flex gap-2">
+            {[
+              { to: "/my/assessments", label: "My Assessments", icon: ClipboardCheck },
+              { to: "/my/account", label: "My Account", icon: KeyRound },
+            ].map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all hover:bg-[var(--sidebar-accent)]"
+                style={({ isActive }) =>
+                  isActive
+                    ? { background: "linear-gradient(135deg, var(--primary), #a78bfa)", color: "#ffffff" }
+                    : { color: "var(--sidebar-foreground)" }
+                }
+              >
+                <Icon style={{ width: "16px", height: "16px" }} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
         <div className="flex items-center gap-3">

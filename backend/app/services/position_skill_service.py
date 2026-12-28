@@ -62,12 +62,18 @@ class PositionSkillService:
         self,
         db: Session,
         position_id: int,
+        replace_ai: bool = False,
     ) -> list[PositionSkill]:
         """
         Generate the required skills for a position.
 
         If the position already has PositionSkill records,
         those records are returned immediately.
+
+        With replace_ai, new skills are generated anyway and
+        replace the ones the AI chose before. Skills from HR
+        or a template stay. If ESCO or Gemini fails, nothing
+        changes.
 
         Otherwise:
 
@@ -134,7 +140,7 @@ class PositionSkillService:
             .all()
         )
 
-        if existing_position_skills:
+        if existing_position_skills and not replace_ai:
 
             logger.info(
                 f"Position {position_id} already has "
@@ -178,8 +184,6 @@ class PositionSkillService:
             )
 
         esco_skills = esco_result.get("skills")
-
-        print(esco_skills)
 
         if not esco_skills:
             raise ValueError(
@@ -228,6 +232,25 @@ class PositionSkillService:
         # ------------------------------------------
 
         created_position_skills = []
+
+        if replace_ai:
+            (
+                db.query(PositionSkill)
+                .filter(
+                    PositionSkill.position_id == position_id,
+                    PositionSkill.source == "ai",
+                )
+                .delete(synchronize_session="fetch")
+            )
+
+        # Skills the position has already, including ones
+        # added in this loop (not visible to a query yet)
+        taken_skill_ids = {
+            skill_id
+            for (skill_id,) in db.query(PositionSkill.skill_id).filter(
+                PositionSkill.position_id == position_id
+            )
+        }
 
         for target_skill in perfect_profile.skills:
 
@@ -299,16 +322,7 @@ class PositionSkillService:
             # Safety check against duplicates
             # --------------------------------------
 
-            existing_position_skill = (
-                db.query(PositionSkill)
-                .filter(
-                    PositionSkill.position_id == position_id,
-                    PositionSkill.skill_id == skill.id,
-                )
-                .first()
-            )
-
-            if existing_position_skill:
+            if skill.id in taken_skill_ids:
 
                 logger.warning(
                     f"PositionSkill already exists for "
@@ -317,6 +331,8 @@ class PositionSkillService:
                 )
 
                 continue
+
+            taken_skill_ids.add(skill.id)
 
             # --------------------------------------
             # Create PositionSkill

@@ -145,7 +145,9 @@ def _capture_report(monkeypatch) -> dict:
 def test_gap_analysis_passes_the_organization(db, factory, monkeypatch):
     db.add(OrganizationSettings(id=1, name="Client A Port", industry="port"))
     db.flush()
-    employee = factory.employee()
+    position = factory.position()
+    factory.position_skill(position, factory.skill())
+    employee = factory.employee(position)
     sent = _capture_report(monkeypatch)
 
     gap_analysis_service.SkillGapService().generate_employee_gap_analysis(
@@ -157,7 +159,9 @@ def test_gap_analysis_passes_the_organization(db, factory, monkeypatch):
 
 
 def test_gap_analysis_without_organization_settings(db, factory, monkeypatch):
-    employee = factory.employee()
+    position = factory.position()
+    factory.position_skill(position, factory.skill())
+    employee = factory.employee(position)
     sent = _capture_report(monkeypatch)
 
     gap_analysis_service.SkillGapService().generate_employee_gap_analysis(

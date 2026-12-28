@@ -2,9 +2,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
+
+
+# Phone numbers are unique, so an empty one must be stored as NULL
+Phone = Annotated[
+    Optional[Annotated[str, Field(max_length=20)]],
+    BeforeValidator(lambda value: (value.strip() or None) if isinstance(value, str) else value),
+]
 
 
 
@@ -26,6 +33,13 @@ class PositionSimple(BaseModel):
 class RoleSimple(BaseModel):
     id: int
     name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AccountSimple(BaseModel):
+    username: str
+    last_login: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -75,7 +89,7 @@ class EmployeeBase(BaseModel):
 
 
 class EmployeeCreate(EmployeeBase):
-    pass
+    phone: Phone = None
 
 
 class EmployeeUpdate(BaseModel):
@@ -83,7 +97,7 @@ class EmployeeUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     email: Optional[EmailStr] = None
-    phone: Optional[str] = None
+    phone: Phone = None
     gender: Optional[str] = None
     years_experience: Optional[int] = None
     department_id: Optional[int] = None
@@ -100,6 +114,8 @@ class EmployeeResponse(EmployeeBase):
     department: Optional[DepartmentSimple] = None
     position: Optional[PositionSimple] = None
     role: Optional[RoleSimple] = None
+    # The employee's login; null until they accept an invite link
+    account: Optional[AccountSimple] = Field(None, validation_alias="user")
 
     employee_skills: list[EmployeeSkillSimple] = []
     education: list[EducationSimple] = []

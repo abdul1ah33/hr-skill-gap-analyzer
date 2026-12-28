@@ -67,14 +67,15 @@ Once the deterministic comparison is complete, Gemini generates a human-readable
    - The data is sent to Gemini 3.5 Flash-Lite.
    - **System Prompt Instructions:**
      - Act as an expert HR analyst.
-     - Calculate a `readiness_score` (0-100) heavily weighted by essential unmatched skills.
-     - Determine `readiness_status` ("Ready", "Needs Upskilling", "Not a Fit").
+     - Never state a score or a verdict; those are calculated in code.
      - Generate tactical `upskill_pathways` with timelines and resources.
      - Provide a `managerial_summary`.
      - Reconcile semantic matches: if a required skill the employee "lacks" is really one they have under a different name (near-direct matches only), record it in `reconciled_skills` with a justification.
    - **Output:** A strict JSON schema (`GapAnalysisReport`).
-4. **Post-processing (`gap_analysis_service.py`):** Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`; with `Needs Improvement` they stay a gap, with the employee's level. Both are removed from `additional_skills` and `bonus_skills_analysis`.
-5. **Delivery:** The combined `{ employee_id, job_title, skill_diff, gap_analysis }` is returned and rendered by `GapAnalysisResultPage` in `my_frontend`.
+4. **Post-processing (`gap_analysis_service.py`):** The AI only decides that two skills are the same; the code compares the levels. Reconciled skills at the required level are removed from the gaps in `skill_diff`; below it they stay a gap, with the employee's level. Both are removed from `additional_skills` and `bonus_skills_analysis`. Matches naming skills that aren't in the comparison are dropped.
+5. **Readiness (`readiness.py`):** each required skill earns employee level / required level (at most 1; Beginner 1, Intermediate 2, Advanced 3). Essential skills weigh 3, optional ones 1. With an essential skill missing completely the score is at most 74. 90+ is "Ready", 35–89 "Needs Upskilling", below 35 "Not a Fit".
+6. **Saving:** the report is stored in `gap_reports` with a hash of its input, and returned again until that input changes or HR re-runs it.
+7. **Delivery:** The combined `{ employee_id, job_title, skill_diff, gap_analysis }` is returned and rendered by `GapAnalysisResultPage` in `my_frontend`.
 
 ---
 

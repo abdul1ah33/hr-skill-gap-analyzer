@@ -13,6 +13,17 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
     os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
 )
 
+# An active session is renewed until this long after the login
+SESSION_MAX_HOURS = int(os.getenv("SESSION_MAX_HOURS", "12"))
+
+# Wrong passwords in a row before an account is locked for a while
+LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_MINUTES = int(os.getenv("LOGIN_LOCK_MINUTES", "15"))
+
+# How long the links HR sends to employees work
+INVITE_LINK_HOURS = int(os.getenv("INVITE_LINK_HOURS", "168"))
+RESET_LINK_HOURS = int(os.getenv("RESET_LINK_HOURS", "24"))
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # ==========================================

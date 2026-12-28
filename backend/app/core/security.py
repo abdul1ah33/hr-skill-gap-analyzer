@@ -34,8 +34,10 @@ def verify_password(
 def create_access_token(
     user_id: int,
     role: str,
+    logged_in_at: int | None = None,
 ) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
@@ -43,6 +45,8 @@ def create_access_token(
         "sub": str(user_id),
         "role": role,
         "exp": expire,
+        "iat": int(now.timestamp()),
+        "auth_time": logged_in_at or int(now.timestamp()),
     }
 
     token = jwt.encode(
@@ -75,6 +79,8 @@ def decode_access_token(
         return TokenPayload(
             user_id=int(user_id),
             role=role,
+            issued_at=payload.get("iat", 0),
+            logged_in_at=payload.get("auth_time", 0),
         )
 
     except JWTError as exc:

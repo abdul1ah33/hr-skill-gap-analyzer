@@ -1,6 +1,10 @@
 from uuid import uuid4
 
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
+
+from app.core.exceptions import EmployeeConflictError, PositionNotFoundError
 
 from app.models.employee import Employee
 from app.models.employee_skill import EmployeeSkill
@@ -29,9 +33,47 @@ def _base_query(db: Session):
     )
 
 
+# ─── Checks ──────────────────────────────────────────────────────────────────
+
+def ensure_contact_is_free(
+    db: Session,
+    email: str | None = None,
+    phone: str | None = None,
+    employee_id: int | None = None,
+) -> None:
+    """
+    Raise EmployeeConflictError when another employee (or another person's
+    login) has this email or phone. employee_id is the employee being edited.
+    """
+    others = db.query(Employee.id).filter(Employee.id.is_distinct_from(employee_id))
+
+    if email and others.filter(func.lower(Employee.email) == email.lower()).first():
+        raise EmployeeConflictError(f"An employee with the email {email} already exists.")
+
+    if phone and others.filter(Employee.phone == phone).first():
+        raise EmployeeConflictError(f"An employee with the phone number {phone} already exists.")
+
+
+def _commit(db: Session) -> None:
+    """Commit; a duplicate saved by someone else a moment ago is a conflict."""
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(exc.orig, "sqlstate", None) == "23505":  # unique violation
+            raise EmployeeConflictError(
+                "Another employee or account already uses this email, phone or employee number."
+            ) from exc
+        raise
+
+
 # ─── Create ──────────────────────────────────────────────────────────────────
 
 def create_employee(db: Session, employee: EmployeeCreate) -> Employee:
+    ensure_contact_is_free(db, email=employee.email, phone=employee.phone)
+    if db.get(Position, employee.position_id) is None:
+        raise PositionNotFoundError()
+
     # employee_number is NOT NULL and comes from the ID, which only exists
     # after the insert: insert with a unique placeholder, then replace it
     db_employee = Employee(
@@ -47,7 +89,7 @@ def create_employee(db: Session, employee: EmployeeCreate) -> Employee:
     # Generate employee number from the database ID
     db_employee.employee_number = f"EMP{db_employee.id:04d}"
 
-    db.commit()
+    _commit(db)
     db.refresh(db_employee)
 
     # Re-fetch with relationships loaded
@@ -84,10 +126,22 @@ def update_employee(
 
     # Only update fields that were explicitly provided (not None)
     update_data = employee.model_dump(exclude_unset=True)
+
+    ensure_contact_is_free(
+        db,
+        email=update_data.get("email"),
+        phone=update_data.get("phone"),
+        employee_id=employee_id,
+    )
+
     for field, value in update_data.items():
         setattr(db_employee, field, value)
 
-    db.commit()
+    # Employees can sign in with their email, so the login follows it
+    if update_data.get("email") and db_employee.user:
+        db_employee.user.email = update_data["email"]
+
+    _commit(db)
     db.refresh(db_employee)
 
     # Re-fetch with eager-loaded relationships
@@ -101,6 +155,12 @@ def delete_employee(db: Session, employee_id: int) -> Employee | None:
 
     if not db_employee:
         return None
+
+    # The login goes with the employee. An HR login stays: it isn't only
+    # this employee's, and deleting it could lock HR out
+    user = db_employee.user
+    if user is not None and user.role.name == "Employee":
+        db.delete(user)
 
     db.delete(db_employee)
     db.commit()

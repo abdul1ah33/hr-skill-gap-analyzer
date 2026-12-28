@@ -33,7 +33,7 @@ router = APIRouter(
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
-def _generate_skills_background(position_id: int, db: Session) -> None:
+def _generate_skills_background(position_id: int, db: Session, replace_ai: bool = False) -> None:
     """
     Called as a background task after a position is created or its title
     changes.  Generates PositionSkill records via ESCO + Gemini.
@@ -44,28 +44,27 @@ def _generate_skills_background(position_id: int, db: Session) -> None:
         PositionSkillService().generate_position_skills(
             db=db,
             position_id=position_id,
+            replace_ai=replace_ai,
         )
     except Exception:
+        db.rollback()
         logger.exception(
             "Background skill generation failed for position_id=%s",
             position_id,
         )
 
 
-def _delete_position_skills(db: Session, position_id: int) -> None:
+def _should_regenerate_skills(db: Session, position_id: int) -> bool:
     """
-    Delete all PositionSkill rows for *position_id*.
-
-    The Skill rows themselves are kept even if no position references them
-    any more, so they can be reused by other positions, employees and the
-    assessment question bank.
+    After a title change: skills the AI chose for the old title are replaced,
+    and a position without skills gets some. A position whose skills all come
+    from HR or a template keeps exactly those.
     """
-    (
-        db.query(PositionSkill)
-        .filter(PositionSkill.position_id == position_id)
-        .delete(synchronize_session=False)
-    )
-    db.flush()
+    sources = {
+        source
+        for (source,) in db.query(PositionSkill.source).filter(PositionSkill.position_id == position_id)
+    }
+    return not sources or "ai" in sources
 
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
@@ -141,19 +140,15 @@ def update_position_route(
     new_title = position.title if position.title is not None else old_title
     title_changed = new_title.strip().lower() != old_title.strip().lower()
 
-    if title_changed:
-        # Delete old position skills (the skills themselves are kept)
-        _delete_position_skills(db, position_id)
-        db.commit()
-
     updated = update_position(db, position_id, position)
 
-    if title_changed:
-        # Regenerate skills for the new title in the background
+    if title_changed and _should_regenerate_skills(db, position_id):
+        # In the background; the current skills stay until the new ones are ready
         background_tasks.add_task(
             _generate_skills_background,
             position_id=position_id,
             db=db,
+            replace_ai=True,
         )
 
     return updated

@@ -74,7 +74,10 @@ GEMINI_API_KEY=<your-google-gemini-api-key>
 | `DATABASE_URL` | Yes | PostgreSQL connection string (SQLAlchemy format) | `postgresql+psycopg://user:pass@localhost:5432/ai_hr_assistant` |
 | `SECRET_KEY` | Yes | HMAC secret for JWT signing. Use a long random string. | `openssl rand -hex 32` |
 | `ALGORITHM` | Yes | JWT signing algorithm | `HS256` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | JWT expiry in minutes. Defaults to 60. | `60` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | A session ends after this many minutes without activity. Defaults to 60. | `60` |
+| `SESSION_MAX_HOURS` | No | An active session is renewed until this long after login. Defaults to 12. | `12` |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | No | Wrong passwords in a row before an account is locked, and for how long. Default 5 and 15. | `5` |
+| `INVITE_LINK_HOURS`, `RESET_LINK_HOURS` | No | How long login and reset links work. Default 168 and 24. | `168` |
 | `GEMINI_API_KEY` | Yes | Google Gemini API key for AI features | Get from [Google AI Studio](https://aistudio.google.com) |
 | `CORS_ORIGINS` | No | Comma-separated frontend origins allowed to call the API. Defaults to the Vite dev server (`http://localhost:5173,http://127.0.0.1:5173`). Not needed in the Docker deployment, where the frontend and API share one address. | `https://hr.example.com` |
 | `DB_ECHO` | No | `true` logs every SQL query. Defaults to `false`. | `false` |
@@ -161,7 +164,7 @@ The authentication system requires `HR` and `Employee` role records to exist in 
 python -m app.scripts.seed_roles
 ```
 
-> **Note:** Without role records, all signup attempts will raise a `ValueError: Employee role not found.`
+> **Note:** Without role records, creating logins fails.
 
 ### Import the question bank (required for skill assessments)
 
@@ -186,20 +189,14 @@ python -m app.scripts.seed_assessment_demo
 
 ### Create the first HR user
 
-The signup endpoint (`POST /auth/signup`) is for employees (people who already exist as `Employee` records) to create their own account. To bootstrap the first HR user, insert directly:
-
 ```bash
-# Generate a bcrypt password hash:
-python backend/generate_hash_pass.py
+# From inside backend/; also creates the roles and organization settings
+HR_PASSWORD=<password> python -m app.scripts.init_client --organization-name "Company" --hr-email hr@company.com
 ```
 
-Then insert the user in PostgreSQL:
+In PowerShell, set it first with `$env:HR_PASSWORD = '...'`. Employees don't sign up: HR opens the employee and sends them the link from **Create login link**.
 
-```sql
-INSERT INTO users (username, email, password_hash, role_id, created_at, updated_at)
-SELECT 'admin', 'admin@company.com', '<bcrypt-hash-here>', id, NOW(), NOW()
-FROM roles WHERE name = 'HR';
-```
+An HR user who forgot their password (or is locked out) gets a new one from the server: `NEW_PASSWORD=<password> python -m app.scripts.set_password --login hr`.
 
 ---
 

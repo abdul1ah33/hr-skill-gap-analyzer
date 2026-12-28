@@ -11,7 +11,7 @@ HR teams spend a lot of manual effort deciding what a role requires and whether 
 1. **Generate position requirements** — When HR creates a position, ESCO supplies the occupation's raw skills and Gemini filters them into a "perfect employee profile" (skill + required level + essential/optional).
 2. **Capture employee skills** — HR enters skills manually, or uploads a PDF/DOCX resume that Gemini parses into a full employee record (skills, education, certifications).
 3. **Compare** — A deterministic service compares employee skills to position requirements and sorts them into *matched*, *needs improvement*, *unmatched* and *additional*.
-4. **Report** — Gemini turns the comparison into a readiness score, upskill pathways, timelines, resources, a managerial summary, and reconciles skills that match semantically under different names.
+4. **Report** — The code calculates a readiness score and Gemini writes the upskill pathways, timelines, resources, a managerial summary, and reconciles skills that match semantically under different names.
 5. **Verify** — Employees take a timed multiple-choice test on the skills their position requires (5 questions per skill from a 3,495-question bank). The backend grades it, updates their skill levels and marks them verified. HR can run the test for an employee on the HR screen or assign it so the employee takes it from their own account.
 
 **Primary users:** HR managers and analysts, plus employees through a small self-service portal for their skill tests.
@@ -36,7 +36,7 @@ hr-skill-gap-analyzer/
 │   ├── alembic/                     # Database migrations
 │   └── app/
 │       ├── main.py                  # FastAPI entry point, router registration
-│       ├── auth/                    # Signup/login, JWT, role dependencies
+│       ├── auth/                    # Login, one-time account links, JWT, role dependencies
 │       ├── core/                    # Config, security, exceptions, paths
 │       ├── db/                      # Engine and session
 │       ├── models/                  # SQLAlchemy models
@@ -115,7 +115,7 @@ my_frontend (React, Vite)  ── JWT in localStorage ("access_token"), routes b
    │  services/*.ts → axios (Bearer token)
    ▼
 FastAPI backend
-   ├── /auth              signup, login
+   ├── /auth              login, session renewal, passwords, account links
    ├── /me                employee self-service
    ├── /employees         CRUD, counts, /{id}/skill-gap
    ├── /employees/{id}/skills
@@ -219,7 +219,8 @@ Design notes (plain text / images) in `docs/`: `assessment_pipeline.txt`, `phase
 | Resume import (PDF/DOCX → employee) | ✅ Complete |
 | Deterministic skill comparison | ✅ Complete |
 | Gemini gap-analysis report (incl. reconciled skills) | ✅ Complete |
-| JWT authentication | ✅ Complete |
+| JWT authentication, login lock, session renewal | ✅ Complete |
+| Employee logins and password resets through one-time links from HR | ✅ Complete |
 | Dashboard (live counts) and theme settings | ✅ Complete |
 | Skill assessments: question bank (3,495 questions), selection, sessions, grading, profile update | ✅ Complete |
 | Assessment UI: HR start / assign, test screen with timers and proctoring, per-skill results, verified badges | ✅ Complete |

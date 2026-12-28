@@ -13,17 +13,33 @@ Authentication uses a Bearer JWT from `POST /auth/login`. Unless stated otherwis
 
 ## Authentication
 
-### `POST /auth/signup`
-Creates a user account for an existing employee.
-- **Body:** `{ "email": "employee@example.com", "username": "jdoe", "password": "secure123" }`
-- **Response:** `201 Created`
-- **Errors:** 400 (Account already exists, Username taken, Role not found), 404 (Employee not found).
-
 ### `POST /auth/login`
 Authenticates a user and returns a JWT.
 - **Body:** `{ "login": "employee@example.com", "password": "secure123" }` (Note: `login` accepts email or username)
 - **Response:** `{ "access_token": "eyJhbG...", "token_type": "bearer" }`
-- **Errors:** 401 (Incorrect credentials).
+- **Errors:** 401 (Incorrect credentials), 429 (locked for `LOGIN_LOCK_MINUTES` after `LOGIN_MAX_ATTEMPTS` wrong passwords in a row).
+
+### `POST /auth/refresh`
+Any logged-in user. Returns a new token (same shape as login). Works until `SESSION_MAX_HOURS` after the login, then 401.
+
+### `POST /auth/change-password`
+Any logged-in user. Ends the user's other sessions and returns a new token for this one.
+- **Body:** `{ "current_password": "...", "new_password": "..." }` (new: at least 8 characters, at most 72 bytes)
+- **Errors:** 400 (current password wrong), 422, 429.
+
+### `POST /auth/account-link/check`
+No login. What a one-time link from HR is for.
+- **Body:** `{ "token": "..." }`
+- **Response:** `{ "purpose": "invite" | "reset", "first_name": "...", "username": null }`
+- **Errors:** 410 (invalid, expired, used or replaced).
+
+### `POST /auth/account-link/accept`
+No login. Creates the login (`invite`, needs `username`) or sets a new password (`reset`), and signs the employee in.
+- **Body:** `{ "token": "...", "password": "...", "username": "sam.lee" }`
+- **Response:** same as login.
+- **Errors:** 409 (username or email taken), 410, 422.
+
+There is no public signup: HR creates the links with `POST /employees/{id}/account-link`.
 
 ---
 
@@ -72,7 +88,7 @@ Lists all employees.
 Creates a new employee.
 - **Body:** `EmployeeCreate` schema
 - **Response:** `201 Created` with `EmployeeResponse`
-- **Errors:** 400 (Email/Phone already registered).
+- **Errors:** 404 (position not found), 409 (email or phone already used by another employee).
 
 ### `GET /employees/{id}`
 Gets a specific employee by ID.
@@ -83,15 +99,19 @@ Gets a specific employee by ID.
 Updates an employee.
 - **Body:** `EmployeeUpdate` schema (all fields optional)
 - **Response:** `EmployeeResponse`
-- **Errors:** 404 (Employee not found), 400 (Email/Phone taken).
+- **Errors:** 404 (Employee not found), 409 (email or phone already used). A new email also becomes the login email.
 
 ### `DELETE /employees/{id}`
-Deletes an employee.
-- **Response:** `204 No Content`
+Deletes an employee with their login, skills, tests and reports. An HR login linked to the employee is kept.
+- **Response:** `{ "message": "Employee deleted" }`
 - **Errors:** 404 (Employee not found).
 
+### `POST /employees/{id}/account-link`
+Creates a one-time link token: `invite` for an employee without a login (`INVITE_LINK_HOURS`), otherwise `reset` (`RESET_LINK_HOURS`). It replaces the employee's earlier unused link. The token is only returned here; the frontend turns it into `/set-password#<token>`.
+- **Response:** `201` `{ "token": "...", "purpose": "invite", "expires_at": "..." }`
+
 ### `GET /employees/{id}/skill-gap`
-Generates an AI skill gap analysis for the employee based on their current position. Public for now, like the other `/employees` routes.
+The employee's skill gap analysis for their current position. The report is saved and returned again until the employee's skills, the position or the organization change; `?refresh=true` makes a new one.
 - **Response:** 
   ```json
   {
@@ -113,11 +133,13 @@ Generates an AI skill gap analysis for the employee based on their current posit
       "reconciled_skills": [
         { "target_skill": "...", "employee_skill": "...", "match_status": "Matched", "justification": "..." }
       ]
-    }
+    },
+    "generated_at": "2026-12-28T10:00:00Z"
   }
   ```
+- `readiness_score` and `readiness_status` are calculated in code ([ai-analysis.md](ai-analysis.md)), so the same skills always give the same score.
 - Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`. With `Needs Improvement` they stay a gap, in `needs_improvement`, with the employee's level and `matched_via`. Both are removed from `additional_skills`.
-- **Errors:** 404 (Employee/Position not found), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
+- **Errors:** 404 (Employee/Position not found), 409 (the position has no required skills), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
 ### `GET /employees/{id}/course-recommendations`
 Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. One or two Gemini calls; nothing is saved. Courses that have ended are only recommended for gaps no current course covers.
@@ -185,7 +207,7 @@ Creates a new position and triggers background skill generation.
 Gets a specific position.
 
 ### `PUT /positions/{id}`
-Updates a position and sets its `source` to `manual`. Sending `"department_id": null` removes the department; leaving the field out keeps it. If the `title` changes, automatically deletes old required skills and generates new ones in the background.
+Updates a position and sets its `source` to `manual`. Sending `"department_id": null` removes the department; leaving the field out keeps it. If the `title` changes, skills chosen by the AI are replaced in the background once new ones are ready (nothing changes if the AI fails). Skills added by HR or a template are kept, and a position that has only those is not regenerated.
 
 ### `DELETE /positions/{id}`
 Deletes a position and its `PositionSkill` rows. `Skill` rows are kept (they are shared with employees, the question bank and assessment history).
@@ -263,7 +285,7 @@ Deletes an alias.
 ## Resume Parsing
 
 ### `POST /resume/extract`
-Uploads a resume and automatically creates an employee record.
+Uploads a resume (PDF or DOCX, at most 10 MB) and automatically creates an employee record. A resume without an email returns 422 with code `RESUME_EMAIL_REQUIRED`; send it again with the form field `email`. 409 when the employee already exists.
 - **Headers:** `Authorization: Bearer <token>` (Requires HR role)
 - **Content-Type:** `multipart/form-data`
 - **Body:** `file` (PDF or DOCX)

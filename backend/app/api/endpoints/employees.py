@@ -1,9 +1,11 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
-from app.services.gap_analysis_service import SkillGapService
+from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
 
 from app.dependencies import get_db
 from app.schemas.course_recommendation import CourseRecommendationResponse
@@ -34,7 +36,13 @@ from app.crud.employee import (
 # )
 # from app.crud.skill import get_skill
 
+from app.auth import links
 from app.auth.dependencies import get_current_hr
+from app.auth.schemas import AccountLinkCreated
+from app.models.user import User
+
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(
@@ -142,14 +150,36 @@ def delete_employee_route(
 
 
 
+# ─── POST /employees/{employee_id}/account-link ──────────────────────────────
+
+@router.post(
+    "/{employee_id}/account-link",
+    response_model=AccountLinkCreated,
+    status_code=201,
+    summary="Create a one-time link to set up a login or reset its password",
+)
+def create_account_link_route(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_hr),
+):
+    employee = get_employee(db, employee_id)
+
+    if not employee:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    return links.create_link(db, employee, created_by=current_user)
+
+
 # ─── GET /employees/{employee_id}/skill-gap ──────────────────────────────────
 
 @router.get(
     "/{employee_id}/skill-gap",
-    summary="Generate employee skill gap analysis",
+    summary="Employee skill gap analysis: the saved report, or a new one if skills changed",
 )
 def employee_skill_gap_route(
     employee_id: int,
+    refresh: bool = False,
     db: Session = Depends(get_db),
 ):
     if not GEMINI_API_KEY:
@@ -165,6 +195,13 @@ def employee_skill_gap_route(
             db=db,
             employee_id=employee_id,
             api_key=GEMINI_API_KEY,
+            refresh=refresh,
+        )
+
+    except NoRequiredSkillsError as e:
+        raise HTTPException(
+            status_code=409,
+            detail=str(e),
         )
 
     except ValueError as e:
@@ -173,10 +210,11 @@ def employee_skill_gap_route(
             detail=str(e),
         )
 
-    except Exception as e:
+    except Exception:
+        logger.exception("Gap analysis failed for employee_id=%s", employee_id)
         raise HTTPException(
             status_code=500,
-            detail=str(e),
+            detail="The gap analysis failed. Please try again.",
         )
 
     # The AI call failed (e.g. Gemini overloaded); the details are in the log

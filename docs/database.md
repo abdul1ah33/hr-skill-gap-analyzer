@@ -41,9 +41,20 @@ See also: [Backend Documentation](backend.md) | [Architecture](architecture.md)
 | password_hash | String(255) | | bcrypt hash |
 | role_id | Integer | FK roles.id | |
 | employee_id | Integer | FK employees.id, Unique, Nullable | Link to employee record |
+| failed_login_attempts | Integer | | Wrong passwords in a row |
+| locked_until | DateTime(tz) | Nullable | Login refused until then |
+| password_changed_at | DateTime(tz) | Nullable | Tokens issued earlier are refused |
 | last_login | DateTime | | |
 | created_at | DateTime | | |
 | updated_at | DateTime | | |
+
+### `account_links`
+
+One-time links HR sends to employees: id, employee_id (cascade), purpose (`invite` / `reset`), token_hash (SHA-256, unique), expires_at, used_at, created_by_user_id, created_at.
+
+### `gap_reports`
+
+Saved gap analyses: id, employee_id (cascade), job_title, input_hash, readiness_score, readiness_status, skill_diff (JSONB), gap_analysis (JSONB), created_at. The newest one is shown while its `input_hash` still matches.
 
 ### `departments`
 
@@ -319,7 +330,7 @@ alembic history
 
 ## Deleting Positions and Skills
 
-Deleting a position, or changing its title (which regenerates its skills), deletes only its `PositionSkill` rows. `Skill` rows are never deleted automatically: they are shared with employees, the question bank and assessment history. `DELETE /skills/{id}` returns 409 when the skill has bank questions or assessment history.
+Deleting a position deletes only its `PositionSkill` rows; changing its title replaces only the AI-generated ones, once new ones are ready. `Skill` rows are never deleted automatically: they are shared with employees, the question bank and assessment history. `DELETE /skills/{id}` returns 409 when the skill has bank questions or assessment history.
 
 ---
 

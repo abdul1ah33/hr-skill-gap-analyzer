@@ -3,6 +3,8 @@ import AppLayout from "./layouts/AppLayout";
 import EmployeeLayout from "./layouts/EmployeeLayout";
 
 import LoginPage from "./pages/LoginPage";
+import SetPasswordPage from "./pages/SetPasswordPage";
+import MyAccountPage from "./pages/MyAccountPage";
 import DashboardPage from "./pages/DashboardPage";
 import SkillsPage from "./pages/SkillsPage";
 import EmployeesPage from "./pages/EmployeesPage";
@@ -29,6 +31,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
 
         {/* HR */}
         <Route element={<ProtectedRoute roles={["HR"]} />}>
@@ -56,6 +59,7 @@ function App() {
         <Route element={<ProtectedRoute roles={["Employee"]} />}>
           <Route element={<EmployeeLayout />}>
             <Route path="/my/assessments" element={<MyAssessmentsPage />} />
+            <Route path="/my/account" element={<MyAccountPage />} />
           </Route>
         </Route>
 

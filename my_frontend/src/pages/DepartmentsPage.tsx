@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,13 +67,9 @@ function DepartmentsPage() {
     try {
       await deleteDepartment(departmentId);
       await loadDepartments();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to delete department:", error);
-      if (error.response?.data?.detail) {
-        alert(error.response.data.detail);
-      } else {
-        alert("Failed to delete department.");
-      }
+      alert(getErrorMessage(error, "Failed to delete department."));
     }
   }
 
@@ -190,4 +187,4 @@ function DepartmentsPage() {
 }
 
 export default DepartmentsPage;
-
+

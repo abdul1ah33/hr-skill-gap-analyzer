@@ -11,6 +11,8 @@ from app.core.exceptions import (
     PositionSkillNotFoundError,
     PositionSkillAlreadyExistsError,
     AssessmentError,
+    EmployeeConflictError,
+    ResumeEmailRequiredError,
 )
 
 
@@ -79,6 +81,26 @@ def register_exception_handlers(app: FastAPI):
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(EmployeeConflictError)
+    async def employee_conflict_handler(
+        request: Request,
+        exc: EmployeeConflictError,
+    ):
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(ResumeEmailRequiredError)
+    async def resume_email_required_handler(
+        request: Request,
+        exc: ResumeEmailRequiredError,
+    ):
+        return JSONResponse(
+            status_code=422,
+            content={"detail": str(exc), "code": exc.code},
         )
 
     @app.exception_handler(AssessmentError)

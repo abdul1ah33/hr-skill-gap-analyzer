@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 import type { CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getPositionById } from "../services/positionService";
@@ -92,9 +93,8 @@ function PositionDetailsPage() {
       setGenerateError(null);
       await generatePositionSkills(Number(id));
       await loadSkills();
-    } catch (error: any) {
-      const msg =
-        error?.response?.data?.detail ?? "Failed to generate skills.";
+    } catch (error) {
+      const msg = getErrorMessage(error, "Failed to generate skills.");
       setGenerateError(msg);
     } finally {
       setGenerating(false);
@@ -116,9 +116,8 @@ function PositionDetailsPage() {
       setSelectedLevel("Beginner");
       setSelectedEssential(true);
       setShowAddSkill(false);
-    } catch (error: any) {
-      const msg =
-        error?.response?.data?.detail ?? "Failed to add skill.";
+    } catch (error) {
+      const msg = getErrorMessage(error, "Failed to add skill.");
       alert(msg);
     } finally {
       setAddingSkill(false);

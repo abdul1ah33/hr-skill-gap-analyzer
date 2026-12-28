@@ -226,19 +226,23 @@ Used via `Depends(get_db)` in every route that requires database access.
 
 ### router.py
 
-Two public endpoints:
-
-- `POST /auth/signup` — Creates a user account for an existing employee.
+- `POST /auth/refresh`, `POST /auth/change-password` — For logged-in users.
+- `POST /auth/account-link/check`, `POST /auth/account-link/accept` — Public; the one-time token from HR is the proof.
 - `POST /auth/login` — Returns a JWT access token.
 
 ### service.py
 
-- **`signup(db, signup_data)`** — Validates that the employee exists (by email), that no account exists yet, that the username is unique, looks up the `Employee` role, hashes the password, and creates the `User` record.
+- **`_password_is_correct`** — Checks a password and locks the account for a while after too many wrong ones.
+- **`refresh`**, **`change_password`**, **`set_password`** — A new password ends the sessions opened before it (`users.password_changed_at`).
 - **`login(db, login_data)`** — Looks up user by `login` (can be email or username), verifies the password, updates `last_login`, and returns a `TokenResponse`.
+
+### links.py
+
+One-time invite and reset links: `create_link` (HR), `describe_link`, `accept_link`. Only the token's SHA-256 is stored (`account_links`).
 
 ### dependencies.py
 
-- **`get_current_user(token, db)`** — Extracts and validates the Bearer JWT. Returns the `User` model or raises HTTP 401.
+- **`get_current_user(payload, db)`** — Extracts and validates the Bearer JWT. Returns the `User` model or raises HTTP 401.
 - **`get_current_hr(current_user)`** — Requires `user.role.name == "HR"`. Raises HTTP 403 otherwise.
 - **`get_current_employee(current_user)`** — Requires `user.role.name == "Employee"` and `user.employee_id is not None`.
 
@@ -365,10 +369,10 @@ The assessment tables (`skill_questions`, `skill_question_options`, `assessments
 
 ### auth/schemas.py
 
-- **`SignupRequest`** — `email`, `username`, `password`.
+- **`AccountLinkCreated`**, **`AccountLinkInfo`**, **`AccountLinkAccept`**, **`ChangePasswordRequest`** — Links and passwords.
 - **`LoginRequest`** — `login` (email or username), `password`.
 - **`TokenResponse`** — `access_token`, `token_type`.
-- **`TokenPayload`** — `user_id`, `role` (internal, not exposed to clients).
+- **`TokenPayload`** — `user_id`, `role`, `issued_at`, `logged_in_at` (internal, not exposed to clients).
 
 ---
 
@@ -474,8 +478,7 @@ Note: levels are `Beginner/Intermediate/Advanced` everywhere (`Expert` was remov
 
 Using `GapAnalysisReport` Pydantic schema as the forced response schema, Gemini produces:
 
-- `readiness_score` — 0–100 integer.
-- `readiness_status` — `"Ready"` / `"Needs Upskilling"` / `"Not a Fit"`.
+- (`readiness_score` and `readiness_status` are added afterwards by `services/readiness.py`.)
 - `managerial_summary` — 2–3 sentence executive summary.
 - `upskill_pathways` — List of `UpskillRecommendation` objects, each with `skill`, `gap_type`, `priority`, `tactical_steps` (3 items), `estimated_timeline`, `suggested_resources`.
 - `bonus_skills_analysis` — Analysis of the employee's additional skills.

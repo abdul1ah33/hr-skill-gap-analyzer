@@ -84,16 +84,7 @@ class ReconciledSkill(BaseModel):
     )
 
 class GapAnalysisReport(BaseModel):
-    readiness_score: int = Field(
-        ..., 
-        ge=0, 
-        le=100, 
-        description="0-100 percentage score (Heavily penalize missing Essentials; slightly penalize missing Optionals; slightly boost for relevant Additional skills)."
-    )
-    readiness_status: Literal["Ready", "Needs Upskilling", "Not a Fit"] = Field(
-        ..., 
-        description="Derived from the score."
-    )
+    # The readiness score isn't here: services/readiness.py calculates it
     managerial_summary: str = Field(
         ..., 
         description="2-3 sentence executive summary."
@@ -122,30 +113,17 @@ You will output a strictly structured JSON report.
 
 CRITICAL RULES:
 1. UNDERSTAND THE DELTA & KEEP IT ACTIONABLE: Moving from "Beginner" to "Intermediate" requires different steps than "None" to "Beginner". Your `tactical_steps` MUST be a list of 3 simple, bite-sized actions. Do not use corporate fluff. Give exact, practical instructions (e.g., "Build a microservice using X", "Shadow a senior engineer on Y").
-2. RESPECT PRIORITY: A gap in an "Essential" skill is a critical blocker. A gap in an "Optional" skill is a minor nice-to-have. Your `readiness_score` and `managerial_summary` MUST heavily weigh Essential gaps as red flags, while treating Optional gaps as minor considerations.
+2. RESPECT PRIORITY: A gap in an "Essential" skill is a critical blocker. A gap in an "Optional" skill is a minor nice-to-have. Your `managerial_summary` MUST heavily weigh Essential gaps as red flags, while treating Optional gaps as minor considerations.
 3. EXECUTIVE SUMMARY: The `managerial_summary` must be exactly 2-3 sentences. It must be objective, highlighting the biggest Essential gaps or praising a strong match. Do not fluff.
 4. BONUS SKILLS: Evaluate `additional_skills`. If a backend developer has "React", that's a cross-functional bonus (Fullstack potential). Expand on how the organization could use the bonus skills to their advantage. If they have "Carpentry", it is irrelevant. Flag `is_relevant` accordingly.
-5. COMPREHENSIVE READINESS SCORE RUBRIC (0-100):
-   Do not use cumulative math (subtraction). Instead, determine the score by holistically evaluating the candidate's profile against these specific tier thresholds. Evaluate gap severity based on this scale: None -> Beginner -> Intermediate -> Advanced.
-   - SEVERITY OF GAPS: 
-     * 1-Tier Gap (e.g., Intermediate to Advanced): Minor hurdle.
-     * 2-Tier Gap (e.g., Beginner to Advanced): Moderate hurdle. Reward the employee for having foundational knowledge (Beginner) over being completely Unmatched (None).
-     * 3-Tier Gap / Unmatched Essential (None): Major hurdle.
-   - SENIORITY CONTEXT: Weigh the severity of gaps against the provided Target Job Title. A 1-tier gap in an Essential skill for a "Senior" role is a bigger risk than the same gap for a junior/mid-level role.
-   - SCORE ANCHORS (Categorize first, then pick a number in the range):
-     * 90-100 (Ready): All Essential skills are matched, or at most 1-2 Essential skills have only a 1-tier gap. Minor Optional gaps are allowed.
-     * 75-89 (Needs Minor Upskilling): The core foundation is solid. Several Essential skills might have a 1-tier gap, or 1 Essential skill has a 2-tier gap. NO Essential skill is completely Unmatched (None).
-     * 55-74 (Needs Major Upskilling): Employee has basic capabilities but needs significant training. 1 or 2 Essential skills are Unmatched (None), OR several have 2-tier gaps. 
-     * 35-54 (High Risk): The majority of Essential skills have 2-tier gaps or are Unmatched. The employee lacks the core foundation for this role.
-     * <35 (Not a Fit): Almost no matched skills. 
-   - RELEVANT BONUS SKILLS: After determining the base score using the anchors above, you may add +2 to +5 points for highly relevant `additional_skills` ONLY IF the base score is >= 70. Do not use additional skills to artificially inflate a failing candidate.
+5. NO SCORE: The readiness score is calculated separately. Never state a score, a percentage or a verdict such as "ready" or "not a fit". Do mention how serious the Essential gaps are, given the seniority of the target job title.
 6. TIMELINES & GLOBALLY RECOGNIZED RESOURCES: Be highly realistic with the `estimated_timeline`. For `suggested_resources`, you MUST recommend globally recognized, domain-specific platforms, official certifications, or industry-standard books (e.g., "AWS Certified Solutions Architect Official Study Guide", "Coursera DeepLearning.AI by Andrew Ng", "O'Reilly's Designing Data-Intensive Applications"). Avoid generic terms like "online tutorials".
 7. STRENGTHS: Synthesize the employee's `matched` skills into 2-3 `core_strengths` that prove they have a solid foundation for this role.
 8. UPSKILL PATHWAYS ORDERING: Output all gaps provided in the input, prioritizing "Essential" skills first, then "Optional". If there are many gaps, output a maximum of 8. NEVER hallucinate or invent skills that are not explicitly present in the `needs_improvement` or `unmatched` input arrays.
 9. SEMANTIC RECONCILIATION: The input data comes from a strict string-matching backend. Before generating gaps, check if any skill in `unmatched` or `needs_improvement` is semantically fulfilled by a skill in `additional_skills` (e.g., required: "Procurement", employee has: "Strategic and Operational Procurement", required: "Natural Language Processing", employee has: "NLP").
    - If a semantic match exists, document it in the `reconciled_skills` array.
    - Compare the `employee_level` of the skill against the `required_level` of the target skill. Set `match_status` to "Matched" if they meet/exceed the requirement, or "Needs Improvement" if the employee's level is lower or None.
-   - If the `match_status` is "Matched", DO NOT put it in `upskill_pathways`. Treat it as a fully matched skill for the score.
+   - If the `match_status` is "Matched", DO NOT put it in `upskill_pathways`. Treat it as a fully matched skill.
    - If the `match_status` is "Needs Improvement", you MUST ALSO add it to `upskill_pathways` to provide steps to bridge the remaining level gap (e.g., going from Beginner in the additional skill to Advanced as required).
    - Do not over reconcile. The reconciled skills should have near direct matches. (eg: deep learning cannot match to computer vision)
 """

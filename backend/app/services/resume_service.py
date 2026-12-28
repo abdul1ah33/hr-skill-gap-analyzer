@@ -1,20 +1,49 @@
 import logging
 import os
 
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai.resume_parser import parse_resume
-from app.services.pdf_extractor import PDFService
-
+from app.core.exceptions import ResumeEmailRequiredError
+from app.crud.employee import ensure_contact_is_free
+from app.models.certification import Certification
+from app.models.education import Education
 from app.models.employee import Employee
+from app.models.employee_skill import EmployeeSkill, SkillLevel
 from app.models.position import Position
 from app.models.skill import Skill
-from app.models.employee_skill import EmployeeSkill, SkillLevel
+from app.services.pdf_extractor import PDFService
 from app.utils.skill_names import normalize_skill_name
-from app.models.education import Education
-from app.models.certification import Certification
 
 logger = logging.getLogger(__name__)
+
+LEVEL_ORDER = [SkillLevel.BEGINNER, SkillLevel.INTERMEDIATE, SkillLevel.ADVANCED]
+
+
+def _valid_email(value: str | None) -> str | None:
+    try:
+        return TypeAdapter(EmailStr).validate_python((value or "").strip())
+    except ValidationError:
+        return None
+
+
+def _text(value: str | None, max_length: int) -> str | None:
+    """Trimmed and cut to the column's length; None when empty."""
+    return (value or "").strip()[:max_length].strip() or None
+
+
+def _unique_skills(skills: list[dict]) -> dict[str, SkillLevel]:
+    """One level per skill; a skill listed more than once keeps its highest."""
+    levels: dict[str, SkillLevel] = {}
+    for item in skills:
+        name = normalize_skill_name(item["name"])
+        level = SkillLevel(item["proficiency"])
+        if not name or len(name) > 100:
+            continue
+        if name not in levels or LEVEL_ORDER.index(level) > LEVEL_ORDER.index(levels[name]):
+            levels[name] = level
+    return levels
 
 
 class ResumeService:
@@ -46,18 +75,43 @@ class ResumeService:
         self,
         db: Session,
         candidate: dict,
+        email: str | None = None,
     ) -> Employee:
+        """
+        Create the employee. `email` (typed by HR) is used instead of the
+        one in the resume.
+
+        Raises:
+            ResumeEmailRequiredError: no usable email in the resume or from HR.
+            EmployeeConflictError: another employee has this email or phone.
+            ValueError: the resume doesn't show a position.
+        """
 
         # ---------------------------------------------------------
-        # 1. Find or create position
+        # 1. Check the data before saving anything
         # ---------------------------------------------------------
 
-        position_title = candidate.get("position")
+        position_title = _text(candidate.get("position"), 100)
 
         if not position_title:
             raise ValueError(
                 "Could not determine the candidate's position from the resume."
             )
+
+        email = _valid_email(email) or _valid_email(candidate.get("email"))
+
+        if email is None:
+            raise ResumeEmailRequiredError()
+
+        phone = (candidate.get("phone") or "").strip()
+        # Too long means it isn't one phone number; HR can add it later
+        phone = phone if 0 < len(phone) <= 20 else None
+
+        ensure_contact_is_free(db, email=email, phone=phone)
+
+        # ---------------------------------------------------------
+        # 2. Find or create position
+        # ---------------------------------------------------------
 
         position = (
             db.query(Position)
@@ -80,15 +134,15 @@ class ResumeService:
             db.flush()
 
         # ---------------------------------------------------------
-        # 2. Create employee
+        # 3. Create employee
         # ---------------------------------------------------------
 
         employee = Employee(
             employee_number="TEMP",
-            first_name=candidate.get("first_name") or "Unknown",
-            last_name=candidate.get("last_name") or "Unknown",
-            email=candidate.get("email"),
-            phone=candidate.get("phone"),
+            first_name=_text(candidate.get("first_name"), 100) or "Unknown",
+            last_name=_text(candidate.get("last_name"), 100) or "Unknown",
+            email=email,
+            phone=phone,
             years_experience=candidate.get("years_experience"),
             position_id=position.id,
         )
@@ -101,13 +155,10 @@ class ResumeService:
         employee.employee_number = f"EMP{employee.id:04d}"
 
         # ---------------------------------------------------------
-        # 3. Create / attach skills
+        # 4. Create / attach skills
         # ---------------------------------------------------------
 
-        for skill_data in candidate.get("skills", []):
-
-            skill_name = normalize_skill_name(skill_data["name"])
-            proficiency = skill_data["proficiency"]
+        for skill_name, level in _unique_skills(candidate.get("skills") or []).items():
 
             skill = (
                 db.query(Skill)
@@ -123,39 +174,25 @@ class ResumeService:
                 db.add(skill)
                 db.flush()
 
-            employee_skill = EmployeeSkill(
-                employee_id=employee.id,
-                skill_id=skill.id,
-                level=SkillLevel(proficiency),
+            db.add(
+                EmployeeSkill(
+                    employee_id=employee.id,
+                    skill_id=skill.id,
+                    level=level,
+                )
             )
 
-            db.add(employee_skill)
-
         # ---------------------------------------------------------
-        # 4. Education
+        # 5. Education and certifications
         # ---------------------------------------------------------
 
-        for education_description in candidate.get("education", []):
+        for item in candidate.get("education") or []:
+            if description := _text(item, 255):
+                db.add(Education(employee_id=employee.id, description=description))
 
-            education = Education(
-                employee_id=employee.id,
-                description=education_description,
-            )
-
-            db.add(education)
-
-        # ---------------------------------------------------------
-        # 5. Certifications
-        # ---------------------------------------------------------
-
-        for certification_name in candidate.get("certifications", []):
-
-            certification = Certification(
-                employee_id=employee.id,
-                name=certification_name,
-            )
-
-            db.add(certification)
+        for item in candidate.get("certifications") or []:
+            if name := _text(item, 255):
+                db.add(Certification(employee_id=employee.id, name=name))
 
         # ---------------------------------------------------------
         # 6. Commit everything
@@ -177,6 +214,7 @@ class ResumeService:
                     position_id=position.id,
                 )
             except Exception:
+                db.rollback()
                 logger.exception(
                     "Auto skill generation failed for new position '%s'",
                     position_title,

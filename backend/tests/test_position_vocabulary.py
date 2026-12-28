@@ -57,3 +57,48 @@ def test_generation_passes_bank_names_and_reuses_the_skill(db, factory, monkeypa
     assert received["names"] == ["sql"]
     assert [(ps.skill_id, ps.is_essential) for ps in created] == [(sql.id, True)]
     assert db.query(PositionSkill).filter_by(position_id=position.id).count() == 1
+
+
+@pytest.fixture
+def renamed_position(factory, monkeypatch):
+    """A position with one AI and one manual skill, and a service whose AI answer can be set."""
+    position = factory.position("Data Engineer")
+    factory.position_skill(position, factory.skill("old ai skill")).source = "ai"
+    factory.position_skill(position, factory.skill("hr skill"))
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    service = PositionSkillService()
+    monkeypatch.setattr(service.esco_service, "get_role_skills", lambda title: {"skills": ESCO})
+
+    def regenerate(db, names):
+        profile = names and PerfectProfile(position="Data Engineer", skills=[
+            TargetSkill(name=name, target_proficiency="Beginner", priority="Optional") for name in names
+        ])
+        monkeypatch.setattr(position_skill_service, "generate_perfect_profile", lambda **kwargs: profile)
+        service.generate_position_skills(db, position.id, replace_ai=True)
+
+    def names(db):
+        rows = db.query(PositionSkill).filter_by(position_id=position.id)
+        return sorted((row.skill.name, row.source) for row in rows)
+
+    return regenerate, names
+
+
+@pytest.mark.integration
+def test_replace_ai_keeps_hr_skills_and_ignores_repeats(db, renamed_position):
+    regenerate, names = renamed_position
+
+    regenerate(db, ["SQL", "sql", "HR skill"])
+
+    assert names(db) == [("hr skill", "manual"), ("sql", "ai")]
+
+
+@pytest.mark.integration
+def test_replace_ai_changes_nothing_when_the_ai_fails(db, renamed_position):
+    regenerate, names = renamed_position
+    before = names(db)
+
+    with pytest.raises(ValueError):
+        regenerate(db, None)
+
+    assert names(db) == before

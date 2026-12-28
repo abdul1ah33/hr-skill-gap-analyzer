@@ -1,12 +1,15 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { login } from "../services/authService";
+import { getErrorMessage } from "../lib/apiError";
 import { getRole, getToken, homePathFor, setToken } from "../lib/auth";
 import { Sparkles } from "lucide-react";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionEnded = searchParams.has("expired");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -34,11 +37,13 @@ function LoginPage() {
 
       if (data.access_token) {
         setToken(data.access_token);
-        navigate(homePathFor(getRole()));
+        // Back to where the session ended; only paths inside this app
+        const next = searchParams.get("next") ?? "";
+        navigate(/^\/(?![/\\])/.test(next) ? next : homePathFor(getRole()), { replace: true });
       }
     } catch (error) {
       console.error("Login failed:", error);
-      setError("Invalid login credentials.");
+      setError(getErrorMessage(error, "Sign in failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -119,6 +124,12 @@ function LoginPage() {
                 onBlur={(e) => (e.target.style.borderColor = "var(--border)")}
               />
             </div>
+
+            {sessionEnded && !error && (
+              <p role="status" className="text-sm" style={{ color: "var(--muted-foreground)" }}>
+                Your session has ended. Please sign in again.
+              </p>
+            )}
 
             {error && (
               <div

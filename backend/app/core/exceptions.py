@@ -146,3 +146,16 @@ class AssessmentOpenElsewhereError(AssessmentError):
 
     def extra(self) -> dict:
         return {"held_by": self.held_by, "retry_after_seconds": self.retry_after_seconds}
+
+
+class EmployeeConflictError(Exception):
+    """Another employee or account already uses this email or phone number."""
+
+
+class ResumeEmailRequiredError(Exception):
+    """The resume has no usable email address, so HR has to give one."""
+
+    code = "RESUME_EMAIL_REQUIRED"
+
+    def __init__(self):
+        super().__init__("No email address was found in this resume. Enter the employee's email to continue.")

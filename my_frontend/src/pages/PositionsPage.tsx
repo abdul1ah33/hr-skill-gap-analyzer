@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -31,22 +32,22 @@ function PositionsPage() {
   const [editingDepartmentId, setEditingDepartmentId] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  async function loadData() {
-    try {
-      const [positionsData, departmentsData] = await Promise.all([
-        getPositions(),
-        getDepartments(),
-      ]);
-      setPositions(positionsData);
-      setDepartments(departmentsData);
-    } catch (error) {
-      console.error("Failed to load data:", error);
-    }
-  }
+  const loadData = useCallback(
+    () =>
+      Promise.all([getPositions(), getDepartments()])
+        .then(([positionsData, departmentsData]) => {
+          setPositions(positionsData);
+          setDepartments(departmentsData);
+        })
+        .catch((error) => {
+          console.error("Failed to load data:", error);
+        }),
+    []
+  );
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   async function handleCreatePosition(event: React.FormEvent) {
     event.preventDefault();
@@ -111,13 +112,9 @@ function PositionsPage() {
     try {
       await deletePosition(positionId);
       await loadData();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to delete position:", error);
-      if (error.response?.data?.detail) {
-        alert(error.response.data.detail);
-      } else {
-        alert("Failed to delete position.");
-      }
+      alert(getErrorMessage(error, "Failed to delete position."));
     }
   }
 

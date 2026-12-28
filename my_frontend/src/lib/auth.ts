@@ -11,24 +11,37 @@ export function setToken(token: string): void {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
-/** Role from the JWT payload (not verified here; the backend checks it). */
-export function getRole(): UserRole | null {
-  const token = getToken();
-  if (!token) {
-    return null;
-  }
+interface TokenData {
+  role?: string;
+  iat?: number;
+  exp?: number;
+}
 
+function decode(token: string): TokenData | null {
   try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const data = JSON.parse(atob(payload)) as { role?: string; exp?: number };
-
-    if (data.exp && data.exp * 1000 < Date.now()) {
-      return null;
-    }
-    return data.role === "HR" || data.role === "Employee" ? data.role : null;
+    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as TokenData;
   } catch {
     return null;
   }
+}
+
+/** True once more than half of a still valid token's lifetime has passed. */
+export function needsRefresh(token: string): boolean {
+  const data = decode(token);
+  if (!data?.exp || !data.iat) return false;
+  const now = Date.now() / 1000;
+  return now < data.exp && now > (data.iat + data.exp) / 2;
+}
+
+/** Role from the JWT payload (not verified here; the backend checks it). */
+export function getRole(): UserRole | null {
+  const token = getToken();
+  const data = token ? decode(token) : null;
+
+  if (!data || (data.exp && data.exp * 1000 < Date.now())) {
+    return null;
+  }
+  return data.role === "HR" || data.role === "Employee" ? data.role : null;
 }
 
 /** Where a user lands after login. */

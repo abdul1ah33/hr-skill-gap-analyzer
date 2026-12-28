@@ -40,6 +40,18 @@ export async function updateEmployee(
   return response.data;
 }
 
+export interface AccountLink {
+  token: string;
+  purpose: "invite" | "reset";
+  expires_at: string;
+}
+
+/** A one-time link to set up the employee's login or reset its password. */
+export async function createAccountLink(id: number): Promise<AccountLink> {
+  const response = await api.post<AccountLink>(`/employees/${id}/account-link`);
+  return response.data;
+}
+
 export async function deleteEmployee(id: number): Promise<void> {
   await api.delete(`/employees/${id}`);
 }

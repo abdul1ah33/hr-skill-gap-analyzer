@@ -17,3 +17,5 @@ from .recommendation import Recommendation
 from .education import Education
 from .certification import Certification
 from .organization_settings import OrganizationSettings
+from .account_link import AccountLink
+from .gap_report import GapReport

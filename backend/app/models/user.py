@@ -45,6 +45,22 @@ class User(Base):
         unique=True,
     )
 
+    # Wrong passwords in a row, and the temporary lock they lead to
+    failed_login_attempts: Mapped[int] = mapped_column(
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    # Tokens issued before this moment are no longer accepted
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
     last_login: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )

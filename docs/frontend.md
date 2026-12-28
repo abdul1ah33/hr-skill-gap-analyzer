@@ -85,7 +85,9 @@ Defined in `src/App.tsx`. Routes are grouped by role with `ProtectedRoute roles=
 | `/skill-assessments` | `SkillAssessmentsPage` | Pick an employee (those with a position) to test (sidebar "Assessments") |
 | `/skill-assessments/:id` | `EmployeeSkillAssessmentsPage` | Employee header + `EmployeeAssessmentsCard`: Start Test, Assign Test, Cancel, history |
 | `/skills` | `SkillsPage` | Placeholder ("coming soon") |
-| `/settings` | `SettingsPage` | Theme selection and logout |
+| `/settings` | `SettingsPage` | Theme selection, change password and logout |
+| `/set-password` | `SetPasswordPage` | Public, from HR's one-time link: set up a login or reset the password |
+| `/my/account` | `MyAccountPage` | **Employee portal:** change password |
 | `/my/assessments` | `MyAssessmentsPage` | **Employee portal:** assigned / in-progress test, skills the next test covers, history |
 | `/assessments/start` | `AssessmentInstructionsPage` | Skills in the test and the rules; starts the employee's own test. With `?employee=<id>` (HR) it starts the test on that employee's behalf |
 | `/assessments/:id` | `AssessmentPage` | Takes the test (employee or HR): one question at a time, per-question and overall timers, answers saved immediately, heartbeat, "open on another device" screen |
@@ -99,9 +101,9 @@ The test pages are open to both roles; the backend decides access (owner or HR).
 
 - `LoginPage` calls `authService.login({ login, password })` → `POST /auth/login` and stores the token in `localStorage` under **`access_token`**.
 - `services/api.ts` attaches `Authorization: Bearer <token>` to every request.
-- `lib/auth.ts` decodes the role and expiry from the JWT payload (`getRole`); `ProtectedRoute` sends users without a valid token to `/login` and users of the wrong role to their home page. There is still no 401 response interceptor.
+- `lib/auth.ts` decodes the role and expiry from the JWT payload (`getRole`); `ProtectedRoute` sends users without a valid token to `/login` and users of the wrong role to their home page. `services/api.ts` renews the token while the user is active and, on a 401, sends them to `/login?expired=1&next=<page>`.
 - Logout (`lib/auth.logout`) removes `access_token` and any assessment session tokens, so the next account on the same tab can't reuse an open test session.
-- Employee accounts are created with `POST /auth/signup` (the employee's email) or the demo seed (`python -m app.scripts.seed_assessment_demo`).
+- Employee logins: HR opens the employee, clicks **Create login link** (`EmployeeAccountCard`) and sends the link. It opens `SetPasswordPage` (`/set-password#<token>`), where the employee chooses a username and password. Password resets work the same way. The demo seed (`python -m app.scripts.seed_assessment_demo`) also creates logins.
 
 ---
 

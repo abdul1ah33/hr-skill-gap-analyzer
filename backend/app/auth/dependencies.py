@@ -7,6 +7,7 @@ from jose import JWTError
 from app.dependencies import get_db
 
 from app.auth import crud
+from app.auth.schemas import TokenPayload
 from app.core.security import decode_access_token
 from app.models.user import User
 
@@ -17,15 +18,11 @@ oauth2_scheme = OAuth2PasswordBearer(
 )
 
 
-def get_current_user(
+def get_token_payload(
     token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-) -> User:
-    """
-    Authenticate the current user using a JWT access token.
-    """
+) -> TokenPayload:
     try:
-        payload = decode_access_token(token)
+        return decode_access_token(token)
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -33,6 +30,14 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+
+def get_current_user(
+    payload: TokenPayload = Depends(get_token_payload),
+    db: Session = Depends(get_db),
+) -> User:
+    """
+    Authenticate the current user using a JWT access token.
+    """
     user = crud.get_user_by_id(
         db,
         payload.user_id,
@@ -42,7 +47,14 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials.",
         )
-    
+
+    # A password change or reset ends the sessions opened before it
+    if user.password_changed_at and payload.issued_at < int(user.password_changed_at.timestamp()):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your password was changed. Please sign in again.",
+        )
+
     return user
 
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 
@@ -30,6 +31,7 @@ function EditEmployeePage() {
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const [formError, setFormError] = useState("");
 
   const {
     register,
@@ -41,11 +43,12 @@ function EditEmployeePage() {
   });
 
   async function onSubmit(data: UpdateEmployeeForm) {
+    setFormError("");
     try {
       await updateEmployee(Number(id), data);
       navigate(`/employees/${id}`);
     } catch (error) {
-      console.error("Failed to update employee:", error);
+      setFormError(getErrorMessage(error, "Failed to save the changes."));
     }
   }
 
@@ -113,7 +116,7 @@ function EditEmployeePage() {
           Edit Employee
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          {employee.first_name} {employee.last_name} Â· {employee.employee_number}
+          {employee.first_name} {employee.last_name} · {employee.employee_number}
         </p>
       </div>
 
@@ -268,6 +271,8 @@ function EditEmployeePage() {
               />
             </FormField>
           </div>
+
+          {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
 
           <div className="pt-2">
             <Button

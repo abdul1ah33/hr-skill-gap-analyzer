@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getEmployeeById, deleteEmployee } from "../services/employeeService";
 import type { Employee } from "../types/employee";
@@ -14,6 +15,7 @@ import { getSkills } from "../services/skillService";
 import type { Skill } from "../types/employee";
 import type { SkillLevel } from "../types/employeeSkills";
 
+import EmployeeAccountCard from "../components/EmployeeAccountCard";
 import EmployeeAssessmentsCard from "../components/assessment/EmployeeAssessmentsCard";
 
 import {
@@ -79,16 +81,15 @@ function EmployeeDetailsPage() {
     if (!employee) return;
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${employee.first_name} ${employee.last_name}? This action cannot be undone.`
+      `Are you sure you want to delete ${employee.first_name} ${employee.last_name}? Their login, skills and test results are deleted too. This action cannot be undone.`
     );
     if (!confirmed) return;
 
     try {
       await deleteEmployee(employee.id);
       navigate("/employees");
-    } catch (error: any) {
-      const msg = error?.response?.data?.detail ?? "Failed to delete employee.";
-      alert(msg);
+    } catch (error) {
+      alert(getErrorMessage(error, "Failed to delete employee."));
     }
   }
 
@@ -274,6 +275,8 @@ function EmployeeDetailsPage() {
           ))}
         </div>
       </div>
+
+      <EmployeeAccountCard key={employee.id} employee={employee} />
 
       {/* Education */}
       <div

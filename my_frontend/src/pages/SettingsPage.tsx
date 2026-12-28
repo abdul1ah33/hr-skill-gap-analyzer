@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { Sun, Moon, Monitor, LogOut, Settings as SettingsIcon, User } from "lucide-react";
 
-import { useTheme, type Theme } from "../contexts/ThemeContext";
+import ChangePasswordForm from "../components/ChangePasswordForm";
+import { useTheme, type Theme } from "../contexts/theme";
+import { logout } from "../lib/auth";
 
 const themeOptions: { value: Theme; label: string; description: string; icon: React.ElementType }[] = [
   { value: "light", label: "Light", description: "Bright background, dark text", icon: Sun },
@@ -14,7 +16,7 @@ function SettingsPage() {
   const navigate = useNavigate();
 
   function handleLogout() {
-    localStorage.removeItem("access_token");
+    logout();
     navigate("/login");
   }
 
@@ -95,6 +97,8 @@ function SettingsPage() {
           })}
         </div>
       </section>
+
+      <ChangePasswordForm />
 
       {/* Account */}
       <section

@@ -1,12 +1,19 @@
+import logging
 import os
 import tempfile
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_hr
+from app.core.exceptions import EmployeeConflictError, ResumeEmailRequiredError
 from app.dependencies import get_db
 from app.services.resume_service import ResumeService
-from backend.app.auth.dependencies import get_current_hr
+
+
+logger = logging.getLogger(__name__)
+
+MAX_FILE_BYTES = 10 * 1024 * 1024
 
 
 router = APIRouter(
@@ -14,13 +21,17 @@ router = APIRouter(
 )
 
 
+# A plain `def`: FastAPI runs it in a worker thread, so the slow AI call
+# doesn't block everyone else's requests (an `async def` would)
 @router.post("/extract")
-async def extract_resume(
+def extract_resume(
     file: UploadFile = File(...),
+    email: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
     """
-    Extract a resume and create the employee in the database.
+    Extract a resume and create the employee in the database. `email` is for
+    resumes without one (error code RESUME_EMAIL_REQUIRED).
     """
 
     if not file.filename:
@@ -37,6 +48,14 @@ async def extract_resume(
             detail="Only PDF and DOCX files are supported.",
         )
 
+    contents = file.file.read(MAX_FILE_BYTES + 1)
+
+    if len(contents) > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="The file is too large (at most 10 MB).",
+        )
+
     temp_path = None
 
     try:
@@ -47,8 +66,6 @@ async def extract_resume(
         ) as temp_file:
 
             temp_path = temp_file.name
-
-            contents = await file.read()
             temp_file.write(contents)
 
         service = ResumeService()
@@ -60,6 +77,7 @@ async def extract_resume(
         employee = service.create_employee_from_resume(
             db=db,
             candidate=candidate,
+            email=email,
         )
 
         return {
@@ -68,6 +86,11 @@ async def extract_resume(
             "employee_number": employee.employee_number,
             "candidate": candidate,
         }
+
+    except (ResumeEmailRequiredError, EmployeeConflictError):
+        # Turned into 422 / 409 by the exception handlers
+        db.rollback()
+        raise
 
     except ValueError as exc:
 
@@ -78,13 +101,14 @@ async def extract_resume(
             detail=str(exc),
         )
 
-    except Exception as exc:
+    except Exception:
 
         db.rollback()
+        logger.exception("Resume import failed")
 
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to process resume: {str(exc)}",
+            detail="The resume could not be processed. Please try again, or add the employee manually.",
         )
 
     finally:

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getErrorMessage } from "../lib/apiError";
 import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
@@ -233,17 +234,17 @@ export default function GapAnalysisResultPage() {
     }
   }
 
-  async function runAnalysis() {
+  async function runAnalysis(refresh: boolean) {
     // On its own, so a failure here doesn't affect the analysis
     loadCourses();
     try {
       setAnalysisState("loading");
       setResult(null);
-      const data = await getSkillGapAnalysis(employeeId);
+      const data = await getSkillGapAnalysis(employeeId, refresh);
       setResult(data);
       setAnalysisState("done");
-    } catch (err: any) {
-      setErrorMsg(err?.response?.data?.detail ?? "Analysis failed. Please try again.");
+    } catch (err) {
+      setErrorMsg(getErrorMessage(err, "Analysis failed. Please try again."));
       setAnalysisState("error");
     }
   }
@@ -319,7 +320,8 @@ export default function GapAnalysisResultPage() {
 
           <Button
             type="button"
-            onClick={runAnalysis}
+            // The first click shows the saved report if it is still up to date
+            onClick={() => runAnalysis(analysisState === "done")}
             disabled={analysisState === "loading" || !employee.position}
             className="flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white shadow-lg hover:opacity-90 disabled:opacity-50 transition-all"
             style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none", boxShadow: "0 4px 20px rgba(108,99,255,0.4)" }}
@@ -416,6 +418,11 @@ export default function GapAnalysisResultPage() {
                   <div className="flex flex-col items-center gap-2">
                     <ScoreRing score={ga.readiness_score} />
                     <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Readiness Score</span>
+                    {result && (
+                      <span className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
+                        Report from {new Date(result.generated_at).toLocaleString()}
+                      </span>
+                    )}
                   </div>
 
                   {/* status + summary */}
@@ -430,7 +437,7 @@ export default function GapAnalysisResultPage() {
                       </div>
                     )}
 
-                    <h2 className="mb-3 text-xl font-black text-white">Executive Summary</h2>
+                    <h2 className="mb-3 text-xl font-black" style={{ color: "#ffffff" }}>Executive Summary</h2>
                     <p className="text-sm leading-relaxed" style={{ color: "#cbd5e1" }}>
                       {ga.managerial_summary}
                     </p>

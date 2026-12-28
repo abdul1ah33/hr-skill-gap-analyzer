@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { getErrorCode, getErrorMessage } from "../lib/apiError";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -28,6 +29,11 @@ function AddEmployeePage() {
   const navigate = useNavigate();
 
   const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeError, setResumeError] = useState("");
+  // A resume without an email address, waiting for HR to type one
+  const [resumeWithoutEmail, setResumeWithoutEmail] = useState<File | null>(null);
+  const [resumeEmail, setResumeEmail] = useState("");
+  const [formError, setFormError] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
 
@@ -54,6 +60,8 @@ function AddEmployeePage() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
+    // So choosing the same file again also counts as a change
+    event.target.value = "";
 
     if (!file) {
       return;
@@ -64,25 +72,33 @@ function AddEmployeePage() {
       .toLowerCase();
 
     if (extension !== ".pdf" && extension !== ".docx") {
-      alert("Only PDF and DOCX files are supported.");
+      setResumeError("Only PDF and DOCX files are supported.");
       return;
     }
 
+    setResumeEmail("");
+    await importResume(file);
+  };
+
+  const importResume = async (file: File, email?: string) => {
     try {
       setUploadingResume(true);
+      setResumeError("");
+      setResumeWithoutEmail(null);
 
-      const result = await extractResume(file);
+      const result = await extractResume(file, email);
 
       navigate(`/employees/${result.employee_id}`);
     } catch (error) {
-      console.error(error);
-      alert("Failed to process the resume.");
+      setResumeError(getErrorMessage(error, "Failed to process the resume."));
+      if (getErrorCode(error) === "RESUME_EMAIL_REQUIRED") setResumeWithoutEmail(file);
     } finally {
       setUploadingResume(false);
     }
   };
 
   async function onSubmit(data: CreateEmployeeForm) {
+    setFormError("");
     try {
       await createEmployee({
         ...data,
@@ -97,7 +113,7 @@ function AddEmployeePage() {
 
       navigate("/employees");
     } catch (error) {
-      console.error("Failed to create employee:", error);
+      setFormError(getErrorMessage(error, "Failed to create the employee."));
     }
   }
 
@@ -167,6 +183,32 @@ function AddEmployeePage() {
           className="hidden"
         />
       </div>
+
+      {resumeError && (
+        <div className="space-y-3 rounded-2xl p-5" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
+          <p role="alert" className="text-sm text-destructive">{resumeError}</p>
+          {resumeWithoutEmail && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                importResume(resumeWithoutEmail, resumeEmail.trim());
+              }}
+              className="flex max-w-md gap-2"
+            >
+              <Input
+                type="email"
+                aria-label="Employee's email"
+                required
+                value={resumeEmail}
+                onChange={(event) => setResumeEmail(event.target.value)}
+                placeholder="Employee's email"
+                className="rounded-xl"
+              />
+              <Button type="submit" className="rounded-xl">Import</Button>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* Manual form card */}
       <div
@@ -305,6 +347,8 @@ function AddEmployeePage() {
               </FormField>
             </div>
           </div>
+
+          {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
 
           <div className="pt-2">
             <Button

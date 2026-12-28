@@ -266,8 +266,9 @@ Combined response returned to frontend
 
 4. TOKEN EXPIRY
    Token contains exp claim (default: 60 minutes)
-   The frontend does not check exp or handle 401 globally;
-   requests fail until the user logs out and logs in again
+   services/api.ts renews it (POST /auth/refresh) once half its life has passed,
+   until 12 hours after login. On a 401 it returns the user to /login and,
+   after signing in, back to the same page
 ```
 
 ---

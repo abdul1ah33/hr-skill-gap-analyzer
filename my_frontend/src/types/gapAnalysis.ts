@@ -77,6 +77,7 @@ export interface SkillGapResult {
   job_title: string;
   skill_diff: SkillDiff;
   gap_analysis: GapAnalysisReport;
+  generated_at: string;
 }
 
 // ─── Course Recommendations ───────────────────────────────────────────────────

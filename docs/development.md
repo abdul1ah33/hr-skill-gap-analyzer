@@ -102,7 +102,6 @@ npm run build   # also type-checks
 
 ## Known Tech Debt
 
-1. **`backend.`-prefixed imports:** `assessment.py` and `resume.py` import via `backend.app…`, which only works because `app/core/paths.py` edits `sys.path` (and prints on startup).
+1. **`backend.`-prefixed imports:** `assessment.py` imports via `backend.app…`, which only works because `app/core/paths.py` edits `sys.path` (and prints on startup).
 2. **CV skill test endpoint:** `/assessment/employee/{id}/assess` is in use. It depends on `services/old/assessment_service` and the root `ai/` Ollama agents, and needs a local Ollama server. Not to be confused with the new `/assessments` (question-based test).
-3. **Frontend auth:** `ProtectedRoute` only checks that a token exists; no expiry check, no role check, no 401 handling.
-4. **Inconsistent URL naming:** `/positionSkills` (camelCase) vs `/skill-aliases` (kebab-case).
+3. **Inconsistent URL naming:** `/positionSkills` (camelCase) vs `/skill-aliases` (kebab-case).
