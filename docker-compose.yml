@@ -10,6 +10,7 @@ name: hr-skill-gap
 services:
   postgres:
     image: postgres:16
+    mem_limit: 512m
     restart: unless-stopped
     environment:
       POSTGRES_USER: hr
@@ -28,6 +29,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    mem_limit: 768m
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://hr:${POSTGRES_PASSWORD}@postgres:5432/hr
@@ -42,6 +44,7 @@ services:
   proxy:
     build:
       context: my_frontend
+    mem_limit: 128m
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
