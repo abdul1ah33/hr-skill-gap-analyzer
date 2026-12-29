@@ -10,6 +10,8 @@ See also: [Frontend](frontend.md) | [AI Analysis](ai-analysis.md) | [Database](d
 
 ## Flow
 
+This page describes part 1, the job skills. When it is submitted, part 2 follows directly: a short [soft skills test](soft-skills.md).
+
 ```
 HR opens an employee                    Employee logs in (employee portal)
   ├─ "Start Test"  → runs it now on        └─ starts the assigned test or a new one

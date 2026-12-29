@@ -1,178 +1,128 @@
 """
-Diagnostic report and gap section, built from scoring results and the fixed
-insights library (data/insights_library.json). No LLM: the same answers always
-give the same report, and every sentence can be traced to a reviewed library entry.
+The soft skills section of the gap report, built from the assessed levels, the
+O*NET-derived levels of the position and the fixed insights library
+(data/insights_library.json). No LLM: the same answers always give the same text.
+
+The score uses the same rule as the readiness score, but stays separate from it:
+each tested skill earns assessed level / required level, at most 1.
 """
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from app.soft_skills.constructs import CONSTRUCTS, PROFICIENCY_ORDER
-from app.soft_skills.schemas import (
-    ConstructGap,
-    ConstructResult,
-    ImprovementArea,
-    RequiredLevel,
-    SoftSkillDiagnosticReport,
-    SoftSkillGapSection,
-    SoftSkillScoringResult,
-)
+from app.soft_skills.schemas import RequiredLevel, SoftSkillEntry, SoftSkillSection
 
 LIBRARY_PATH = Path(__file__).resolve().parent / "data" / "insights_library.json"
 
-CAVEAT = (
-    "Provisional results for development use only. Scores show how well the employee recognises which "
-    "workplace actions are most effective (a knowledge-based situational judgment test); they do not "
-    "observe actual behaviour. Level thresholds will be recalibrated with pilot data. Do not use these "
-    "results for promotion, pay or termination decisions."
+NOTE = (
+    "The test shows how well someone recognises effective behaviour at work, not how they behave every day. "
+    "Use these results together with the manager's judgement."
 )
 
+MEETS_FROM = 85
+SOME_GAPS_FROM = 50
 
-@lru_cache(maxsize=4)
-def load_insights_library(path: Optional[Path] = None) -> dict:
-    with open(path or LIBRARY_PATH, encoding="utf-8") as f:
+
+@dataclass(frozen=True)
+class AssessedSkill:
+    level: Optional[str]  # None: the answers did not show the skill
+    patterns: list[str] = field(default_factory=list)
+    assessed_at: Optional[datetime] = None
+
+
+@lru_cache(maxsize=1)
+def load_insights_library() -> dict:
+    with open(LIBRARY_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
-def _rank(level: str) -> int:
-    return PROFICIENCY_ORDER.index(level)
+def _points(level: Optional[str]) -> int:
+    return 0 if level is None else PROFICIENCY_ORDER.index(level) + 1
 
 
-def _required_level(required: Optional[Mapping[str, RequiredLevel]], construct_id: str) -> Optional[str]:
-    if not required or construct_id not in required:
+def _pattern_text(patterns: list[str], library: dict) -> Optional[str]:
+    if not patterns:
         return None
-    return required[construct_id].level
+    # The library says "tends to ..." about a person; here the subject is the answers
+    parts = [library["patterns"][tag]["description"].replace("tends to", "tend to", 1) for tag in patterns]
+    return f"The answers {'; they also '.join(parts)}."
 
 
-def _needs_work(result: ConstructResult, required_level: Optional[str]) -> bool:
-    if result.red_flags or result.patterns:
-        return True
-    if required_level is None:
-        return result.proficiency == "Beginner"
-    return _rank(result.proficiency) < _rank(required_level)
-
-
-def _evidence(result: ConstructResult) -> list[str]:
-    ids: list[str] = []
-    for tag in result.patterns:
-        ids.extend(i for i in result.pattern_evidence[tag] if i not in ids)
-    ids.extend(s.item_id for s in result.item_scores if s.red_flag and s.item_id not in ids)
-    if not ids:
-        ids = [s.item_id for s in result.item_scores if s.discordant_pairs >= 2]
-    return ids
-
-
-def _improvement_area(
-    result: ConstructResult,
-    required_level: Optional[str],
-    library: dict,
-) -> ImprovementArea:
-    construct = CONSTRUCTS[result.construct_id]
-    entry = library["constructs"][result.construct_id]
-    patterns = [library["patterns"][tag] for tag in result.patterns]
-
-    findings = []
-    if patterns:
-        findings.append("; ".join(p["description"] for p in patterns))
-    if result.red_flags:
-        findings.append(
-            f"ranked a counterproductive action among the best choices, or the best action last, "
-            f"in {result.red_flags} scenario(s)"
-        )
-    if required_level and _rank(result.proficiency) < _rank(required_level):
-        findings.append(f"assessed {result.proficiency}, the role calls for {required_level}")
-    elif not findings:
-        findings.append(f"assessed {result.proficiency}")
-    target = required_level if required_level and _rank(required_level) > _rank(result.proficiency) else (
-        PROFICIENCY_ORDER[min(_rank(result.proficiency) + 1, 2)]
-    )
-    what = (
-        f"{construct.name}: {'; '.join(findings)}. "
-        f"Target behaviour ({target}): {construct.behavioral_anchors[target]}"
-    )
-
-    why = " ".join([entry["why_it_matters"], *(p["impact"] for p in patterns)])
-    habits = list(entry["habits"])
-    if patterns:
-        habits[2] = patterns[0]["habit"]
-
-    return ImprovementArea(
-        construct_id=result.construct_id,
-        construct_name=construct.name,
-        onet_anchors=[f"{a.element_id} {a.name}" for a in construct.anchors],
-        assessed_level=result.proficiency,
+def _entry(construct_id: str, assessed: Optional[AssessedSkill], required: Optional[RequiredLevel]) -> SoftSkillEntry:
+    construct = CONSTRUCTS[construct_id]
+    required_level = required.level if required else None
+    entry = SoftSkillEntry(
+        construct_id=construct_id,
+        name=construct.name,
+        definition=construct.definition,
+        status="not_tested",
         required_level=required_level,
-        pattern_codes=result.patterns,
-        what_to_improve=what,
-        why_it_matters=why,
-        how_to_improve=habits,
-        reflection_checkpoints=list(entry["reflection"]),
-        evidence_item_ids=_evidence(result),
+        required_behaviour=construct.behavioral_anchors[required_level] if required_level else None,
     )
+    if assessed is None:
+        return entry
 
-
-def build_diagnostic_report(
-    result: SoftSkillScoringResult,
-    required: Optional[Mapping[str, RequiredLevel]] = None,
-) -> SoftSkillDiagnosticReport:
     library = load_insights_library()
-    strengths, areas = [], []
-    for construct_result in result.constructs:
-        level = _required_level(required, construct_result.construct_id)
-        if _needs_work(construct_result, level):
-            areas.append(_improvement_area(construct_result, level, library))
-        elif level is not None or construct_result.proficiency != "Beginner":
-            strengths.append(construct_result.construct_id)
-    return SoftSkillDiagnosticReport(
-        employee_id=result.employee_id,
-        scoring_version=result.scoring_version,
-        strengths=strengths,
-        improvement_areas=areas,
-        caveats=CAVEAT,
-    )
+    entry.assessed_level = assessed.level
+    entry.assessed_at = assessed.assessed_at
+    entry.assessed_behaviour = construct.behavioral_anchors[assessed.level] if assessed.level else None
+    entry.pattern = _pattern_text(assessed.patterns, library)
+
+    if required_level is None:
+        entry.status = "no_requirement"
+    elif _points(assessed.level) >= _points(required_level):
+        entry.status = "matched"
+    else:
+        entry.status = "needs_improvement"
+
+    if entry.status == "needs_improvement" or (required_level is None and _points(assessed.level) <= 1):
+        text = library["constructs"][construct_id]
+        entry.why_it_matters = text["why_it_matters"]
+        entry.habits = list(text["habits"])
+        if assessed.patterns:
+            # The habit that answers the observed pattern is the most useful one
+            entry.habits = [library["patterns"][assessed.patterns[0]]["habit"], *entry.habits[:2]]
+    return entry
 
 
-def build_gap_section(
-    result: SoftSkillScoringResult,
-    required: Optional[Mapping[str, RequiredLevel]] = None,
+def build_section(
+    assessed: Mapping[str, AssessedSkill],
+    required: Mapping[str, RequiredLevel],
+    demand: Mapping[str, float],
     occupation: Optional[str] = None,
-) -> SoftSkillGapSection:
-    """Soft-skill gaps for the separate section of the gap analysis. Never touches readiness."""
-    gaps = []
-    for construct_result in result.constructs:
-        provenance = (required or {}).get(construct_result.construct_id)
-        if provenance is None:
-            status = "no_requirement"
-        elif _rank(construct_result.proficiency) >= _rank(provenance.level):
-            status = "matched"
-        else:
-            status = "needs_improvement"
-        gaps.append(
-            ConstructGap(
-                construct_id=construct_result.construct_id,
-                construct_name=CONSTRUCTS[construct_result.construct_id].name,
-                assessed_level=construct_result.proficiency,
-                required_level=provenance.level if provenance else None,
-                status=status,
-                required_level_provenance=provenance,
-            )
-        )
-    return SoftSkillGapSection(
-        employee_id=result.employee_id,
-        scoring_version=result.scoring_version,
-        occupation=occupation,
-        constructs=gaps,
-        report=build_diagnostic_report(result, required),
+) -> SoftSkillSection:
+    """All 8 skills: gaps first, then matched, then untested; most needed by the job first."""
+    order = {"needs_improvement": 0, "no_requirement": 1, "matched": 2, "not_tested": 3}
+    skills = sorted(
+        (_entry(cid, assessed.get(cid), required.get(cid)) for cid in CONSTRUCTS),
+        key=lambda e: (order[e.status], -demand.get(e.construct_id, 0)),
     )
 
+    scored = [e for e in skills if e.status in ("matched", "needs_improvement")]
+    score = status = None
+    if scored:
+        earned = sum(min(1.0, _points(e.assessed_level) / _points(e.required_level)) for e in scored)
+        score = round(100 * earned / len(scored))
+        # A skill far below what the job needs must not disappear in a good average
+        far_below = any(_points(e.required_level) - _points(e.assessed_level) >= 2 for e in scored)
+        if score >= MEETS_FROM and far_below:
+            status = "some_gaps"
+        else:
+            status = "meets_needs" if score >= MEETS_FROM else "some_gaps" if score >= SOME_GAPS_FROM else "large_gaps"
 
-def to_employee_skill_rows(result: SoftSkillScoringResult) -> list[dict]:
-    """Verified levels in the shape of the existing employee-skill rows."""
-    return [
-        {"skill": CONSTRUCTS[c.construct_id].name, "level": c.proficiency, "verified": True}
-        for c in result.constructs
-    ]
+    return SoftSkillSection(
+        score=score,
+        status=status,
+        tested=sum(1 for e in skills if e.status != "not_tested"),
+        total=len(skills),
+        occupation=occupation,
+        skills=skills,
+        note=NOTE,
+    )

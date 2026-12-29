@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
 import CourseRecommendationList from "../components/CourseRecommendationList";
+import SoftSkillsReport from "../components/SoftSkillsReport";
 import NotConfirmedBadge from "../components/NotConfirmedBadge";
 import { getCourseRecommendations, getSkillGapAnalysis } from "../services/gapAnalysisService";
 import type { Employee } from "../types/employee";
@@ -29,6 +30,7 @@ import {
   ArrowLeftRight,
   ShieldCheck,
   GraduationCap,
+  HeartHandshake,
 } from "lucide-react";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -461,6 +463,10 @@ export default function GapAnalysisResultPage() {
                       <span className="text-2xl font-black" style={{ color: "#a78bfa" }}>{totalRequired}</span>
                       <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Required Skills</span>
                     </div>
+                    <a href="#soft-skills" className="flex flex-col items-center rounded-2xl px-4 py-3 gap-1 hover:opacity-80" style={{ background: "#ffffff0a", border: "1px solid #ffffff15" }}>
+                      <span className="text-2xl font-black" style={{ color: "#38bdf8" }}>{result?.soft_skills.score ?? "—"}</span>
+                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Soft Skills Score</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -759,6 +765,15 @@ export default function GapAnalysisResultPage() {
                 </div>
               );
             })()}
+
+            {/* ── Soft skills: a separate score ── */}
+            {result && (
+              <div id="soft-skills" className="reveal-section scroll-mt-6" style={{ animationDelay: "520ms" }}>
+                <Section title="Soft Skills" icon={HeartHandshake} accent="#0284c7">
+                  <SoftSkillsReport data={result.soft_skills} />
+                </Section>
+              </div>
+            )}
 
             {/* ── 7. Bonus Skills ── */}
             {ga.bonus_skills_analysis.length > 0 && (

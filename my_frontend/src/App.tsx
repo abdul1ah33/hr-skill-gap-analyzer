@@ -1,3 +1,4 @@
+import SoftSkillsTestPage from "./pages/SoftSkillsTestPage";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import AppLayout from "./layouts/AppLayout";
 import EmployeeLayout from "./layouts/EmployeeLayout";
@@ -67,6 +68,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/assessments/start" element={<AssessmentInstructionsPage />} />
           <Route path="/assessments/:id/result" element={<AssessmentResultPage />} />
+          <Route path="/assessments/:id/soft" element={<SoftSkillsTestPage />} />
           <Route path="/assessments/:id" element={<AssessmentPage />} />
         </Route>
 

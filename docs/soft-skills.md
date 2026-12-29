@@ -1,36 +1,42 @@
-# Soft Skills Assessment Engine
+# Soft Skills Test
 
-A role-agnostic soft-skills test: one bank of situational judgment test (SJT) items measures 8 universal
-constructs for any employee. Results go into a **separate soft-skills section** of the gap analysis; they do not
-change the hard-skill readiness score, readiness status or skill diff.
+Part 2 of every skill assessment: 8 work situations, about 20 minutes. It measures 8 universal soft skills against
+what the person's job needs according to O*NET. The result is a **separate section with its own score** in the gap
+report; it never changes the readiness score, readiness status or skill diff.
 
-**Status:** engine, validation pipeline and generator implemented (`backend/app/soft_skills/`). Not built yet:
-database tables, API endpoints and test screens (delivery reuses the assessment session design later).
-The bank is complete (120 items, all `LINT_PASSED`) but not yet SME-validated: use it for a pilot with
-`allow_unvalidated=True`, and run the SME review before scored use (see [Validation](#validation)).
+The 120 situations are automatically checked but not yet reviewed by experts (see [Validation](#validation)). Say
+"based on O*NET, using situational judgment tests", not "validated" or "certified".
 
-See also: design `docs/superpowers/specs/2026-12-15-soft-skills-sjt-engine-design.md` |
-[Methodology summary](soft-skills-methodology.md) | [Hard-skill assessment](assessment.md)
+See also: [Methodology summary](soft-skills-methodology.md) | [Skill assessment (part 1)](assessment.md)
 
 ---
 
 ## Flow
 
 ```
-Bank (data/sjt_bank.jsonl, SME_VALIDATED items)
-        │  assemble_form(bank, seed)            1 item per construct x tier = 24 items, ~60 min
+HR assigns once (or the employee starts)
         ▼
-Employee ranks 4 actions per situation (most -> least effective)
-        │  SoftSkillSubmission
+Part 1: job skills ── graded and saved ──► soft_status = pending     (ended for violations: skipped)
+        ▼  the intro page of part 2 opens directly; "Do it later" is possible
+Part 2: 4 soft skills x 2 situations, rank 4 actions from most to least effective
         ▼
-evaluate_soft_skills(submission, bank, position_title, position_level, position_description, picker)
-        ├─ score_submission     Kendall tau per item, red flags, patterns, level per construct
-        ├─ match_occupation     position -> O*NET occupation (override / Gemini / near-exact title)
-        ├─ required_levels      O*NET Level tertiles -> Beginner / Intermediate / Advanced per construct
-        └─ build_gap_section    matched / needs_improvement + diagnostic report
+soft_skill_results: one level per tested skill
         ▼
-SoftSkillGapSection  (stored and shown next to GapAnalysisReport, never merged into it)
+Gap report "Soft Skills" section + part 2 of the assessment result
 ```
+
+| Rule | Detail |
+|---|---|
+| Which 4 skills | never tested first, then tested longest ago; among equals, the ones the job needs most compared with other jobs. The second test covers the other 4 |
+| Which situations | one CrossFunctional and one Strategic per skill, preferring ones the employee hasn't seen |
+| Time | 150 s per situation (`ASSESSMENT_SOFT_SECONDS_PER_SITUATION`) plus the normal grace time; can't be paused |
+| Session, violations | same rules as part 1, with its own violation count. Ended for violations: no result, part 1 stays |
+| Time runs out | scored; a skill without any answer gets no result instead of a bad one |
+| New assessment started | an unfinished part 2 of an older one is closed |
+| Hidden from the browser | the skill being measured and the correct order |
+
+Why 4 skills x 2: in a simulation, one situation for each of the 8 skills placed 50% of people at the right level,
+2 for each of 4 skills 63%, and the older 24-situation form 61%.
 
 ## The 8 constructs
 
@@ -49,19 +55,28 @@ Definitions and Beginner / Intermediate / Advanced behavioural anchors: `app/sof
 Work Styles IDs are the revised `1.D.*` codes (O*NET 30.1+, checked against the 31.1 Content Model Reference);
 the pre-2025 `1.C.*` codes no longer exist.
 
-## Scoring (version `2026-12-15.v1`, provisional)
+## Scoring (version `2026-12-29.v2`)
 
 | Step | Rule |
 |---|---|
-| Item | d = discordant pairs vs the key (0-6); tau = 1 - d/3; score = 100 (1 - d/6). Random ranking averages 50. |
-| Red flag | worst option placed 1st or 2nd, or best option placed 4th |
-| Unanswered | score 0, no flags or patterns |
-| Advanced | mean d <= 1, every answered Strategic item d <= 1, no red flags |
-| Intermediate | mean d <= 2, at most 1 red flag |
-| Beginner | otherwise |
-| Pattern | a non-constructive behaviour tag ranked 1st/2nd and above its key rank on 2+ items of a construct |
+| Situation | d = pairs of actions in a different order than the key (0-6). A random ranking averages 3 |
+| Unanswered | d = 6, if the skill's other situation was answered |
+| Advanced | mean d <= 0.5 |
+| Intermediate | mean d <= 1.5 |
+| Beginner | mean d <= 2.5 |
+| Not shown | otherwise |
+| Pattern | a non-constructive behaviour ranked 1st/2nd and above its key rank in both situations of a skill |
 
-`app/soft_skills/scoring.py`. Advice comes from `data/insights_library.json` (fixed, reviewed text), so the same
+**Score:** each tested skill earns assessed / required level (not shown 0, Beginner 1, Intermediate 2, Advanced 3), at
+most 1; the score is the average x 100. Untested skills don't count and are shown as "Not tested yet".
+
+| Status | Rule |
+|---|---|
+| Meets what the job needs | 85 or more, and no skill two or more levels below the job. Shown as "Nearly meets" when there is a small gap |
+| Some gaps | 50 or more |
+| Large gaps | below 50 |
+
+`app/soft_skills/scoring.py`, `insights.py`. Advice comes from `data/insights_library.json` (fixed text), so the same
 answers always produce the same report.
 
 ## Required levels
@@ -69,16 +84,17 @@ answers always produce the same report.
 `app/soft_skills/required_levels.py`, data `data/onet_levels.json` (O*NET extract, CC BY 4.0, built by
 `python -m app.scripts.build_onet_levels` from the git-ignored `datasets/O-net`).
 
-1. Occupation: `data/onet_occupation_overrides.json` (`{"position title in lowercase": "SOC code"}`) first, then
-   Gemini choosing from all 923 O*NET occupations using title and description, then a near-exact title match.
-2. Each anchor's O*NET rating (Skills Level LV, or Work Styles Impact WI for Work Styles) is placed in its tertile
-   across all occupations (mid-rank percentile cut points); a construct takes the mean of its anchors' tiers.
-3. If O*NET has no rating for any of a construct's anchors in the occupation (Work Styles are rated for 891
-   occupations), the construct takes the median of the others (`source: onet_proxy`; about 2% of cases).
-4. Junior / entry / trainee / intern / apprentice positions: one level lower.
+1. **Occupation**, saved on the position (`onet_code`, `onet_source`): from the industry template, chosen by HR on the
+   position page, or matched once by Gemini (then a near-exact title match). HR's choice is never replaced; a new
+   title is matched again. If no match is possible the test still works, but without a score.
+2. **Demand:** each anchor's O*NET rating (Skills Level LV, or Work Styles Impact WI) becomes its percentile among all
+   O*NET occupations; a skill takes the mean of its anchors.
+3. **Level:** lowest third Beginner, middle third Intermediate, highest third Advanced.
+4. No rating for any anchor (Work Styles are rated for 891 occupations): the median of the other skills.
+5. Titles with junior, trainee, intern, apprentice or entry-level: one level lower. The position's `level` field isn't
+   used, because companies also write "Junior" for experienced staff who don't manage anyone.
 
-Check the matches once per client and add overrides where Gemini picks a manager occupation for a
-non-manager role (seen in testing: "Yard Planner", now overridden to 13-1081.02 Logistics Analysts).
+Check the AI's matches for a new client: it sometimes picks a manager occupation for a non-manager role.
 
 ## Item bank
 
@@ -89,7 +105,7 @@ non-manager role (seen in testing: "Yard Planner", now overridden to 13-1081.02 
 
 Item ids look like `COL-S-004` (construct, tier F/C/S, number). Statuses:
 `DRAFT -> LINT_PASSED / LINT_FAILED -> SME_VALIDATED / SME_REVISE -> RETIRED`. Only `LINT_PASSED` and
-`SME_VALIDATED` items can be scored; forms use `SME_VALIDATED` only unless `allow_unvalidated=True` (pilot).
+`SME_VALIDATED` items are used in tests.
 
 ### Current bank
 
@@ -98,7 +114,7 @@ earlier; the other 117 were written by Claude (Opus 5.5) and self-reviewed again
 defensible key order, four distinct strategies, no length or politeness cue, rule-bending ranked below
 over-caution. Their provenance (`model: claude-opus-5-5`, `prompt_version: authored-2026-12-18`) says
 "Not SME-validated". The self-review does not replace the blinded SME panel: run the SME packet below
-before any scored, decision-relevant use.
+before the results are used for decisions about people.
 
 ### Generating
 
@@ -134,28 +150,22 @@ spaced for the free tier (15 per minute); a daily quota stops the run with exit 
    correlations, alpha-if-deleted and option endorsement per construct, from real results
    (`score_matrix(results, construct_id)`).
 
-## Integration with the gap analysis
+## Code map
 
-Current gap analysis (`app/services/gap_analysis_service.py`) returns `employee_id`, `job_title`, `skill_diff` and
-`gap_analysis` (`GapAnalysisReport`). The soft-skills section is added beside them, not inside:
+| File | What |
+|---|---|
+| `app/soft_skills/` | engine without database access: items, choice of skills and situations, scoring, required levels, report section |
+| `app/services/soft_assessment_service.py` | part 2: session, answers, violations, results, report section of an employee |
+| `app/services/occupation_service.py` | O*NET occupation of a position |
+| `app/models/soft_skill.py` | `assessment_soft_questions`, `soft_skill_results` |
+| `my_frontend/src/pages/SoftSkillsTestPage.tsx` | the test |
+| `my_frontend/src/components/SoftSkillsReport.tsx` | results for HR and the employee |
+| `my_frontend/src/components/PositionSoftSkillsCard.tsx` | what a position needs, and changing its occupation |
 
-```python
-from app.core.config import GEMINI_API_KEY
-from app.soft_skills.bank import bank_by_id, load_bank
-from app.soft_skills.required_levels import gemini_occupation_picker
-from app.soft_skills.service import evaluate_soft_skills
+## Limits
 
-section = evaluate_soft_skills(
-    submission,                                   # SoftSkillSubmission from the test session
-    bank_by_id(load_bank()),
-    position_title=employee.position.title,
-    position_level=employee.position.level,
-    position_description=employee.position.description,
-    picker=gemini_occupation_picker(GEMINI_API_KEY),
-)
-response["soft_skills"] = section.model_dump()   # separate key; readiness fields untouched
-```
-
-When the database layer is built, store the occupation match per position (it changes only with the title) and
-the scored result per assessment, with `scoring_version` and the bank item versions, so old reports can be
-explained after thresholds change.
+- Two situations per skill is a rough measure. In a simulation with assumed error rates, a strong person was almost
+  never shown a false gap, a weak one was found in about 9 of 10 cases when the job needs Advanced, but only about 6 of
+  10 when it needs Intermediate.
+- About 1 in 8 people who rank at random still get Intermediate or better in a skill.
+- It shows whether someone recognises effective behaviour, not how they behave.

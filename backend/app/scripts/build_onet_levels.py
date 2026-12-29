@@ -31,8 +31,6 @@ def main() -> int:
     table = build_onet_levels(args.dataset_dir)
     args.output.write_text(json.dumps(table, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {len(table['occupations'])} occupations to {args.output}")
-    for eid, cuts in table["cut_points"].items():
-        print(f"  {eid}: cut points {cuts}")
     return 0
 
 

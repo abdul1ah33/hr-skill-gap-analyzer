@@ -16,6 +16,7 @@ import type { Position } from "../types/position";
 import type { Skill } from "../types/employee";
 import type { PositionSkill, SkillLevel } from "../types/positionSkill";
 
+import PositionSoftSkillsCard from "../components/PositionSoftSkillsCard";
 import { Button } from "../components/ui/button";
 import {
   ArrowLeft,
@@ -599,6 +600,8 @@ function PositionDetailsPage() {
           )}
         </div>
       </div>
+
+      <PositionSoftSkillsCard positionId={position.id} />
     </div>
   );
 }

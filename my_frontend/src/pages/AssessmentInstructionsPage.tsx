@@ -139,9 +139,10 @@ export default function AssessmentInstructionsPage() {
           <p className="mb-2 text-sm font-medium text-muted-foreground">Skill Assessment</p>
           <h1 className="text-3xl font-bold tracking-tight">{preview.position_title}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            The test checks your level in the skills your position requires. Each skill has 5
+            Part 1 checks your level in the skills your position requires. Each skill has 5
             questions (1 Beginner, 2 Intermediate, 2 Advanced). Your skill levels are updated from
-            the result.
+            the result. Part 2 follows directly: {preview.soft_situations} work situations that check your soft
+            skills, about {preview.soft_minutes} minutes.
           </p>
 
           {onBehalf && (
@@ -159,9 +160,9 @@ export default function AssessmentInstructionsPage() {
         {/* Numbers */}
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: FileQuestion, label: "Questions", value: preview.total_questions },
+            { icon: FileQuestion, label: "Questions", value: `${preview.total_questions} + ${preview.soft_situations}` },
             { icon: Clock, label: "Time per question", value: `${preview.seconds_per_question} sec` },
-            { icon: Clock, label: "Total time", value: `about ${preview.estimated_minutes} min` },
+            { icon: Clock, label: "Total time", value: `${preview.estimated_minutes} + ${preview.soft_minutes} min` },
             { icon: ShieldAlert, label: "Allowed violations", value: preview.max_violations - 1 },
           ].map(({ icon: Icon, label, value }) => (
             <Card key={label}>

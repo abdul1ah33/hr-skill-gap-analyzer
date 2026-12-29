@@ -1,0 +1,48 @@
+# To-do list
+
+✅ done · ⏸️ later. Each item says what changes, so it can be started without reading old discussions.
+
+## 1. Demo site ⏸️
+
+A public site where companies try the app themselves.
+
+- An invented company with sample employees, tests and prepared reports. No Port Institute name, positions or questions without its written permission.
+- Two buttons on the first page: "Try as HR" and "Try as employee".
+- Resets every night, because visitors share it.
+- Sample CVs only, so nobody uploads a real person's CV. A daily limit on new AI requests.
+- Risky actions off, such as changing passwords and creating login links.
+- For seriously interested companies: a private trial copy for about 14 days.
+
+## 2. Several companies on one server ⏸️
+
+Start when the demo or a second company needs it. Decision: one shared server, but every company keeps its **own app copy, database and passwords**, on a subdomain of one domain (`port.yourapp.com`, `companyb.yourapp.com`).
+
+Why a change is needed: today every copy wants the server's web ports (80 and 443) for itself. One shared Caddy will take the ports and send each visitor to the right company.
+
+| Part | Change |
+|---|---|
+| `deploy/server/` | New folder: one shared Caddy with one line per company |
+| `docker-compose.yml` | Small edit: a project name per company, and no ports 80/443 when the shared Caddy is used |
+| Backend, frontend, database design | None |
+
+- One company per server keeps working, for large companies or contracts that require it.
+- If the shared server fails, all its companies go down together, so do item 3 first.
+- Measure memory under real use before deciding how many companies fit on one server (about 235 MB per copy in a light test).
+
+## 3. Backups and monitoring ⏸️
+
+**Required before any real employee data is entered.**
+
+- **Nightly backup:** a small container saves the database at 2:00, checks that the file is readable and keeps 14 days.
+- **Copy outside the server:** it holds employee data, so the company chooses the place.
+- **`/health` address** that also checks the database. Today `/api/` answers "OK" even when the database is stopped.
+- **Monitor container with Telegram alerts:** app or database failing 3 checks in a row, no good backup in 26 hours, disk almost full. One message when a problem starts and one when it ends; never employee data. The bot token goes in the server's `.env`, never in git.
+- **Outside check** (for example UptimeRobot) for when the whole server is down.
+
+## 4. Smaller items ⏸️
+
+- Review of the 120 soft skills situations by 3 to 5 HR experts ([how](soft-skills.md#validation)). Needed before calling the test "validated".
+- Login links for many employees at once.
+- "Similar" skill matches that HR confirms or rejects ("financial reporting" and "financial analysis").
+- Rewrite curated questions where the longest option gives the answer away.
+- Tests in Arabic, if the institute needs them.

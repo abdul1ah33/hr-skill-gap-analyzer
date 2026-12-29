@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
 from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
+from app.services.soft_assessment_service import employee_section
 
 from app.dependencies import get_db
 from app.schemas.course_recommendation import CourseRecommendationResponse
@@ -224,6 +225,8 @@ def employee_skill_gap_route(
             detail="The AI service is busy or unavailable right now. Please try again in a minute.",
         )
 
+    # A separate section with its own score; never part of the readiness score
+    result["soft_skills"] = employee_section(db, get_employee(db, employee_id))
     return result
 
 

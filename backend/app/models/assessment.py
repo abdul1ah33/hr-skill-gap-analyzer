@@ -111,6 +111,15 @@ class Assessment(Base):
     )
     scoring_version: Mapped[str | None] = mapped_column(String(30))
 
+    # ─── Part 2: soft skills (soft_assessment_service) ───────────────────────
+    # pending, in_progress, submitted, expired, terminated or skipped; null
+    # until part 1 is finished
+    soft_status: Mapped[str | None] = mapped_column(String(20))
+    soft_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    soft_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    soft_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    soft_violation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=datetime.utcnow,

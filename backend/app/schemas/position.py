@@ -30,6 +30,29 @@ class PositionUpdate(BaseModel):
     salary_grade: Optional[str] = None
 
 
+class OccupationOption(BaseModel):
+    code: str
+    title: str
+
+
+class OccupationUpdate(BaseModel):
+    onet_code: str
+
+
+class PositionSoftSkill(BaseModel):
+    name: str
+    required_level: str
+
+
+class PositionSoftSkills(BaseModel):
+    """The soft skill levels a position needs, from its O*NET occupation."""
+    occupation: Optional[OccupationOption] = None
+    # "template", "manual" (HR) or "ai"
+    source: Optional[str] = None
+    # Most needed first, compared with other jobs
+    skills: list[PositionSoftSkill] = []
+
+
 class PositionResponse(PositionBase):
     id: int
     # "manual", "ai" or "template:<key>@<version>"; set by the server

@@ -19,3 +19,4 @@ from .certification import Certification
 from .organization_settings import OrganizationSettings
 from .account_link import AccountLink
 from .gap_report import GapReport
+from .soft_skill import AssessmentSoftQuestion, SoftSkillResult

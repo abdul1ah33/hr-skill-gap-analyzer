@@ -1,80 +1,10 @@
 {
- "attribution": "This data includes information from the O*NET Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level and Work Styles Impact extracts and tertile cut points); USDOL/ETA has not approved, endorsed or tested these modifications.",
+ "attribution": "This data includes information from the O*NET Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level and Work Styles Impact extracts, combined into percentiles); USDOL/ETA has not approved, endorsed or tested these modifications.",
  "source_files": [
   "essential_skills.csv",
   "transferable_skills.csv",
   "work_styles.csv"
  ],
- "cut_points": {
-  "1.D.1.e": [
-   0.72,
-   1.47
-  ],
-  "1.D.1.f": [
-   0.94,
-   1.65
-  ],
-  "1.D.1.i": [
-   -0.05,
-   1.13
-  ],
-  "1.D.2.d": [
-   1.0,
-   1.84
-  ],
-  "1.D.3.c": [
-   2.3,
-   2.62
-  ],
-  "1.D.3.d": [
-   1.54,
-   2.1
-  ],
-  "1.D.4.a": [
-   1.16,
-   1.7
-  ],
-  "1.D.4.b": [
-   1.03,
-   1.7
-  ],
-  "2.A.1.b": [
-   3.0,
-   3.88
-  ],
-  "2.A.2.a": [
-   3.12,
-   3.88
-  ],
-  "2.B.1.a": [
-   2.75,
-   3.25
-  ],
-  "2.B.1.b": [
-   2.88,
-   3.25
-  ],
-  "2.B.1.c": [
-   2.38,
-   3.0
-  ],
-  "2.B.1.d": [
-   2.12,
-   2.88
-  ],
-  "2.B.2.i": [
-   2.88,
-   3.38
-  ],
-  "2.B.4.e": [
-   2.88,
-   3.5
-  ],
-  "2.B.5.a": [
-   2.88,
-   3.12
-  ]
- },
  "occupations": {
   "11-1011.00": {
    "title": "Chief Executives",

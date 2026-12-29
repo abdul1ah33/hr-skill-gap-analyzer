@@ -5,8 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
 from app.models.department import Department
+from app.models.position import Position
 from app.models.position_skill import PositionSkill
 from app.schemas.position import (
+    OccupationOption,
+    OccupationUpdate,
+    PositionSoftSkill,
+    PositionSoftSkills,
     PositionCreate,
     PositionUpdate,
     PositionResponse,
@@ -21,6 +26,15 @@ from app.crud.position import (
 )
 
 from app.auth.dependencies import get_current_hr
+from app.services.occupation_service import (
+    ensure_occupation,
+    is_occupation,
+    occupation_title,
+    required_soft_levels,
+    soft_skill_demand,
+)
+from app.soft_skills.constructs import CONSTRUCTS
+from app.soft_skills.required_levels import load_onet_levels
 
 
 logger = logging.getLogger(__name__)
@@ -102,6 +116,52 @@ def create_position_route(
 @router.get("/count")
 def position_count_route(db: Session = Depends(get_db)):
     return {"count": get_position_count(db)}
+
+
+@router.get("/occupations", response_model=list[OccupationOption])
+def get_occupations_route():
+    """All O*NET occupations HR can choose from."""
+    occupations = load_onet_levels()["occupations"].items()
+    return sorted(
+        (OccupationOption(code=code, title=o["title"]) for code, o in occupations), key=lambda o: o.title
+    )
+
+
+def _soft_skills(position: Position) -> PositionSoftSkills:
+    title = occupation_title(position)
+    if title is None:
+        return PositionSoftSkills()
+    demand = soft_skill_demand(position)
+    levels = required_soft_levels(position)
+    return PositionSoftSkills(
+        occupation=OccupationOption(code=position.onet_code, title=title),
+        source=position.onet_source,
+        skills=[
+            PositionSoftSkill(name=CONSTRUCTS[c].name, required_level=levels[c].level)
+            for c in sorted(levels, key=lambda c: -demand.get(c, 0))
+        ],
+    )
+
+
+@router.get("/{position_id}/soft-skills", response_model=PositionSoftSkills)
+def get_position_soft_skills_route(position_id: int, db: Session = Depends(get_db)):
+    position = get_position(db, position_id)
+    if not position:
+        raise HTTPException(status_code=404, detail="Position not found")
+    ensure_occupation(db, position)
+    return _soft_skills(position)
+
+
+@router.put("/{position_id}/occupation", response_model=PositionSoftSkills)
+def set_occupation_route(position_id: int, body: OccupationUpdate, db: Session = Depends(get_db)):
+    position = get_position(db, position_id)
+    if not position:
+        raise HTTPException(status_code=404, detail="Position not found")
+    if not is_occupation(body.onet_code):
+        raise HTTPException(status_code=422, detail="Unknown occupation.")
+    position.onet_code, position.onet_source = body.onet_code, "manual"
+    db.commit()
+    return _soft_skills(position)
 
 
 @router.get("/", response_model=list[PositionResponse])

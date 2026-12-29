@@ -31,6 +31,9 @@ export default function MyAssessmentsPage() {
 
   const active = assessments.find((a) => a.status === "assigned" || a.status === "in_progress");
 
+  // Only the newest test can still have an open part 2
+  const softWaiting = active ? undefined : assessments.find((a) => a.soft_status === "pending" || a.soft_status === "in_progress");
+
   return (
     <div className="space-y-6">
       <div>
@@ -76,6 +79,23 @@ export default function MyAssessmentsPage() {
         </Card>
       )}
 
+      {softWaiting && (
+        <Card className="ring-sky-500/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
+            <div className="flex items-center gap-4">
+              <ClipboardList className="h-8 w-8 text-sky-500" />
+              <div>
+                <p className="font-semibold">Part 2 of your test is waiting</p>
+                <p className="text-sm text-muted-foreground">Soft skills: 8 work situations, about 20 minutes.</p>
+              </div>
+            </div>
+            <Button size="lg" onClick={() => navigate(`/assessments/${softWaiting.id}/soft`)}>
+              {softWaiting.soft_status === "pending" ? "Start part 2" : "Continue part 2"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* What the next test covers */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
@@ -91,7 +111,7 @@ export default function MyAssessmentsPage() {
           {preview && (
             <>
               <p className="mb-4 text-sm text-muted-foreground">
-                {preview.position_title} · {preview.total_questions} questions · about {preview.estimated_minutes} minutes
+                {preview.position_title} · {preview.total_questions} questions · about {preview.estimated_minutes} minutes, then soft skills · about {preview.soft_minutes} minutes
               </p>
               <div className="flex flex-wrap gap-2">
                 {preview.assessable.map((skill) => (

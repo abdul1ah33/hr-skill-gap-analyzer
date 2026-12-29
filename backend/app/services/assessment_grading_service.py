@@ -56,6 +56,8 @@ def finalize_assessment(
     assessment.submitted_at = now
     assessment.applied_to_profile = apply
     assessment.scoring_version = SCORING_RULES_VERSION
+    # Part 2, the soft skills test, comes next (soft_assessment_service)
+    assessment.soft_status = "pending" if apply else "skipped"
     assessment.session_token_hash = None
     assessment.session_user_id = None
     db.flush()

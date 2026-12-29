@@ -80,6 +80,8 @@ Saved gap analyses: id, employee_id (cascade), job_title, input_hash, readiness_
 | created_at | DateTime | | |
 | updated_at | DateTime | | |
 
+`onet_code` and `onet_source` (`template`, `manual`, `ai`): the O*NET occupation that gives the soft skill levels.
+
 ### `employees`
 
 | Column | Type | Key | Description |
@@ -221,6 +223,12 @@ Partial unique index `uq_assessments_one_active_per_employee` on `(employee_id) 
 **`assessment_skills`**: one row per tested skill. `assessment_id` (CASCADE), `skill_id` (RESTRICT), `display_order`, snapshot of the gap analysis (`category` matched / needs_improvement / unmatched, `is_essential`, `claimed_level`, `required_level`), and after grading `beginner_correct`, `intermediate_correct`, `advanced_correct`, `total_correct`, `assessed_level` (null = no proficiency), `graded_at`, `profile_action` (`confirmed`, `upgraded`, `downgraded`, `created`, `not_confirmed`, `removed` (old results only), `no_change`, `not_applied`). Unique `(assessment_id, skill_id)` and `(assessment_id, display_order)`.
 
 **`assessment_questions`**: one row per served question. `assessment_id` (CASCADE), `assessment_skill_id` (CASCADE), `skill_question_id` (RESTRICT), `display_order`, `proficiency_level`, `option_order` (JSONB list of bank option ids in the shown order), `selected_option_id` (RESTRICT), `selected_option_type`, `is_correct`, `answered_at`. Unique `(assessment_id, display_order)` and `(assessment_id, skill_question_id)`.
+
+**Part 2 (soft skills):** `assessments.soft_status`, `soft_started_at`, `soft_expires_at`, `soft_submitted_at`, `soft_violation_count`.
+
+**`assessment_soft_questions`**: the situations of one test: `assessment_id`, `construct_id`, `item_id` (text and key are in `app/soft_skills/data/sjt_bank.jsonl`), `display_order`, `option_order`, `ranking`, `answered_at`.
+
+**`soft_skill_results`**: one level per tested skill and test: `employee_id`, `assessment_id`, `construct_id`, `level` (null: not shown), `mean_score`, `patterns`, `scoring_version`, `assessed_at`. The newest per skill counts.
 
 ### `organization_settings`
 

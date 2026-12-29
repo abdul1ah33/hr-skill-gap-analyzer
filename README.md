@@ -196,6 +196,8 @@ Details in [docs/setup.md](docs/setup.md). Backend tests: `cd backend && pytest`
 | [backend.md](docs/backend.md) | Backend structure, routers, services, models |
 | [frontend.md](docs/frontend.md) | `my_frontend` pages, routing, services, hooks |
 | [assessment.md](docs/assessment.md) | Skill assessment feature: flow, scoring, question bank, code map |
+| [soft-skills.md](docs/soft-skills.md) | Soft skills test (part 2 of an assessment): choice of skills, scoring, O*NET levels |
+| [todo.md](docs/todo.md) | What comes next: demo site, several companies on one server, backups and monitoring |
 | [api.md](docs/api.md) | API endpoint reference |
 | [database.md](docs/database.md) | Database schema |
 | [ai-analysis.md](docs/ai-analysis.md) | ESCO + Gemini pipelines |
@@ -224,6 +226,7 @@ Design notes (plain text / images) in `docs/`: `assessment_pipeline.txt`, `phase
 | Dashboard (live counts) and theme settings | ✅ Complete |
 | Skill assessments: question bank (3,495 questions), selection, sessions, grading, profile update | ✅ Complete |
 | Assessment UI: HR start / assign, test screen with timers and proctoring, per-skill results, verified badges | ✅ Complete |
+| Soft skills test after the skill assessment, with its own score in the gap report | ✅ Complete (situations not yet reviewed by experts) |
 | Employee self-service portal (skill tests) | ✅ Complete |
 | Retake cooldown for assessments | ⏸️ Postponed |
 | Skills management page | ⚠️ Placeholder |

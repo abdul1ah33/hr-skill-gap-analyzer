@@ -31,6 +31,12 @@ def update_position(
         return None
 
     update_data = position.model_dump(exclude_unset=True)
+
+    # A new title can be another occupation, unless HR chose it
+    new_title = update_data.get("title") or db_position.title
+    if new_title.strip().lower() != db_position.title.strip().lower() and db_position.onet_source != "manual":
+        db_position.onet_code = db_position.onet_source = None
+
     for key, value in update_data.items():
         setattr(db_position, key, value)
 

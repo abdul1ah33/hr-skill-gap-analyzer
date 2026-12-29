@@ -23,14 +23,19 @@ from app.schemas.assessment import (
     AssessmentSession,
     AssessmentSummary,
     HeartbeatResponse,
+    SoftAnswerRequest,
+    SoftAnswerSaved,
+    SoftSession,
     ViolationRecorded,
     ViolationRequest,
 )
 from app.services.assessment_service import AssessmentService
+from app.services.soft_assessment_service import SoftAssessmentService
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
 service = AssessmentService()
+soft_service = SoftAssessmentService()
 
 
 def session_header(
@@ -154,3 +159,62 @@ def get_result(
     user: User = Depends(get_current_user),
 ):
     return service.get_result(db, assessment_id, user)
+
+
+# ─── Part 2: soft skills (owner or HR) ───────────────────────────────────────
+
+@router.post("/{assessment_id}/soft/session", response_model=SoftSession, summary="Start or continue part 2")
+def open_soft_session(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    session_token: str | None = Depends(session_header),
+):
+    return soft_service.open_soft_session(db, assessment_id, user, session_token)
+
+
+@router.post("/{assessment_id}/soft/heartbeat", response_model=HeartbeatResponse, summary="Keep part 2 open")
+def soft_heartbeat(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    session_token: str | None = Depends(session_header),
+):
+    return soft_service.soft_heartbeat(db, assessment_id, user, session_token)
+
+
+@router.put(
+    "/{assessment_id}/soft/questions/{question_id}/answer",
+    response_model=SoftAnswerSaved,
+    summary="Save or replace one ranking",
+)
+def save_soft_answer(
+    assessment_id: int,
+    question_id: int,
+    body: SoftAnswerRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    session_token: str | None = Depends(session_header),
+):
+    return soft_service.save_ranking(db, assessment_id, question_id, body.ranking, user, session_token)
+
+
+@router.post("/{assessment_id}/soft/violations", response_model=ViolationRecorded, summary="Report a violation")
+def record_soft_violation(
+    assessment_id: int,
+    body: ViolationRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    session_token: str | None = Depends(session_header),
+):
+    return soft_service.record_soft_violation(db, assessment_id, user, session_token)
+
+
+@router.post("/{assessment_id}/soft/submit", status_code=204, summary="Score part 2")
+def submit_soft(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    session_token: str | None = Depends(session_header),
+):
+    soft_service.submit_soft(db, assessment_id, user, session_token)

@@ -29,6 +29,7 @@ from app.core.config import (
     ASSESSMENT_MAX_VIOLATIONS,
     ASSESSMENT_SECONDS_PER_QUESTION,
     ASSESSMENT_SESSION_TIMEOUT_SECONDS,
+    ASSESSMENT_SOFT_SECONDS_PER_SITUATION,
 )
 from app.core.exceptions import (
     ActiveAssessmentExistsError,
@@ -88,6 +89,7 @@ from app.services.assessment_generation_service import (
 from app.services.assessment_grading_service import FINAL_STATUSES, finalize_assessment
 from app.services.assessment_scoring_service import QUESTIONS_PER_LEVEL, QUESTIONS_PER_SKILL
 from app.services.assessment_target_service import AssessmentTargetService
+from app.soft_skills.service import SITUATIONS_PER_TEST
 
 
 def _hash_token(token: str) -> str:
@@ -254,7 +256,10 @@ class AssessmentService:
             skills=skills,
         )
 
-    def _result(self, assessment: Assessment) -> AssessmentResult:
+    def _result(self, db: Session, assessment: Assessment) -> AssessmentResult:
+        # Imported here: that module builds on this one
+        from app.services.soft_assessment_service import assessment_section
+
         return AssessmentResult(
             id=assessment.id,
             employee_id=assessment.employee_id,
@@ -279,6 +284,8 @@ class AssessmentService:
                 )
                 for s in assessment.skills
             ],
+            soft_status=assessment.soft_status,
+            soft_skills=assessment_section(db, assessment),
         )
 
     @staticmethod
@@ -293,6 +300,7 @@ class AssessmentService:
             started_at=assessment.started_at,
             submitted_at=assessment.submitted_at,
             skill_count=len(assessment.skills),
+            soft_status=assessment.soft_status,
         )
 
     # ==========================================
@@ -334,6 +342,8 @@ class AssessmentService:
             estimated_minutes=math.ceil(total_questions * ASSESSMENT_SECONDS_PER_QUESTION / 60),
             seconds_per_question=ASSESSMENT_SECONDS_PER_QUESTION,
             max_violations=ASSESSMENT_MAX_VIOLATIONS,
+            soft_situations=SITUATIONS_PER_TEST,
+            soft_minutes=math.ceil(SITUATIONS_PER_TEST * ASSESSMENT_SOFT_SECONDS_PER_SITUATION / 60),
         )
 
     def start_self(
@@ -471,11 +481,14 @@ class AssessmentService:
         now = now or utc_now()
         assessment = self._load(db, assessment_id, user, for_update=True)
         self._expire_if_due(db, assessment, now)
+
+        from app.services.soft_assessment_service import expire_soft_if_due
+        expire_soft_if_due(db, assessment, now)
         db.commit()
 
         if assessment.status not in FINAL_STATUSES:
             raise AssessmentNotFinalizedError()
-        return self._result(assessment)
+        return self._result(db, assessment)
 
     def list_for_employee(self, db: Session, employee_id: int) -> list[AssessmentSummary]:
         return [self._summary(a) for a in get_employee_assessments(db, employee_id)]
@@ -569,7 +582,7 @@ class AssessmentService:
             finalize_assessment(db, assessment, AssessmentStatus.SUBMITTED, now)
             db.commit()
 
-        return self._result(assessment)
+        return self._result(db, assessment)
 
     # ==========================================
     # HR assignment

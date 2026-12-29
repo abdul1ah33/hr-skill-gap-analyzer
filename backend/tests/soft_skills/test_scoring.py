@@ -86,61 +86,40 @@ def test_top_two_tags_recorded():
 
 
 # --- proficiency ----------------------------------------------------------------
-def test_advanced_needs_strategic_item():
-    three = [scored(["B", "A", "C", "D"], t) for t in ("Foundational", "CrossFunctional", "Strategic")]
-    assert construct_proficiency(three)[0] == "Advanced"
-    no_strategic = [scored(["B", "A", "C", "D"], t, n) for n, t in enumerate(("Foundational", "CrossFunctional", "CrossFunctional"), 1)]
-    assert construct_proficiency(no_strategic)[0] == "Intermediate"
+PERFECT, ONE, TWO, THREE = (
+    ["A", "B", "C", "D"], ["B", "A", "C", "D"], ["B", "C", "A", "D"], ["C", "B", "A", "D"],
+)
 
 
-def test_strategic_item_must_be_near_perfect_for_advanced():
-    items = [
-        scored(["A", "B", "C", "D"], "Foundational"),
-        scored(["A", "B", "C", "D"], "CrossFunctional"),
-        scored(["A", "C", "B", "D"], "Strategic"),  # d=1 is fine
-    ]
-    assert construct_proficiency(items)[0] == "Advanced"
-    items[2] = scored(["B", "C", "A", "D"], "Strategic")  # d=2
-    assert construct_proficiency(items)[0] == "Intermediate"
+@pytest.mark.parametrize(
+    "first, second, level",
+    [
+        (PERFECT, PERFECT, "Advanced"),
+        (PERFECT, ONE, "Advanced"),
+        (ONE, ONE, "Intermediate"),
+        (ONE, TWO, "Intermediate"),
+        (TWO, TWO, "Beginner"),
+        (TWO, THREE, "Beginner"),
+        (THREE, THREE, None),  # what a random ranking averages
+    ],
+)
+def test_level_of_two_situations(first, second, level):
+    assert construct_proficiency([scored(first), scored(second, "Strategic")])[0] == level
 
 
-def test_single_red_flag_caps_at_intermediate():
-    items = [
-        scored(["A", "B", "C", "D"], "Foundational"),
-        scored(["A", "B", "C", "D"], "CrossFunctional"),
-        scored(["A", "D", "B", "C"], "Strategic"),  # d=2, red flag
-    ]
-    level, rule = construct_proficiency(items)
-    assert level == "Intermediate"
-    assert "red flag" in rule
+def test_a_red_flag_can_never_be_advanced():
+    assert construct_proficiency([scored(PERFECT), scored(["A", "D", "B", "C"])])[0] == "Intermediate"
 
 
-def test_low_agreement_is_beginner():
-    items = [
-        scored(["B", "C", "A", "D"], "Foundational"),     # d=2
-        scored(["C", "A", "B", "D"], "CrossFunctional"),  # d=2
-        scored(["A", "D", "C", "B"], "Strategic"),        # d=3
-    ]
-    assert construct_proficiency(items)[0] == "Beginner"
+def test_an_unanswered_situation_counts_as_all_wrong():
+    assert construct_proficiency([scored(PERFECT), scored(None)])[0] is None
 
 
-def test_two_red_flags_is_beginner():
-    items = [
-        scored(["A", "B", "C", "D"], "Foundational"),
-        scored(["A", "D", "B", "C"], "CrossFunctional"),  # red flag
-        scored(["A", "D", "B", "C"], "Strategic"),        # red flag
-    ]
-    assert construct_proficiency(items)[0] == "Beginner"
-
-
-def test_unanswered_items_pull_the_mean_down():
-    items = [
-        scored(["A", "B", "C", "D"], "Foundational"),
-        scored(["A", "B", "C", "D"], "CrossFunctional"),
-        scored(None, "Strategic"),
-    ]
-    level, _ = construct_proficiency(items)
-    assert level == "Intermediate"
+def test_always_the_shown_order_is_not_a_strategy():
+    """Over all 24 orders of the options, a fixed ranking averages chance level."""
+    from itertools import permutations
+    ds = [discordant_pairs(p, KEY) for p in permutations("ABCD")]
+    assert sum(ds) / len(ds) == 3
 
 
 # --- submission -----------------------------------------------------------------

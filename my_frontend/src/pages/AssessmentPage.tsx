@@ -73,7 +73,8 @@ export default function AssessmentPage() {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => undefined);
     }
-    navigate(`/assessments/${assessmentId}/result`, { replace: true });
+    // Part 2 follows directly; that page shows the result when there is no part 2
+    navigate(`/assessments/${assessmentId}/soft`, { replace: true });
   }, [assessmentId, navigate]);
 
   /** Shared handling for errors from any assessment call. */
@@ -243,7 +244,7 @@ export default function AssessmentPage() {
         <div className="mb-6 flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">
-              Skill Assessment{detail.administered_by === "hr_on_behalf" ? " · run by HR" : ""}
+              Part 1: Job skills{detail.administered_by === "hr_on_behalf" ? " · run by HR" : ""}
             </p>
             <h1 className="text-2xl font-bold tracking-tight">{detail.position_title}</h1>
           </div>
@@ -337,7 +338,7 @@ export default function AssessmentPage() {
                 <span>Answers are saved automatically. You can't go back.</span>
               </div>
               <Button size="lg" disabled={selected === null || submitting} onClick={goNext}>
-                {submitting ? "Submitting..." : isLast ? "Submit Assessment" : "Next Question"}
+                {submitting ? "Submitting..." : isLast ? "Finish part 1" : "Next Question"}
               </Button>
             </div>
           </CardContent>

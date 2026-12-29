@@ -175,6 +175,23 @@ def test_hr_changes_survive_reapplying(db):
     assert rows["rtg crane operation"].required_skill_level == SkillLevel.INTERMEDIATE
 
 
+def test_onet_codes_fill_existing_positions_unless_hr_chose_one(db, mini):
+    _apply(db, mini)
+    first, second = db.query(Position).order_by(Position.id).limit(2)
+    second.onet_code, second.onet_source = "13-2011.00", "manual"
+    db.flush()
+
+    _edit(mini, "positions.json", lambda items: [p.update(onet_code="53-7021.00") for p in items])
+    _apply(db, mini)
+    assert (first.onet_code, first.onet_source) == ("53-7021.00", "template")
+    assert (second.onet_code, second.onet_source) == ("13-2011.00", "manual")
+
+    _edit(mini, "positions.json", lambda items: [p.update(onet_code="99-9999.99") for p in items])
+    report = _apply(db, mini)
+    assert first.onet_code == "53-7021.00"
+    assert any("unknown O*NET code" in w for w in report.warnings)
+
+
 def test_existing_data_is_reused_not_duplicated(db, factory):
     lashing = factory.skill("container lashing")
     db.add(Department(name="QUAY OPERATIONS"))

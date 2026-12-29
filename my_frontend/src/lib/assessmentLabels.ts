@@ -4,6 +4,7 @@ import type {
   NotAssessableSkill,
   ProfileAction,
 } from "../types/assessment";
+import type { SoftStatus } from "../types/softSkills";
 
 export const statusLabels: Record<AssessmentStatus, string> = {
   assigned: "Assigned",
@@ -12,6 +13,15 @@ export const statusLabels: Record<AssessmentStatus, string> = {
   expired: "Time ran out",
   terminated: "Terminated",
   cancelled: "Cancelled",
+};
+
+export const softStatusLabels: Record<SoftStatus, string> = {
+  pending: "Not started",
+  in_progress: "In progress",
+  submitted: "Done",
+  expired: "Time ran out",
+  terminated: "Ended",
+  skipped: "Skipped",
 };
 
 export const statusClasses: Record<AssessmentStatus, string> = {

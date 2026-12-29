@@ -4,18 +4,17 @@ and Work Styles Impact (WI).
 
 1. The position is matched to one O*NET-SOC occupation: a manual override, else a
    Gemini pick from all occupations, else a near-exact fuzzy title match.
-2. For each element anchoring a construct, the occupation's rating (Skills LV 0-7 or
-   Work Styles WI -3..+3) is placed in that element's tertile across all O*NET occupations
-   (mid-rank percentile, see tertile_cut_points): rating <= first cut Beginner,
-   <= second cut Intermediate, else Advanced.
-3. A construct with several elements takes the mean of their tier ranks (1-3),
-   rounded half up.
+2. Each element anchoring a construct (Skills LV 0-7 or Work Styles WI -3..+3) gets the
+   occupation's mid-rank percentile among all O*NET occupations; the construct takes the
+   mean of its elements (demand_by_construct, 0-1).
+3. Demand in the lowest third is Beginner, the middle third Intermediate, the highest
+   third Advanced.
 4. If an occupation has no rating for any element of a construct (O*NET rates Work
-   Styles for 891 occupations, Skills for 910), that construct takes the median of the
-   other constructs' ranks, rounded half up (source onet_proxy).
-5. Junior / entry / trainee positions go down one level (floor Beginner).
+   Styles for 891 occupations, Skills for 910), that construct takes the median demand
+   of the others (source onet_proxy).
+5. Positions whose title says junior / entry / trainee go down one level (floor Beginner).
 
-The LVs and cut points come from data/onet_levels.json, built from the O*NET database
+The ratings come from data/onet_levels.json, built from the O*NET database
 by app/scripts/build_onet_levels.py (datasets/ is not in git).
 """
 from __future__ import annotations
@@ -23,7 +22,6 @@ from __future__ import annotations
 import csv
 import json
 import logging
-import math
 import re
 import statistics
 import time
@@ -47,11 +45,11 @@ ONET_FILES = ("essential_skills.csv", "transferable_skills.csv", "work_styles.cs
 ATTRIBUTION = (
     "This data includes information from the O*NET Database by the U.S. Department of Labor, "
     "Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. "
-    "O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level and Work Styles Impact extracts and "
-    "tertile cut points); USDOL/ETA has not approved, endorsed or tested these modifications."
+    "O*NET(R) is a trademark of USDOL/ETA. The data has been modified (Level and Work Styles Impact extracts, "
+    "combined into percentiles); USDOL/ETA has not approved, endorsed or tested these modifications."
 )
 
-JUNIOR_PATTERN = re.compile(r"\b(junior|jr|entry|trainee|intern|internship|apprentice)\b", re.IGNORECASE)
+JUNIOR_PATTERN = re.compile(r"\b(junior|jr|entry[- ]level|trainee|intern|internship|apprentice)\b", re.IGNORECASE)
 SHORTLIST_SIZE = 10
 # Without the LLM picker only near-exact title matches are accepted
 MIN_FUZZY_SCORE = 0.85
@@ -64,7 +62,7 @@ Picker = Callable[[str, Optional[str], list[tuple[str, str]]], Optional[str]]
 # Building and loading the O*NET extract
 # ---------------------------------------------------------------------------
 def build_onet_levels(dataset_dir: Path) -> dict:
-    """Extract the LV / WI ratings the engine needs and compute tertile cut points."""
+    """Extract the LV / WI ratings the engine needs."""
     occupations: dict[str, dict] = {}
     for name in ONET_FILES:
         path = Path(dataset_dir) / name
@@ -81,42 +79,15 @@ def build_onet_levels(dataset_dir: Path) -> dict:
                     continue
                 entry["levels"][row["Element ID"]] = float(row["Data Value"])
 
-    cut_points = {}
     for eid in LEVEL_ELEMENT_IDS:
-        values = [o["levels"][eid] for o in occupations.values() if eid in o["levels"]]
-        if len(values) < 3:
+        if sum(1 for o in occupations.values() if eid in o["levels"]) < 3:
             raise ValueError(f"not enough O*NET data for element {eid}")
-        cut_points[eid] = tertile_cut_points(values)
 
     return {
         "attribution": ATTRIBUTION,
         "source_files": list(ONET_FILES),
-        "cut_points": cut_points,
         "occupations": dict(sorted(occupations.items())),
     }
-
-
-def tertile_cut_points(values: list[float]) -> list[float]:
-    """
-    Cut points by mid-rank percentile: a value's percentile rank is
-    (count below + half the count equal) / N, so a block of tied ratings is placed
-    by its middle. Cut 1 is the highest value with rank <= 1/3, cut 2 the highest
-    with rank <= 2/3. O*NET ratings are coarse, and plain quantiles would put whole
-    tied blocks on one side and leave the thirds uneven.
-    """
-    n = len(values)
-    distinct = sorted(set(values))
-    below = 0
-    cuts = [distinct[0], distinct[0]]
-    for value in distinct:
-        equal = values.count(value)
-        rank = (below + equal / 2) / n
-        if rank <= 1 / 3:
-            cuts[0] = value
-        if rank <= 2 / 3:
-            cuts[1] = value
-        below += equal
-    return cuts
 
 
 @lru_cache(maxsize=2)
@@ -136,20 +107,34 @@ def load_overrides(path: Optional[Path] = None) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 # Levels
 # ---------------------------------------------------------------------------
-def tier_for(lv: float, cuts: list[float]) -> str:
-    if lv <= cuts[0]:
+def demand_by_construct(soc_code: str, table: Mapping) -> dict[str, float]:
+    """
+    How much an occupation needs each construct compared with all other occupations
+    (0-1): the mean mid-rank percentile of its rated elements. Mid-rank places a block
+    of tied ratings by its middle, because O*NET ratings are coarse.
+    """
+    ratings = table["occupations"][soc_code]["levels"]
+    percentile = {}
+    for element in ELEMENT_SCALES:
+        if element in ratings:
+            values = [o["levels"][element] for o in table["occupations"].values() if element in o["levels"]]
+            below = sum(v < ratings[element] for v in values)
+            percentile[element] = (below + values.count(ratings[element]) / 2) / len(values)
+
+    demand = {}
+    for construct in CONSTRUCTS.values():
+        rated = [percentile[e] for e in construct.level_elements if e in percentile]
+        if rated:
+            demand[construct.id] = sum(rated) / len(rated)
+    return demand
+
+
+def level_for_demand(demand: float) -> str:
+    if demand < 1 / 3:
         return "Beginner"
-    if lv <= cuts[1]:
+    if demand < 2 / 3:
         return "Intermediate"
     return "Advanced"
-
-
-def _rank(level: str) -> int:
-    return PROFICIENCY_ORDER.index(level) + 1
-
-
-def _level(rank: float) -> str:
-    return PROFICIENCY_ORDER[int(math.floor(rank + 0.5)) - 1]
 
 
 def required_levels_for_occupation(
@@ -157,53 +142,37 @@ def required_levels_for_occupation(
     table: Mapping,
     seniority: Optional[str] = None,
 ) -> dict[str, RequiredLevel]:
+    """seniority: text to search for junior / trainee words, normally the position title."""
     occupation = table["occupations"][soc_code]
-    lvs: dict[str, float] = occupation["levels"]
-    cuts = table["cut_points"]
+    demand = demand_by_construct(soc_code, table)
+    if not demand:
+        return {}
+    median = statistics.median(demand.values())
     junior = bool(seniority and JUNIOR_PATTERN.search(seniority))
 
-    def finish(construct_id: str, rank: float, source: str, element_levels: dict, rule: str) -> RequiredLevel:
-        level = _level(rank)
+    results = {}
+    for construct in CONSTRUCTS.values():
+        measured = construct.id in demand
+        value = demand.get(construct.id, median)
+        level = level_for_demand(value)
+        rule = f"needs this more than {value:.0%} of O*NET occupations"
+        if not measured:
+            rule = "O*NET has no rating for this skill in this occupation; median of the other skills: " + rule
         if junior and level != "Beginner":
-            level = PROFICIENCY_ORDER[_rank(level) - 2]
-            rule += "; junior/entry position: one level down"
-        return RequiredLevel(
-            construct_id=construct_id,
+            level = PROFICIENCY_ORDER[PROFICIENCY_ORDER.index(level) - 1]
+            rule += "; junior position: one level down"
+        results[construct.id] = RequiredLevel(
+            construct_id=construct.id,
             level=level,
-            source=source,
+            source="onet" if measured else "onet_proxy",
             soc_code=soc_code,
             occupation_title=occupation["title"],
-            element_levels=element_levels,
+            element_levels={
+                e: occupation["levels"][e] for e in construct.level_elements if e in occupation["levels"]
+            },
             rule=rule,
         )
-
-    measured: dict[str, float] = {}
-    results: dict[str, RequiredLevel] = {}
-    for construct in CONSTRUCTS.values():
-        present = {eid: lvs[eid] for eid in construct.level_elements if eid in lvs}
-        if not present:
-            continue
-        ranks = [_rank(tier_for(lv, cuts[eid])) for eid, lv in present.items()]
-        mean_rank = sum(ranks) / len(ranks)
-        measured[construct.id] = mean_rank
-        detail = ", ".join(
-            f"{eid} {ELEMENT_SCALES[eid]} {lv:g} -> {tier_for(lv, cuts[eid])}" for eid, lv in present.items()
-        )
-        results[construct.id] = finish(
-            construct.id, mean_rank, "onet", present,
-            f"O*NET tertiles across occupations ({detail}); mean of tier ranks rounded half up",
-        )
-
-    if measured:
-        median_rank = statistics.median(_rank(_level(rank)) for rank in measured.values())
-        for construct in CONSTRUCTS.values():
-            if construct.id in results:
-                continue
-            results[construct.id] = finish(
-                construct.id, median_rank, "onet_proxy", {},
-                "O*NET has no rating for this construct's elements in this occupation; median of the other constructs' levels",
-            )
-    return {cid: results[cid] for cid in CONSTRUCTS if cid in results}
+    return results
 
 
 # ---------------------------------------------------------------------------

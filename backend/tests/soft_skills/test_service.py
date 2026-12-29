@@ -1,63 +1,48 @@
+import random
+from collections import Counter
+from datetime import datetime, timezone
+
 import pytest
 
 from app.soft_skills.constructs import CONSTRUCTS
-from app.soft_skills.schemas import ItemResponse, SoftSkillSubmission
-from app.soft_skills.service import assemble_form, evaluate_soft_skills
-
-from .helpers import make_item
+from app.soft_skills.required_levels import demand_by_construct, load_onet_levels
+from app.soft_skills.service import SITUATIONS_PER_TEST, choose_items, choose_skills, item_bank
 
 pytestmark = pytest.mark.unit
 
-TIERS = (("F", "Foundational"), ("C", "CrossFunctional"), ("S", "Strategic"))
+
+def test_first_test_covers_what_the_job_needs_most_and_the_next_one_the_rest():
+    demand = {c: n / 10 for n, c in enumerate(CONSTRUCTS)}
+    first = choose_skills(demand, {})
+    assert first == list(reversed(CONSTRUCTS))[:4]
+    tested = dict.fromkeys(first, datetime(2026, 1, 1, tzinfo=timezone.utc))
+    assert set(choose_skills(demand, tested)) == set(CONSTRUCTS) - set(first)
 
 
-def full_bank(status="SME_VALIDATED", per_slot=2):
-    items = []
-    for construct in CONSTRUCTS.values():
-        for code, tier in TIERS:
-            for n in range(1, per_slot + 1):
-                items.append(make_item(item_id=f"{construct.code}-{code}-{n:03d}", construct_id=construct.id,
-                                       tier=tier, status=status))
-    return items
+def test_when_all_are_tested_the_oldest_come_first():
+    tested = {c: datetime(2026, 1, 1 + n, tzinfo=timezone.utc) for n, c in enumerate(CONSTRUCTS)}
+    assert choose_skills({}, tested) == list(CONSTRUCTS)[:4]
 
 
-def test_form_has_one_item_per_construct_and_tier():
-    form = assemble_form(full_bank(), seed="emp-7")
-    assert len(form) == 24
-    assert len({(i.construct_id, i.tier) for i in form}) == 24
-    assert [i.item_id for i in form] == [i.item_id for i in assemble_form(full_bank(), seed="emp-7")]
-    assert [i.item_id for i in form] != [i.item_id for i in assemble_form(full_bank(), seed="emp-8")]
+def test_two_situations_per_skill_and_new_ones_on_a_retest():
+    skills = list(CONSTRUCTS)[:4]
+    first = choose_items(skills, set(), random.Random(1))
+    assert len(first) == SITUATIONS_PER_TEST == 8
+    assert set(Counter(i.construct_id for i in first).values()) == {2}
+    seen = {i.item_id for i in first}
+    assert not seen & {i.item_id for i in choose_items(skills, seen, random.Random(1))}
 
 
-def test_form_needs_validated_items_unless_allowed():
-    with pytest.raises(ValueError, match="no usable items"):
-        assemble_form(full_bank(status="LINT_PASSED"), seed=1)
-    assert len(assemble_form(full_bank(status="LINT_PASSED"), seed=1, allow_unvalidated=True)) == 24
+def test_situations_repeat_only_when_all_were_seen():
+    assert len(choose_items(list(CONSTRUCTS)[:4], set(item_bank()), random.Random(1))) == 8
 
 
-def test_evaluate_produces_separate_section_with_onet_levels():
-    form = assemble_form(full_bank(), seed=1, constructs=["collaboration"])
-    submission = SoftSkillSubmission(
-        employee_id=5, form_id="f1",
-        responses=[ItemResponse(item_id=i.item_id, ranking=["A", "B", "C", "D"]) for i in form],
-    )
-    section = evaluate_soft_skills(
-        submission, {i.item_id: i for i in form}, position_title="Software Developers", overrides={},
-    )
-    assert section.occupation == "Software Developers"
-    [gap] = section.constructs
-    assert gap.assessed_level == "Advanced"
-    assert gap.required_level_provenance.soc_code == "15-1252.00"
-    assert gap.status == "matched"
-
-
-def test_evaluate_without_occupation_match_still_reports():
-    form = assemble_form(full_bank(), seed=1, constructs=["collaboration"])
-    submission = SoftSkillSubmission(
-        employee_id=5, form_id="f1",
-        responses=[ItemResponse(item_id=i.item_id, ranking=["D", "C", "B", "A"]) for i in form],
-    )
-    section = evaluate_soft_skills(submission, {i.item_id: i for i in form}, position_title="Xyzzy", overrides={})
-    assert section.occupation is None
-    assert section.constructs[0].status == "no_requirement"
-    assert section.report.improvement_areas
+@pytest.mark.parametrize("code, most_needed", [
+    ("13-2011.00", "integrity"),              # Accountants and Auditors
+    ("11-2021.00", "conflict_negotiation"),   # Marketing Managers
+    ("15-1252.00", "problem_solving_judgment"),  # Software Developers
+    ("33-9032.00", "integrity"),              # Security Guards
+])
+def test_jobs_need_different_skills_most(code, most_needed):
+    demand = demand_by_construct(code, load_onet_levels())
+    assert max(demand, key=demand.get) == most_needed

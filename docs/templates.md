@@ -77,6 +77,7 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
     "department": "Yard Operations",
     "level": "Junior",
     "description": "Optional.",
+    "onet_code": "53-7021.00",
     "skills": [
       { "skill": "RTG Crane Operation", "required_level": "Advanced" },
       { "skill": "Radio Communication", "required_level": "Beginner", "is_essential": false,
@@ -87,6 +88,7 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
 ```
 
 - `department` is optional; when given it must be in `departments.json`.
+- `onet_code` is optional: the O*NET occupation that gives the [soft skill levels](soft-skills.md#required-levels). Without it the AI matches one. It is also filled in on existing positions, unless HR chose one.
 - `required_level`: `Beginner`, `Intermediate` or `Advanced`. `is_essential` defaults to `true`.
 
 ### `courses.json` (optional)

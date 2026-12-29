@@ -1,3 +1,5 @@
+import type { SoftSkillSection } from "./softSkills";
+
 // ─── Skill Diff ───────────────────────────────────────────────────────────────
 
 export interface MatchedSkill {
@@ -81,6 +83,8 @@ export interface SkillGapResult {
   skill_diff: SkillDiff;
   gap_analysis: GapAnalysisReport;
   generated_at: string;
+  /** A separate section with its own score. */
+  soft_skills: SoftSkillSection;
 }
 
 // ─── Course Recommendations ───────────────────────────────────────────────────

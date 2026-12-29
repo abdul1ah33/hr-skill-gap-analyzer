@@ -106,6 +106,11 @@ class AssessmentGenerationService:
             active = None
 
         selection = self.target_service.select_targets(db, employee_id, max_skills)
+
+        # Imported here: that module builds on this one
+        from app.services.soft_assessment_service import close_earlier_soft_parts
+        close_earlier_soft_parts(db, employee_id, now)
+
         employee = db.get(Employee, employee_id)
 
         assessment = active or Assessment(employee_id=employee_id)

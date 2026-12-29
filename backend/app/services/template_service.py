@@ -29,6 +29,7 @@ from app.models.department import Department
 from app.models.organization_settings import OrganizationSettings
 from app.models.position import Position
 from app.models.position_skill import PositionSkill
+from app.services.occupation_service import is_occupation
 from app.models.skill import Skill
 from app.models.skill_alias import SkillAlias
 from app.schemas.template import (
@@ -372,17 +373,22 @@ class TemplateService:
         departments: dict[str, Department],
         report: TemplateReport,
     ) -> None:
-        existing = {
-            (title.lower(), department_id)
-            for title, department_id in self.db.query(Position.title, Position.department_id).all()
-        }
+        existing = {(p.title.lower(), p.department_id): p for p in self.db.query(Position).all()}
 
         for item in template.positions:
             department = departments[item.department.lower()] if item.department else None
             department_id = department.id if department else None
 
-            if (item.title.lower(), department_id) in existing:
-                # Left exactly as HR configured it
+            onet_code = item.onet_code
+            if onet_code and not is_occupation(onet_code):
+                report.warnings.append(f"'{item.title}': unknown O*NET code {onet_code}; ignored")
+                onet_code = None
+
+            position = existing.get((item.title.lower(), department_id))
+            if position is not None:
+                # Left exactly as HR configured it, except for an occupation nobody chose
+                if onet_code and position.onet_source in (None, "ai"):
+                    position.onet_code, position.onet_source = onet_code, "template"
                 report.existing["positions"] += 1
                 continue
 
@@ -392,6 +398,8 @@ class TemplateService:
                 level=item.level,
                 description=item.description,
                 source=template.source,
+                onet_code=onet_code,
+                onet_source="template" if onet_code else None,
             )
             self.db.add(position)
             self.db.flush()

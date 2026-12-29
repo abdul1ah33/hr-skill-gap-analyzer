@@ -31,20 +31,21 @@ similar length and tone, so the best answer cannot be spotted by style.
 
 - **Kendall's tau rank correlation** between the employee's ranking and the expert key, converted to 0-100. A
   random ranking scores 50 on average, so the level thresholds sit well above chance.
-- **Red flags** distinguish fine-grained disagreements (swapping the two best actions) from serious ones (ranking a
-  counterproductive action among the best).
-- **Levels** per skill come from transparent rules on these scores (published in the technical documentation),
-  with a stricter requirement at the strategic difficulty tier for the Advanced level.
+- **Serious mistakes cost more:** ranking a counterproductive action among the best loses more points than swapping the
+  two best actions.
+- **Levels** per skill come from transparent rules on these scores (published in the technical documentation).
+  Answers no better than chance give "not shown" instead of a level.
 - **Feedback** names the observed pattern (for example, a consistent preference for avoiding conflict), why it
   matters, and three concrete workplace habits. The text comes from a fixed, reviewed library, so the same answers
   always produce the same feedback.
 
 ## How the required level for a role is set
 
-Not by opinion. Each position is matched to an O*NET occupation, and O*NET's labour-market ratings of how much of
-each skill that occupation requires are placed in thirds across all 910 O*NET occupations: bottom third Beginner,
-middle Intermediate, top third Advanced. Every required level records the occupation, the O*NET ratings and the
-rule used.
+Not by opinion. Each position is matched to an O*NET occupation. O*NET's ratings of how much of each skill the
+occupation requires are compared with all other O*NET occupations: the lowest third needs Beginner, the middle third
+Intermediate, the highest third Advanced. HR can see and correct the matched occupation.
+
+The test covers the four skills the job needs most compared with other jobs; the next test covers the other four.
 
 ## How we establish validity
 
@@ -55,14 +56,15 @@ rule used.
 | 3. Pilot analysis | Real employee results | Cronbach's alpha, McDonald's omega, item-total correlations and option choice rates; weak items are revised or retired |
 
 Items are written with the help of a large language model and an adversarial review step. **LLM writing is not
-treated as validation:** an item is used for scoring only after expert review (layer 2).
+treated as validation:** only expert review (layer 2) is.
 
 ## Limits we state openly
 
 - Results show how well a person **recognises** effective behaviour; they do not observe actual behaviour on the job.
-- With three items per skill, per-skill reliability is modest. Results are for **development and coaching**, not for
-  promotion, pay or termination decisions, until pilot data supports more.
-- Level thresholds are provisional and will be recalibrated with pilot data.
+- With two situations per skill, the result is a rough measure. Use it together with the manager's judgement, not on its
+  own for promotion, pay or termination decisions.
+- The situations have passed layer 1. **Layer 2 (expert review) is still to be done**, so the test must not be called
+  validated yet. Level thresholds come from a simulation and will be adjusted with real results.
 - The test is in English only for now.
 
 ## References

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { formatDateTime, statusClasses, statusLabels } from "../../lib/assessmentLabels";
+import { formatDateTime, softStatusLabels, statusClasses, statusLabels } from "../../lib/assessmentLabels";
 import { FINISHED_STATUSES, type AssessmentSummary } from "../../types/assessment";
 
 interface Props {
@@ -22,6 +22,7 @@ export default function AssessmentHistoryTable({ assessments, emptyText }: Props
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 pr-4 font-medium">Position</th>
             <th className="py-2 pr-4 font-medium">Skills</th>
+            <th className="py-2 pr-4 font-medium">Soft skills</th>
             <th className="py-2 pr-4 font-medium">Taken by</th>
             <th className="py-2 pr-4 font-medium">Started</th>
             <th className="py-2 pr-4 font-medium">Finished</th>
@@ -38,6 +39,7 @@ export default function AssessmentHistoryTable({ assessments, emptyText }: Props
               </td>
               <td className="py-3 pr-4">{assessment.position_title ?? "—"}</td>
               <td className="py-3 pr-4">{assessment.skill_count || "—"}</td>
+              <td className="py-3 pr-4">{assessment.soft_status ? softStatusLabels[assessment.soft_status] : "—"}</td>
               <td className="py-3 pr-4">
                 {assessment.administered_by === "hr_on_behalf" ? "HR" : assessment.administered_by === "self" ? "Employee" : "—"}
               </td>

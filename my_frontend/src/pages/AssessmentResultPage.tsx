@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, ShieldAlert, TimerOff } from "lucide-react";
 
+import SoftSkillsReport from "../components/SoftSkillsReport";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { getRole } from "../lib/auth";
 import {
@@ -88,7 +89,7 @@ export default function AssessmentResultPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Results per skill</CardTitle>
+            <CardTitle>Part 1: Job skills</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -138,6 +139,34 @@ export default function AssessmentResultPage() {
             )}
           </CardContent>
         </Card>
+
+        {result.soft_status && result.soft_status !== "skipped" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Part 2: Soft skills</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {result.soft_status === "pending" || result.soft_status === "in_progress" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {result.soft_status === "pending" ? "Not started yet. It takes about 20 minutes." : "In progress. The time keeps running."}
+                  </p>
+                  <Link to={`/assessments/${result.id}/soft`} className="text-sm font-medium text-primary hover:underline">
+                    {result.soft_status === "pending" ? "Start part 2" : "Continue part 2"}
+                  </Link>
+                </div>
+              ) : result.soft_skills ? (
+                <SoftSkillsReport data={result.soft_skills} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {result.soft_status === "terminated"
+                    ? "Part 2 was ended after too many violations, so it has no result."
+                    : "No situation was answered, so there is no result."}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

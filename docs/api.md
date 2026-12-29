@@ -141,6 +141,8 @@ The employee's skill gap analysis for their current position. The report is save
 - Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`. With `Needs Improvement` they stay a gap, in `needs_improvement`, with the employee's level and `matched_via`. Both are removed from `additional_skills`.
 - **Errors:** 404 (Employee/Position not found), 409 (the position has no required skills), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
+`soft_skills` is a separate section: `score`, `status` (`meets_needs`, `some_gaps`, `large_gaps`), `tested` of `total`, and per skill the assessed and required level with advice. It is computed on every request without AI and never changes the readiness score. See [soft-skills.md](soft-skills.md).
+
 ### `GET /employees/{id}/course-recommendations`
 Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. The gaps come from the saved gap report when it is up to date; the result is then saved with it until the report or the catalog changes. Otherwise one or two Gemini calls. Courses that have ended are only recommended for gaps no current course covers.
 - **Response:**
@@ -208,6 +210,15 @@ Gets a specific position.
 
 ### `PUT /positions/{id}`
 Updates a position and sets its `source` to `manual`. Sending `"department_id": null` removes the department; leaving the field out keeps it. If the `title` changes, skills chosen by the AI are replaced in the background once new ones are ready (nothing changes if the AI fails). Skills added by HR or a template are kept, and a position that has only those is not regenerated.
+
+### `GET /positions/{id}/soft-skills`
+The position's O*NET occupation, who chose it (`template`, `manual`, `ai`) and the soft skill levels it needs, most needed first. Matches the occupation with Gemini the first time.
+
+### `PUT /positions/{id}/occupation`
+Body `{"onet_code": "13-2011.00"}`. HR's choice; it is not replaced by a template or a new title.
+
+### `GET /positions/occupations`
+All O*NET occupations (`code`, `title`).
 
 ### `DELETE /positions/{id}`
 Deletes a position and its `PositionSkill` rows. `Skill` rows are kept (they are shared with employees, the question bank and assessment history).
@@ -330,6 +341,18 @@ Question-based tests that verify an employee's levels for the skills their posit
 | POST | `/assessments/{id}/violations` | Body `{"reason": "tab_hidden" \| "window_blur" \| "fullscreen_exit" \| "copy_attempt"}`; at `max_violations` (3) the test is terminated (graded, not applied) |
 | POST | `/assessments/{id}/submit` | Grade and update the profile. After the deadline it is finalized as `expired` (also graded and applied) |
 | GET | `/assessments/{id}/result` | Per skill: claimed, required and assessed level, `correct`/`total`, `profile_action` |
+
+### Part 2: soft skills (employee, or HR on their behalf)
+
+Available when part 1 is submitted or expired (`soft_status`: `pending`, `in_progress`, `submitted`, `expired`, `terminated`, `skipped`). Same session header as part 1.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/assessments/{id}/soft/session` | Start or continue; returns `{session_token, test}` with 8 situations |
+| POST | `/assessments/{id}/soft/heartbeat` | Keep the session alive |
+| PUT | `/assessments/{id}/soft/questions/{question_id}/answer` | Body `{"ranking": [3, 1, 4, 2]}`: shown option ids, most effective first |
+| POST | `/assessments/{id}/soft/violations` | As in part 1; at the limit part 2 ends without a result |
+| POST | `/assessments/{id}/soft/submit` | Score it (204); the result is in `GET /assessments/{id}/result` as `soft_skills` |
 
 ### HR
 

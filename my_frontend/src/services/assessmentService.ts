@@ -10,6 +10,7 @@ import type {
   ViolationReason,
   ViolationRecorded,
 } from "../types/assessment";
+import type { SoftSession } from "../types/softSkills";
 
 const SESSION_HEADER = "X-Assessment-Session";
 
@@ -135,6 +136,48 @@ export async function submitAssessment(
 export async function getResult(assessmentId: number): Promise<AssessmentResult> {
   const response = await api.get<AssessmentResult>(`/assessments/${assessmentId}/result`);
   return response.data;
+}
+
+// ─── Part 2: soft skills (owner or HR) ───────────────────────────────────────
+
+const softUrl = (assessmentId: number) => `/assessments/${assessmentId}/soft`;
+
+export async function openSoftSession(assessmentId: number, sessionToken: string | null): Promise<SoftSession> {
+  const response = await api.post<SoftSession>(`${softUrl(assessmentId)}/session`, null, {
+    headers: sessionHeaders(sessionToken),
+  });
+  return response.data;
+}
+
+export async function sendSoftHeartbeat(assessmentId: number, sessionToken: string): Promise<void> {
+  await api.post(`${softUrl(assessmentId)}/heartbeat`, null, { headers: sessionHeaders(sessionToken) });
+}
+
+/** ranking: option ids from most to least effective. */
+export async function saveSoftAnswer(
+  assessmentId: number,
+  questionId: number,
+  ranking: number[],
+  sessionToken: string
+): Promise<void> {
+  await api.put(`${softUrl(assessmentId)}/questions/${questionId}/answer`, { ranking }, {
+    headers: sessionHeaders(sessionToken),
+  });
+}
+
+export async function reportSoftViolation(
+  assessmentId: number,
+  reason: ViolationReason,
+  sessionToken: string
+): Promise<ViolationRecorded> {
+  const response = await api.post<ViolationRecorded>(`${softUrl(assessmentId)}/violations`, { reason }, {
+    headers: sessionHeaders(sessionToken),
+  });
+  return response.data;
+}
+
+export async function submitSoftTest(assessmentId: number, sessionToken: string): Promise<void> {
+  await api.post(`${softUrl(assessmentId)}/submit`, null, { headers: sessionHeaders(sessionToken) });
 }
 
 // ─── HR ──────────────────────────────────────────────────────────────────────

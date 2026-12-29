@@ -15,12 +15,15 @@ Item level
 
     Unanswered item: score 0 (d counted as 6), no inversions, red flag or tags.
 
-Construct level (provisional thresholds, recalibrated after the pilot)
-    Advanced:     mean d <= 1, every answered Strategic item d <= 1 (at least one), no red flags
-    Intermediate: mean d <= 2, at most 1 red flag
-    Beginner:     otherwise
-    Rules use integer pair counts (sum of d compared with k * items), so there are
-    no float edge cases.
+Construct level, from the mean d of its items
+    Advanced:     mean d <= 0.5 (one swap of neighbours in two situations)
+    Intermediate: mean d <= 1.5
+    Beginner:     mean d <= 2.5
+    None:         otherwise; a random ranking averages 3
+    Chosen with a simulation of two items per construct. Red flags need no rule of
+    their own: a red flag costs at least d = 2 by itself.
+    Rules compare integers (2 * sum of d with limit * items), so there are no
+    float edge cases.
 
 Patterns
     A behaviour tag is "overrated" on an item when its option is placed 1st or 2nd
@@ -34,6 +37,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from itertools import combinations
+from typing import Optional
 
 from app.soft_skills.schemas import (
     SCORABLE_STATUSES,
@@ -49,15 +53,13 @@ from app.soft_skills.schemas import (
 logger = logging.getLogger(__name__)
 
 # Stored with every result; change it whenever a rule or threshold changes
-SCORING_VERSION = "2026-12-15.v1"
+SCORING_VERSION = "2026-12-29.v2"
 
 N_OPTIONS = 4
 N_PAIRS = N_OPTIONS * (N_OPTIONS - 1) // 2
 
-ADVANCED_MAX_MEAN_D = 1
-INTERMEDIATE_MAX_MEAN_D = 2
-ADVANCED_MAX_STRATEGIC_D = 1
-INTERMEDIATE_MAX_RED_FLAGS = 1
+# Highest mean d for each level, times two
+LEVEL_MAX_DOUBLE_MEAN_D = (("Advanced", 1), ("Intermediate", 3), ("Beginner", 5))
 CONSTRUCT_PATTERN_MIN_ITEMS = 2
 CROSS_TEST_PATTERN_MIN_ITEMS = 3
 
@@ -143,34 +145,17 @@ def overrated_tags(item: SJTItem, response: ItemResponse) -> list[str]:
     return tags
 
 
-def construct_proficiency(scores: Sequence[ItemScore]) -> tuple[str, str]:
-    """Proficiency for one construct and a plain description of the rule that decided it."""
+def construct_proficiency(scores: Sequence[ItemScore]) -> tuple[Optional[str], str]:
+    """Level for one construct (None: not shown) and a plain description of the rule."""
     if not scores:
         raise ScoringError("no items to score for this construct")
 
     k = len(scores)
     total_d = sum(s.discordant_pairs for s in scores)
-    red_flags = sum(1 for s in scores if s.red_flag)
-    strategic = [s for s in scores if s.tier == "Strategic" and s.answered]
-    mean_d = f"mean d {total_d}/{k}"
-
-    blockers = []
-    if total_d > ADVANCED_MAX_MEAN_D * k:
-        blockers.append(f"{mean_d} > {ADVANCED_MAX_MEAN_D}")
-    if not strategic:
-        blockers.append("no Strategic item answered")
-    elif max(s.discordant_pairs for s in strategic) > ADVANCED_MAX_STRATEGIC_D:
-        blockers.append(f"Strategic item d = {max(s.discordant_pairs for s in strategic)}")
-    if red_flags:
-        blockers.append(f"{red_flags} red flag(s)")
-
-    if not blockers:
-        return "Advanced", f"Advanced: {mean_d} <= 1, Strategic item d <= 1, no red flags"
-
-    not_advanced = "; ".join(blockers)
-    if total_d <= INTERMEDIATE_MAX_MEAN_D * k and red_flags <= INTERMEDIATE_MAX_RED_FLAGS:
-        return "Intermediate", f"Intermediate: {mean_d} <= 2, <= 1 red flag (not Advanced: {not_advanced})"
-    return "Beginner", f"Beginner: not Intermediate ({mean_d}, {red_flags} red flag(s))"
+    for level, limit in LEVEL_MAX_DOUBLE_MEAN_D:
+        if 2 * total_d <= limit * k:
+            return level, f"{level}: mean d {total_d}/{k} <= {limit / 2}"
+    return None, f"Not shown: mean d {total_d}/{k} > {LEVEL_MAX_DOUBLE_MEAN_D[-1][1] / 2}"
 
 
 def score_submission(

@@ -85,6 +85,8 @@ class TemplatePosition(BaseModel):
     department: OptionalText = None
     level: OptionalText = None
     description: OptionalText = None
+    # O*NET occupation for the soft skill levels; matched by AI when missing
+    onet_code: OptionalText = None
     skills: list[TemplatePositionSkill] = []
 
 

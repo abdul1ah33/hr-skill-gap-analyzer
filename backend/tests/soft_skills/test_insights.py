@@ -1,21 +1,8 @@
 import pytest
 
 from app.soft_skills.constructs import CONSTRUCTS
-from app.soft_skills.insights import (
-    CAVEAT,
-    build_diagnostic_report,
-    build_gap_section,
-    load_insights_library,
-    to_employee_skill_rows,
-)
-from app.soft_skills.schemas import (
-    ItemResponse,
-    RequiredLevel,
-    SoftSkillSubmission,
-)
-from app.soft_skills.scoring import score_submission
-
-from .helpers import make_item
+from app.soft_skills.insights import AssessedSkill, build_section, load_insights_library
+from app.soft_skills.schemas import RequiredLevel
 
 pytestmark = pytest.mark.unit
 
@@ -25,98 +12,88 @@ NON_CONSTRUCTIVE_TAGS = {
 }
 
 
-def required(level: str, construct_id: str = "collaboration") -> dict:
+def required(**levels) -> dict:
     return {
-        construct_id: RequiredLevel(
-            construct_id=construct_id, level=level, source="onet", soc_code="13-1071.00",
-            occupation_title="Human Resources Specialists", element_levels={"2.B.1.b": 3.4}, rule="tertile",
-        )
+        c: RequiredLevel(construct_id=c, level=level, source="onet", soc_code="13-1071.00",
+                         occupation_title="Human Resources Specialists", rule="tertile")
+        for c, level in levels.items()
     }
 
 
-def result_for(*rankings):
-    items = [
-        make_item(item_id=f"COL-{code}-001", tier=tier)
-        for code, tier in (("F", "Foundational"), ("C", "CrossFunctional"), ("S", "Strategic"))
-    ]
-    submission = SoftSkillSubmission(
-        employee_id=3,
-        form_id="f",
-        responses=[ItemResponse(item_id=i.item_id, ranking=r) for i, r in zip(items, rankings)],
-    )
-    return score_submission(submission, {i.item_id: i for i in items})
+def section(assessed, needs, demand=None):
+    return build_section({c: AssessedSkill(*v) if isinstance(v, tuple) else AssessedSkill(v)
+                          for c, v in assessed.items()}, needs, demand or {})
 
 
-PERFECT = ["A", "B", "C", "D"]
-AVOIDANT_FIRST = ["C", "A", "B", "D"]  # d=2, avoidant overrated
-AVOIDANT_SECOND = ["A", "C", "B", "D"]  # d=1, avoidant overrated
+def by_id(result):
+    return {s.construct_id: s for s in result.skills}
 
 
 def test_library_covers_every_construct_and_tag():
     library = load_insights_library()
     assert set(library["constructs"]) == set(CONSTRUCTS)
     for entry in library["constructs"].values():
-        assert len(entry["habits"]) == 3
-        assert entry["why_it_matters"] and len(entry["reflection"]) >= 2
+        assert len(entry["habits"]) == 3 and entry["why_it_matters"]
     assert set(library["patterns"]) == NON_CONSTRUCTIVE_TAGS
+    # insights._pattern_text rewrites this phrase
+    assert all(p["description"].startswith("tends to ") for p in library["patterns"].values())
 
 
-def test_below_required_level_gives_three_habits():
-    result = result_for(["B", "C", "A", "D"], ["B", "C", "A", "D"], ["B", "C", "A", "D"])  # d=2 each -> Intermediate
-    report = build_diagnostic_report(result, required("Advanced"))
-    [area] = report.improvement_areas
-    assert area.assessed_level == "Intermediate"
-    assert area.required_level == "Advanced"
-    assert len(area.how_to_improve) == 3
-    assert report.strengths == []
+def test_score_uses_only_tested_skills_and_caps_each_at_one():
+    needs = required(collaboration="Intermediate", integrity="Beginner", dependability="Advanced")
+    result = section({"collaboration": "Beginner", "integrity": "Advanced"}, needs)
+    assert (result.score, result.status, result.tested, result.total) == (75, "some_gaps", 2, 8)
+    skills = by_id(result)
+    assert skills["collaboration"].status == "needs_improvement"
+    assert skills["integrity"].status == "matched"
+    assert skills["dependability"].status == "not_tested"
 
 
-def test_pattern_replaces_third_habit_and_is_named():
+def test_nothing_tested_gives_no_score():
+    result = section({}, required(collaboration="Advanced"))
+    assert (result.score, result.status, result.tested) == (None, None, 0)
+
+
+def test_not_shown_is_a_gap_even_when_the_job_needs_beginner():
+    result = section({"integrity": None}, required(integrity="Beginner"))
+    entry = by_id(result)["integrity"]
+    assert (result.score, result.status, entry.status, entry.assessed_level) == (0, "large_gaps", "needs_improvement", None)
+    assert len(entry.habits) == 3
+
+
+def test_an_observed_pattern_comes_first_in_the_advice():
     library = load_insights_library()
-    result = result_for(AVOIDANT_FIRST, AVOIDANT_SECOND, PERFECT)
-    report = build_diagnostic_report(result, required("Beginner"))
-    [area] = report.improvement_areas
-    assert area.pattern_codes == ["avoidant"]
-    assert library["patterns"]["avoidant"]["description"] in area.what_to_improve
-    assert area.how_to_improve[2] == library["patterns"]["avoidant"]["habit"]
-    assert area.how_to_improve[:2] == library["constructs"]["collaboration"]["habits"][:2]
-    assert area.evidence_item_ids == ["COL-F-001", "COL-C-001"]
+    entry = by_id(section({"collaboration": ("Beginner", ["avoidant"])}, required(collaboration="Advanced")))["collaboration"]
+    assert entry.pattern == (
+        "The answers tend to rate waiting or staying silent as effective when a problem needs to be raised."
+    )
+    assert entry.habits[0] == library["patterns"]["avoidant"]["habit"] and len(entry.habits) == 3
 
 
-def test_strength_when_meeting_requirement_without_flags():
-    result = result_for(PERFECT, PERFECT, PERFECT)
-    report = build_diagnostic_report(result, required("Advanced"))
-    assert report.strengths == ["collaboration"]
-    assert report.improvement_areas == []
-    assert report.caveats == CAVEAT
-    assert "development" in CAVEAT.lower()
+def test_matched_skills_get_no_advice():
+    entry = by_id(section({"collaboration": "Advanced"}, required(collaboration="Advanced")))["collaboration"]
+    assert entry.habits == [] and entry.why_it_matters is None
 
 
-def test_without_requirements_beginner_is_an_improvement_area():
-    result = result_for(["D", "C", "B", "A"], ["D", "C", "B", "A"], ["D", "C", "B", "A"])
-    report = build_diagnostic_report(result)
-    [area] = report.improvement_areas
-    assert area.assessed_level == "Beginner"
-    assert area.required_level is None
+def test_without_an_occupation_levels_are_shown_but_not_scored():
+    result = section({"collaboration": "Advanced"}, {})
+    assert result.score is None and by_id(result)["collaboration"].status == "no_requirement"
 
 
-def test_gap_section_status_and_no_readiness_fields():
-    result = result_for(["B", "C", "A", "D"], ["B", "C", "A", "D"], ["B", "C", "A", "D"])
-    section = build_gap_section(result, required("Advanced"), occupation="Human Resources Specialists")
-    [gap] = section.constructs
-    assert gap.status == "needs_improvement"
-    assert gap.required_level_provenance.soc_code == "13-1071.00"
-    dumped = section.model_dump()
-    assert "readiness_score" not in dumped and "readiness_status" not in dumped
-
-    matched = build_gap_section(result, required("Intermediate"))
-    assert matched.constructs[0].status == "matched"
-    unrequired = build_gap_section(result, {})
-    assert unrequired.constructs[0].status == "no_requirement"
+def test_gaps_come_first_then_what_the_job_needs_most():
+    needs = required(collaboration="Advanced", integrity="Advanced", dependability="Beginner")
+    result = section(
+        {"collaboration": "Beginner", "integrity": "Beginner", "dependability": "Advanced"},
+        needs, {"integrity": 0.9, "collaboration": 0.4, "dependability": 1.0},
+    )
+    assert [s.construct_id for s in result.skills[:3]] == ["integrity", "collaboration", "dependability"]
 
 
-def test_employee_skill_rows():
-    result = result_for(PERFECT, PERFECT, PERFECT)
-    assert to_employee_skill_rows(result) == [
-        {"skill": "Collaboration & Coordination", "level": "Advanced", "verified": True}
-    ]
+def test_one_skill_far_below_the_job_is_never_meets_needs():
+    """A good average must not hide it, e.g. an auditor whose answers showed no integrity."""
+    needs = required(**{c: "Advanced" for c in CONSTRUCTS})
+    levels = dict.fromkeys(CONSTRUCTS, "Advanced")
+    small = section({**levels, "integrity": "Intermediate"}, needs)
+    far = section({**levels, "integrity": None}, needs)
+    assert (small.score, small.status) == (96, "meets_needs")
+    assert (far.score, far.status) == (88, "some_gaps")

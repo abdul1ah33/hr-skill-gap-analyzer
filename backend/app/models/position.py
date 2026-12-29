@@ -48,6 +48,11 @@ class Position(Base):
         server_default="manual",
     )
 
+    # The O*NET occupation that gives the soft skill levels this job needs, and
+    # who chose it: "template", "manual" (HR) or "ai"
+    onet_code: Mapped[str | None] = mapped_column(String(10))
+    onet_source: Mapped[str | None] = mapped_column(String(10))
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow

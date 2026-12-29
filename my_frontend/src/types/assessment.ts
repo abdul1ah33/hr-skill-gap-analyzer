@@ -1,5 +1,7 @@
 // Matches backend/app/schemas/assessment.py
 
+import type { SoftSkillSection, SoftStatus } from "./softSkills";
+
 export type ProficiencyLevel = "Beginner" | "Intermediate" | "Advanced";
 
 export type AssessmentStatus =
@@ -109,6 +111,8 @@ export interface AssessmentPreview {
   estimated_minutes: number;
   seconds_per_question: number;
   max_violations: number;
+  soft_situations: number;
+  soft_minutes: number;
 }
 
 // ─── Results and history ─────────────────────────────────────────────────────
@@ -136,6 +140,8 @@ export interface AssessmentResult {
   applied_to_profile: boolean;
   scoring_version: string | null;
   skills: SkillResult[];
+  soft_status: SoftStatus | null;
+  soft_skills: SoftSkillSection | null;
 }
 
 export interface AssessmentSummary {
@@ -148,6 +154,7 @@ export interface AssessmentSummary {
   started_at: string | null;
   submitted_at: string | null;
   skill_count: number;
+  soft_status: SoftStatus | null;
 }
 
 export const FINISHED_STATUSES: AssessmentStatus[] = ["submitted", "expired", "terminated"];

@@ -215,7 +215,7 @@ class ConstructResult(BaseModel):
     mean_score: float
     tier_scores: dict[Tier, float]
     red_flags: int
-    proficiency: Proficiency
+    proficiency: Optional[Proficiency]  # None: not shown
     rule_applied: str
     patterns: list[BehaviorTag] = Field(default_factory=list)
     pattern_evidence: dict[str, list[str]] = Field(default_factory=dict)
@@ -234,7 +234,7 @@ class SoftSkillScoringResult(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Required levels, diagnostic report, gap section
+# Required levels and the section of the gap report
 # ---------------------------------------------------------------------------
 class RequiredLevel(BaseModel):
     construct_id: ConstructId
@@ -246,40 +246,28 @@ class RequiredLevel(BaseModel):
     rule: str
 
 
-class ImprovementArea(BaseModel):
+class SoftSkillEntry(BaseModel):
+    """One soft skill in the gap report."""
     construct_id: ConstructId
-    construct_name: str
-    onet_anchors: list[str]
-    assessed_level: Proficiency
+    name: str
+    definition: str
+    status: Literal["matched", "needs_improvement", "not_tested", "no_requirement"]
+    assessed_level: Optional[Proficiency] = None  # None and tested: the answers did not show it
     required_level: Optional[Proficiency] = None
-    pattern_codes: list[BehaviorTag] = Field(default_factory=list)
-    what_to_improve: str
-    why_it_matters: str
-    how_to_improve: list[str] = Field(..., min_length=3, max_length=3)
-    reflection_checkpoints: list[str]
-    evidence_item_ids: list[str]
+    assessed_behaviour: Optional[str] = None
+    required_behaviour: Optional[str] = None
+    pattern: Optional[str] = None
+    why_it_matters: Optional[str] = None
+    habits: list[str] = Field(default_factory=list)
+    assessed_at: Optional[datetime] = None
 
 
-class SoftSkillDiagnosticReport(BaseModel):
-    employee_id: int
-    scoring_version: str
-    strengths: list[ConstructId]
-    improvement_areas: list[ImprovementArea]
-    caveats: str
-
-
-class ConstructGap(BaseModel):
-    construct_id: ConstructId
-    construct_name: str
-    assessed_level: Proficiency
-    required_level: Optional[Proficiency] = None
-    status: Literal["matched", "needs_improvement", "no_requirement"]
-    required_level_provenance: Optional[RequiredLevel] = None
-
-
-class SoftSkillGapSection(BaseModel):
-    employee_id: int
-    scoring_version: str
+class SoftSkillSection(BaseModel):
+    """The soft skills section of the gap report, with its own score."""
+    score: Optional[int] = None
+    status: Optional[Literal["meets_needs", "some_gaps", "large_gaps"]] = None
+    tested: int
+    total: int
     occupation: Optional[str] = None
-    constructs: list[ConstructGap]
-    report: SoftSkillDiagnosticReport
+    skills: list[SoftSkillEntry]
+    note: str

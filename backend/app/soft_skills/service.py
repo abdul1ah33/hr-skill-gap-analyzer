@@ -1,87 +1,64 @@
 """
-Entry points for the rest of the backend: build a test form, and turn a submission
-into the soft-skills section of the gap analysis. No database access here; the
-caller passes the position data and stores the result.
+Which soft skills to test, and with which situations. No database access here.
+
+A test is short: SKILLS_PER_TEST skills with one situation per tier in TEST_TIERS.
+In a simulation this placed people as well as three situations for each of the 8
+skills, and clearly better than one situation for each of the 8.
 """
 from __future__ import annotations
 
-import logging
 import random
-from collections.abc import Iterable, Mapping, Sequence
-from typing import Optional
+from collections.abc import Collection, Mapping
+from datetime import datetime
+from functools import lru_cache
 
-from app.soft_skills.bank_builder import TIERS
+from app.soft_skills.bank import bank_by_id, load_bank
 from app.soft_skills.constructs import CONSTRUCTS
-from app.soft_skills.insights import build_gap_section
-from app.soft_skills.required_levels import (
-    Picker,
-    load_onet_levels,
-    load_overrides,
-    match_occupation,
-    required_levels_for_occupation,
-)
-from app.soft_skills.schemas import SJTItem, SoftSkillGapSection, SoftSkillSubmission
-from app.soft_skills.scoring import score_submission
+from app.soft_skills.schemas import SCORABLE_STATUSES, SJTItem
 
-logger = logging.getLogger(__name__)
+SKILLS_PER_TEST = 4
+TEST_TIERS = ("CrossFunctional", "Strategic")
+SITUATIONS_PER_TEST = SKILLS_PER_TEST * len(TEST_TIERS)
 
 
-def assemble_form(
-    bank: Iterable[SJTItem],
-    seed: int | str,
-    constructs: Optional[Sequence[str]] = None,
-    allow_unvalidated: bool = False,
+@lru_cache(maxsize=1)
+def item_bank() -> dict[str, SJTItem]:
+    return bank_by_id(load_bank())
+
+
+def choose_skills(demand: Mapping[str, float], last_tested: Mapping[str, datetime]) -> list[str]:
+    """
+    Skills never tested first, then the ones tested longest ago; among equals, the
+    ones the job needs most compared with other jobs. So the first test covers the
+    most important four and the next test the rest.
+    """
+    return sorted(
+        CONSTRUCTS,
+        key=lambda c: (
+            c in last_tested,
+            last_tested[c].timestamp() if c in last_tested else 0,
+            -demand.get(c, 0),
+        ),
+    )[:SKILLS_PER_TEST]
+
+
+def choose_items(
+    constructs: Collection[str],
+    seen: Collection[str],
+    rng: random.Random,
+    bank: Mapping[str, SJTItem] | None = None,
 ) -> list[SJTItem]:
-    """
-    One item per construct and tier (24 items for all 8 constructs), chosen at random
-    from SME_VALIDATED items (LINT_PASSED too when allow_unvalidated, e.g. for the pilot).
-    Items are shuffled so the same construct rarely appears twice in a row.
-    """
-    usable = {"SME_VALIDATED", "LINT_PASSED"} if allow_unvalidated else {"SME_VALIDATED"}
-    rng = random.Random(seed)
-    pool: dict[tuple[str, str], list[SJTItem]] = {}
-    for item in bank:
-        if item.status in usable:
-            pool.setdefault((item.construct_id, item.tier), []).append(item)
-
-    chosen, missing = [], []
-    for construct_id in constructs or list(CONSTRUCTS):
-        for tier in TIERS:
-            candidates = sorted(pool.get((construct_id, tier), []), key=lambda i: i.item_id)
-            if not candidates:
-                missing.append(f"{construct_id}/{tier}")
-                continue
-            chosen.append(rng.choice(candidates))
-    if missing:
-        raise ValueError(f"no usable items for: {', '.join(missing)}")
+    """One situation per skill and tier in random order, preferring ones not seen before."""
+    bank = item_bank() if bank is None else bank
+    chosen = []
+    for construct_id in constructs:
+        for tier in TEST_TIERS:
+            pool = [
+                i for i in bank.values()
+                if i.construct_id == construct_id and i.tier == tier and i.status in SCORABLE_STATUSES
+            ]
+            if not pool:
+                raise ValueError(f"no usable situations for {construct_id}/{tier}")
+            chosen.append(rng.choice([i for i in pool if i.item_id not in seen] or pool))
     rng.shuffle(chosen)
     return chosen
-
-
-def evaluate_soft_skills(
-    submission: SoftSkillSubmission,
-    bank: Mapping[str, SJTItem],
-    position_title: str,
-    position_level: Optional[str] = None,
-    position_description: Optional[str] = None,
-    picker: Optional[Picker] = None,
-    overrides: Optional[Mapping[str, str]] = None,
-    table: Optional[Mapping] = None,
-) -> SoftSkillGapSection:
-    """Score the submission and compare it with the position's O*NET-derived levels."""
-    result = score_submission(submission, bank)
-    table = table or load_onet_levels()
-    match = match_occupation(
-        position_title,
-        table,
-        picker=picker,
-        overrides=load_overrides() if overrides is None else overrides,
-        description=position_description,
-    )
-    required = {}
-    if match is None:
-        logger.warning("No O*NET occupation for %r; soft skills reported without required levels", position_title)
-    else:
-        seniority = " ".join(x for x in (position_level, position_title) if x)
-        required = required_levels_for_occupation(match.soc_code, table, seniority=seniority)
-    return build_gap_section(result, required, occupation=match.title if match else None)
