@@ -25,6 +25,14 @@ See also: [Architecture](architecture.md) | [API Reference](api.md) | [Assessmen
 | `npm run preview` | Serve the production build |
 | `npm run lint` | Run ESLint |
 
+### Languages
+
+English and Arabic, chosen with the button in the header (`src/components/LanguageButton.tsx`) and remembered in the browser. Changing it reloads the page.
+
+- `t("English text")` from `src/lib/i18n.ts` shows a text of the website. The English text is the key; its Arabic is in `src/locales/ar.json`. After adding a text, run `npm run check:translations`.
+- `tn(name)` from `src/lib/names.ts` shows the name of a skill, position or department; these translations come from the backend.
+- Use `ms-`, `me-`, `ps-`, `pe-`, `text-start` and `text-end` instead of left and right, so the page also works from right to left.
+
 ### Path aliases
 
 `vite.config.ts` maps both `@/` and `src/` to `my_frontend/src/` (used by shadcn components).

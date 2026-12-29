@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { t } from "../lib/i18n";
 import FormField from "./FormField";
 import PasswordFields from "./PasswordFields";
 import { getErrorMessage } from "../lib/apiError";
@@ -32,7 +33,7 @@ export default function ChangePasswordForm() {
       setConfirmation("");
       setDone(true);
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to change the password."));
+      setError(getErrorMessage(err, t("Failed to change the password.")));
     } finally {
       setSaving(false);
     }
@@ -48,17 +49,17 @@ export default function ChangePasswordForm() {
       }}
     >
       <h2 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-        Change password
+        {t("Change password")}
       </h2>
       <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
-        You stay signed in here and are signed out on every other device.
+        {t("You stay signed in here and are signed out on every other device.")}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 max-w-sm space-y-4">
-        <FormField label="Current password">
+        <FormField label={t("Current password")}>
           <Input
             type="password"
-            aria-label="Current password"
+            aria-label={t("Current password")}
             autoComplete="current-password"
             required
             value={current}
@@ -75,10 +76,10 @@ export default function ChangePasswordForm() {
         />
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {done && <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">Password changed.</p>}
+        {done && <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{t("Password changed.")}</p>}
 
         <Button type="submit" disabled={saving || password !== confirmation} className="rounded-xl px-4 py-2">
-          {saving ? "Saving..." : "Change password"}
+          {saving ? t("Saving...") : t("Change password")}
         </Button>
       </form>
     </section>

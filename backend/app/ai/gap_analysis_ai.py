@@ -100,6 +100,10 @@ CRITICAL RULES:
 8. UPSKILL PATHWAYS ORDERING: `matched_via` is the name the employee's own skill has. Output all gaps provided in the input, prioritizing "Essential" skills first, then "Optional". If there are many gaps, output a maximum of 8. NEVER hallucinate or invent skills that are not explicitly present in the `needs_improvement` or `unmatched` input arrays.
 """
 
+ARABIC_INSTRUCTION = """
+LANGUAGE: Write `managerial_summary`, `tactical_steps`, `estimated_timeline`, `suggested_resources`, `leverage_evaluation` and `core_strengths` in clear Modern Standard Arabic for an HR manager. Always write "الموظف", never "المرشح". Levels are مبتدئ (Beginner), متوسط (Intermediate) and متقدم (Advanced); an Essential skill is "أساسية", an Optional one "اختيارية". Keep the real titles of books, certifications and platforms in their original language. Use the digits 0-9. Copy every `skill` name exactly as it is in the input, in English; `gap_type` and `priority` also stay in English.
+"""
+
 # LLM model version
 TARGET_MODEL = "gemini-3.5-flash-lite"
 
@@ -135,6 +139,8 @@ def generate_gap_report(
     api_key: str,
     industry: Optional[str] = None,
     company_name: Optional[str] = None,
+    language: str = "en",
+    arabic_names: Optional[dict[str, str]] = None,
 ) -> Optional[dict]:
     """
     Generates a structured, actionable gap analysis report using Gemini.
@@ -145,6 +151,8 @@ def generate_gap_report(
         api_key (str): The Google Generative AI API Key.
         industry (str, optional): The client's industry (e.g. "port"), from organization settings.
         company_name (str, optional): The client's company name, from organization settings.
+        language (str): "en" or "ar", the language of the texts. Skill names stay as given.
+        arabic_names (dict, optional): Arabic names for the job and skills, to use in Arabic texts.
 
     Returns:
         Optional[dict]: A validated dictionary conforming to the GapAnalysisReport 
@@ -162,10 +170,15 @@ def generate_gap_report(
         f"Pre-computed Skill Diff Data:\n{json.dumps(skill_diff, indent=2)}\n\n"
         "Please generate the Gap Analysis Report based strictly on the provided schema."
     )
+    if language == "ar" and arabic_names:
+        prompt += (
+            "\n\nInside the Arabic sentences, call the job and the skills by these names:\n"
+            + json.dumps(arabic_names, ensure_ascii=False, indent=2)
+        )
 
     # Configure the payload parameters and enforce structured output natively
     config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
+        system_instruction=SYSTEM_INSTRUCTION + (ARABIC_INSTRUCTION if language == "ar" else ""),
         temperature=0.2,       # <-- THE COMPROMISE: Low enough for strict logic, high enough for natural language
         top_k=40,              # <-- Standard default: Allows slight vocabulary variance
         seed=42,               # <-- Keeps the mathematical foundation anchored

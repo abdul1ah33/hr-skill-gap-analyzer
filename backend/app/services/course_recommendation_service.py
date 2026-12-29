@@ -18,7 +18,10 @@ from app.models.employee import Employee
 from app.schemas.course_recommendation import CourseRecommendationResponse
 from app.services.gap_analysis_service import SkillGapService
 from app.services.skill_comparison_service import SkillComparisonService
+from app.services.translation_service import Language, find_translations
 from app.utils.course_levels import course_for_level, course_series
+
+ARABIC_LEVELS = {"Beginner": "المبتدئ", "Intermediate": "المتوسط", "Advanced": "المتقدم"}
 
 
 class CourseRecommendationService:
@@ -43,6 +46,7 @@ class CourseRecommendationService:
         db: Session,
         employee_id: int,
         api_key: str,
+        language: Language = "en",
     ) -> dict | None:
         """
         Returns None when the AI call fails.
@@ -57,7 +61,7 @@ class CourseRecommendationService:
             raise ValueError(f"Employee with id={employee_id} does not have a position.")
 
         job_title = employee.position.title
-        report = self.gap_service.current_report(db, employee)
+        report = self.gap_service.current_report(db, employee, language)
         if report is not None:
             skill_diff = report.skill_diff
             reconciled = report.gap_analysis.get("reconciled_skills", [])
@@ -81,7 +85,7 @@ class CourseRecommendationService:
         if report is not None and report.courses and report.courses_hash == catalog_hash:
             return report.courses
 
-        answer = self._ask(job_title, skill_diff, reconciled, current, api_key)
+        answer = self._ask(job_title, skill_diff, reconciled, current, api_key, language)
         if answer is None:
             return None
         matches = answer["recommended_courses"]
@@ -97,17 +101,20 @@ class CourseRecommendationService:
                 ]
                 for category, entries in skill_diff.items()
             }
-            answer = self._ask(job_title, remaining, reconciled, ended, api_key)
+            answer = self._ask(job_title, remaining, reconciled, ended, api_key, language)
             if answer is None:
                 return None
             matches = matches + answer["recommended_courses"]
             unaddressed = answer["unaddressed_gaps"]
 
+        arabic_names = (
+            find_translations(db, [entry["skill"] for entry in gaps.values()]) if language == "ar" else None
+        )
         result = {
             "employee_id": employee_id,
             "job_title": job_title,
             "summary": build_summary(len(gaps) - len(unaddressed), len(gaps)),
-            "recommended_courses": self._at_the_right_level(matches, gaps, courses),
+            "recommended_courses": self._at_the_right_level(matches, gaps, courses, arabic_names),
             "unaddressed_gaps": unaddressed,
         }
 
@@ -138,6 +145,7 @@ class CourseRecommendationService:
         reconciled: list[dict],
         courses: list[Course],
         api_key: str,
+        language: Language,
     ) -> dict | None:
         return recommend_courses(
             analysis_result={
@@ -156,6 +164,7 @@ class CourseRecommendationService:
                 for course in courses
             ],
             api_key=api_key,
+            language=language,
         )
 
     @staticmethod
@@ -163,10 +172,12 @@ class CourseRecommendationService:
         matches: list[dict],
         gaps: dict[str, dict],
         courses: dict[int, Course],
+        arabic_names: dict[str, str] | None = None,
     ) -> list[dict]:
         """
         Replace a course by the one in its series that fits the employee's
         level, separately for each skill, and merge what ends up the same.
+        With arabic_names, the reasons written here are in Arabic.
         """
         series = course_series({course_id: course.title for course_id, course in courses.items()})
         entries: dict[int, dict] = {}
@@ -182,7 +193,12 @@ class CourseRecommendationService:
 
                 if picked_id in series:
                     course_id = course_for_level(series[picked_id], level)
-                if course_id != picked_id:
+                if course_id != picked_id and arabic_names is not None:
+                    justification = (
+                        f"تغطي مهارة \"{arabic_names.get(skill, skill)}\" وهي نقطة البداية المناسبة في هذه السلسلة "
+                        + (f"لمن هو في المستوى {ARABIC_LEVELS[level]}." if level != "None" else "لمن يبدأ من الصفر.")
+                    )
+                elif course_id != picked_id:
                     justification = (
                         f"Covers {skill} and is the right starting point in this course series "
                         + (f"for someone at {level} level." if level != "None" else "for someone new to it.")

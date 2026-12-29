@@ -28,6 +28,10 @@ RETRY_DELAY_SECONDS = 2
 PRIORITY_ORDER = {"Essential": 0, "Optional": 1}
 FIT_STRENGTH_ORDER = {"Direct Match": 0, "Strong Partial Match": 1}
 
+ARABIC_INSTRUCTION = """
+LANGUAGE: Write every `justification` and `reason` in clear Modern Standard Arabic, with the skill names inside those sentences in Arabic too. Skill names in `addressed_gaps` and `skill` are still copied exactly from the input.
+"""
+
 SYSTEM_INSTRUCTION = """You are a strict, precision-focused Enterprise HR Training Matcher.
 Your job is to map an employee's ACTUAL skill gaps to genuinely suitable internal training courses from a CLOSED-WORLD course catalog.
 
@@ -578,6 +582,7 @@ def recommend_courses(
     courses_catalog: List[dict],
     api_key: str,
     model_name: str = TARGET_MODEL,
+    language: str = "en",
 ) -> Optional[dict]:
     """
     Matches an employee's actual skill gaps against a closed-world course catalog
@@ -589,6 +594,7 @@ def recommend_courses(
         courses_catalog (List[dict]): Authoritative list of training course dicts.
         api_key (str): Google Generative AI API Key.
         model_name (str): Gemini model identifier (defaults to TARGET_MODEL).
+        language (str): "en" or "ar", the language of the justifications and reasons.
 
     Returns:
         Optional[dict]: Validated dictionary conforming to CourseRecommendationReport,
@@ -666,7 +672,7 @@ def recommend_courses(
     )
 
     config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
+        system_instruction=SYSTEM_INSTRUCTION + (ARABIC_INSTRUCTION if language == "ar" else ""),
         temperature=0.0,
         top_p=1.0,
         seed=42,

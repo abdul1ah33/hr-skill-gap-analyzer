@@ -29,6 +29,7 @@ from app.services.question_bank_import_service import (
     QuestionBankImportService,
     default_bank_files,
 )
+from app.services.translation_service import import_translation_files
 
 
 def parse_args() -> argparse.Namespace:
@@ -58,6 +59,7 @@ def main() -> int:
         if args.dry_run:
             session.rollback()
         else:
+            import_translation_files(session)
             session.commit()
     except QuestionBankImportError as err:
         session.rollback()

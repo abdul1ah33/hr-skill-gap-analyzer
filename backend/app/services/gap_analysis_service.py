@@ -12,6 +12,7 @@ from app.models.employee import Employee
 from app.models.gap_report import GapReport
 from app.services.readiness import LEVEL_POINTS, SCORING_VERSION, calculate_readiness
 from app.services.skill_comparison_service import SkillComparisonService
+from app.services.translation_service import Language, find_translations
 
 
 # Rule 8 of the prompt in gap_analysis_ai.py
@@ -37,7 +38,9 @@ class SkillGapService:
         5. save the report
 
     A saved report is returned again until the skills, the position or the
-    organization change, or a new one is asked for (refresh).
+    organization change, or a new one is asked for (refresh). In another
+    language only the text is written again: the matches and the score are the
+    same in both.
     """
 
     def __init__(self):
@@ -49,6 +52,7 @@ class SkillGapService:
         employee_id: int,
         api_key: str,
         refresh: bool = False,
+        language: Language = "en",
     ) -> dict:
         """
         Returns employee_id, job_title, skill_diff, gap_analysis (None when
@@ -85,9 +89,13 @@ class SkillGapService:
 
         input_hash = self._input_hash(job_title, skill_diff, industry, company_name)
 
-        if not refresh:
-            saved = self._latest_report(db, employee_id)
-            if saved is not None and saved.input_hash == input_hash:
+        # The newest report in any language decides which skills are the same
+        newest = None if refresh else self._latest_report(db, employee_id)
+        if newest is not None and newest.input_hash != input_hash:
+            newest = None
+        if newest is not None:
+            saved = self._latest_report(db, employee_id, language)
+            if saved is not None and saved.input_hash == input_hash and saved.skill_diff == newest.skill_diff:
                 return self._response(saved)
 
         def write_report(diff: dict) -> dict | None:
@@ -97,7 +105,11 @@ class SkillGapService:
                 api_key=api_key,
                 industry=industry,
                 company_name=company_name,
+                language=language,
+                arabic_names=arabic_names,
             )
+
+        arabic_names = self._arabic_names(db, job_title, skill_diff) if language == "ar" else None
 
         no_report = {
             "employee_id": employee_id,
@@ -107,14 +119,17 @@ class SkillGapService:
             "generated_at": None,
         }
 
-        same_skills = match_same_skills(
-            job_title=job_title,
-            required_skills=[
-                entry["skill"] for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]
-            ],
-            employee_skills=[entry["skill"] for entry in skill_diff["additional_skills"]],
-            api_key=api_key,
-        )
+        if newest is not None:
+            same_skills = newest.gap_analysis["reconciled_skills"]
+        else:
+            same_skills = match_same_skills(
+                job_title=job_title,
+                required_skills=[
+                    entry["skill"] for entry in skill_diff["needs_improvement"] + skill_diff["unmatched"]
+                ],
+                employee_skills=[entry["skill"] for entry in skill_diff["additional_skills"]],
+                api_key=api_key,
+            )
         # Without this step the score could be far too low
         if same_skills is None:
             return no_report
@@ -144,6 +159,7 @@ class SkillGapService:
         report = GapReport(
             employee_id=employee_id,
             job_title=job_title,
+            language=language,
             input_hash=input_hash,
             readiness_score=readiness.score,
             readiness_status=readiness.status,
@@ -155,7 +171,7 @@ class SkillGapService:
 
         return self._response(report)
 
-    def current_report(self, db: Session, employee: Employee) -> GapReport | None:
+    def current_report(self, db: Session, employee: Employee, language: Language = "en") -> GapReport | None:
         """The saved report, if the skills, position and organization are still the same."""
         skill_diff = self.comparison_service.compare_employee_to_position(db=db, employee_id=employee.id)
         organization = get_organization(db)
@@ -165,16 +181,24 @@ class SkillGapService:
             organization.industry if organization else None,
             organization.name if organization else None,
         )
-        saved = self._latest_report(db, employee.id)
+        saved = self._latest_report(db, employee.id, language)
         return saved if saved is not None and saved.input_hash == input_hash else None
 
     @staticmethod
-    def _latest_report(db: Session, employee_id: int) -> GapReport | None:
+    def _latest_report(db: Session, employee_id: int, language: Language | None = None) -> GapReport | None:
+        query = db.query(GapReport).filter(GapReport.employee_id == employee_id)
+        if language is not None:
+            query = query.filter(GapReport.language == language)
         return (
-            db.query(GapReport)
-            .filter(GapReport.employee_id == employee_id)
-            .order_by(GapReport.created_at.desc(), GapReport.id.desc())
+            query.order_by(GapReport.created_at.desc(), GapReport.id.desc())
             .first()
+        )
+
+    @staticmethod
+    def _arabic_names(db: Session, job_title: str, skill_diff: dict) -> dict[str, str]:
+        """So the text uses the same Arabic names as the rest of the app."""
+        return find_translations(
+            db, [job_title, *(entry["skill"] for entries in skill_diff.values() for entry in entries)],
         )
 
     @staticmethod

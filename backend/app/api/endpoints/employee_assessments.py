@@ -16,6 +16,7 @@ from app.schemas.assessment import (
     AssignAssessmentRequest,
 )
 from app.services.assessment_service import AssessmentService
+from app.services.translation_service import Language, get_language, localize
 
 router = APIRouter(dependencies=[Depends(get_current_hr)])
 
@@ -67,5 +68,7 @@ def start_on_behalf(
     db: Session = Depends(get_db),
     hr_user: User = Depends(get_current_hr),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return service.start_on_behalf(db, hr_user, employee_id, assessment_id, session_token)
+    session = service.start_on_behalf(db, hr_user, employee_id, assessment_id, session_token)
+    return localize(db, session, language)

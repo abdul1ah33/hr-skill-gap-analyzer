@@ -6,7 +6,7 @@ pytestmark = pytest.mark.integration
 
 def test_database_is_migrated_to_head(db):
     version = db.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "f4a8c1e6b935"
+    assert version == "a9d3e5f71c28"
 
 
 def test_health_endpoint(client):

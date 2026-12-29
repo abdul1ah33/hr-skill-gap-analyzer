@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 
 import { Button } from "@/components/ui/button";
@@ -57,7 +59,7 @@ function DepartmentsPage() {
 
   async function handleDelete(departmentId: number) {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this department?"
+      t("Are you sure you want to delete this department?")
     );
 
     if (!confirmed) {
@@ -69,14 +71,14 @@ function DepartmentsPage() {
       await loadDepartments();
     } catch (error) {
       console.error("Failed to delete department:", error);
-      alert(getErrorMessage(error, "Failed to delete department."));
+      alert(getErrorMessage(error, t("Failed to delete department.")));
     }
   }
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading...</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading...")}</div>
       </div>
     );
   }
@@ -86,10 +88,10 @@ function DepartmentsPage() {
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-          Departments
+          {t("Departments")}
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          {departments.length} departments
+          {t("{{count}} departments", { count: departments.length })}
         </p>
       </div>
 
@@ -103,11 +105,11 @@ function DepartmentsPage() {
         }}
       >
         <h2 className="mb-4 text-base font-semibold" style={{ color: "var(--foreground)" }}>
-          Add Department
+          {t("Add Department")}
         </h2>
         <div className="flex items-center gap-3">
           <Input
-            placeholder="Department name"
+            placeholder={t("Department name")}
             value={name}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
@@ -122,7 +124,7 @@ function DepartmentsPage() {
             style={{ background: "linear-gradient(135deg, var(--primary), #a78bfa)", border: "none" }}
           >
             <Plus style={{ width: "16px", height: "16px" }} />
-            {creating ? "Adding..." : "Add Department"}
+            {creating ? t("Adding...") : t("Add Department")}
           </Button>
         </div>
       </div>
@@ -141,14 +143,14 @@ function DepartmentsPage() {
           style={{ borderBottom: "1px solid var(--border)" }}
         >
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Existing Departments
+            {t("Existing Departments")}
           </h2>
         </div>
 
         {departments.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16">
             <Building2 style={{ width: "40px", height: "40px", color: "var(--border)" }} />
-            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No departments found.</p>
+            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No departments found.")}</p>
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>
@@ -165,7 +167,7 @@ function DepartmentsPage() {
                     <Building2 style={{ width: "16px", height: "16px", color: "var(--primary)" }} />
                   </div>
                   <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                    {department.name}
+                    {tn(department.name)}
                   </p>
                 </div>
 
@@ -173,7 +175,7 @@ function DepartmentsPage() {
                   type="button"
                   onClick={() => handleDelete(department.id)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10"
-                  title="Delete department"
+                  title={t("Delete department")}
                 >
                   <Trash2 style={{ width: "15px", height: "15px", color: "var(--destructive)" }} />
                 </button>

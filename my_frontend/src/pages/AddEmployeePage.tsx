@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorCode, getErrorMessage } from "../lib/apiError";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -73,7 +75,7 @@ function AddEmployeePage() {
       .toLowerCase();
 
     if (extension !== ".pdf" && extension !== ".docx") {
-      setResumeError("Only PDF and DOCX files are supported.");
+      setResumeError(t("Only PDF and DOCX files are supported."));
       return;
     }
 
@@ -96,7 +98,7 @@ function AddEmployeePage() {
         state: { skillsNotChecked: !result.skills_checked },
       });
     } catch (error) {
-      setResumeError(getErrorMessage(error, "Failed to process the resume."));
+      setResumeError(getErrorMessage(error, t("Failed to process the resume.")));
       if (getErrorCode(error) === "RESUME_EMAIL_REQUIRED") setResumeWithoutEmail(file);
     } finally {
       setUploadingResume(false);
@@ -119,7 +121,7 @@ function AddEmployeePage() {
 
       navigate("/employees");
     } catch (error) {
-      setFormError(getErrorMessage(error, "Failed to create the employee."));
+      setFormError(getErrorMessage(error, t("Failed to create the employee.")));
     }
   }
 
@@ -136,16 +138,16 @@ function AddEmployeePage() {
         }}
       >
         <ArrowLeft style={{ width: "15px", height: "15px" }} />
-        Back to Employees
+        {t("Back to Employees")}
       </Link>
 
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-          Add Employee
+          {t("Add Employee")}
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          Create a new employee record manually or import from a resume
+          {t("Create a new employee record manually or import from a resume")}
         </p>
       </div>
 
@@ -159,22 +161,22 @@ function AddEmployeePage() {
       >
         <div>
           <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-            Import from Resume
+            {t("Import from Resume")}
           </p>
           <p className="mt-0.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
-            Upload a PDF or DOCX file. Its skills are compared with the position you choose.
+            {t("Upload a PDF or DOCX file. Its skills are compared with the position you choose.")}
           </p>
           <select
-            aria-label="Position for the resume"
+            aria-label={t("Position for the resume")}
             value={resumePositionId}
             onChange={(event) => setResumePositionId(event.target.value)}
             disabled={uploadingResume}
             className="mt-3 h-[38px] w-full max-w-sm rounded-xl border border-border bg-card px-3 text-sm text-foreground"
           >
-            <option value="">Use the job title in the resume</option>
+            <option value="">{t("Use the job title in the resume")}</option>
             {positions.map((position) => (
               <option key={position.id} value={position.id}>
-                {position.title}
+                {tn(position.title)}
               </option>
             ))}
           </select>
@@ -191,7 +193,7 @@ function AddEmployeePage() {
           }}
         >
           <FileUp style={{ width: "16px", height: "16px" }} />
-          {uploadingResume ? "Processing..." : "Upload Resume"}
+          {uploadingResume ? t("Processing...") : t("Upload Resume")}
         </label>
 
         <input
@@ -217,14 +219,14 @@ function AddEmployeePage() {
             >
               <Input
                 type="email"
-                aria-label="Employee's email"
+                aria-label={t("Employee's email")}
                 required
                 value={resumeEmail}
                 onChange={(event) => setResumeEmail(event.target.value)}
-                placeholder="Employee's email"
+                placeholder={t("Employee's email")}
                 className="rounded-xl"
               />
-              <Button type="submit" className="rounded-xl">Import</Button>
+              <Button type="submit" className="rounded-xl">{t("Import")}</Button>
             </form>
           )}
         </div>
@@ -242,7 +244,7 @@ function AddEmployeePage() {
         <div className="flex items-center gap-3 mb-6">
           <UserPlus style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Employee Information
+            {t("Employee Information")}
           </h2>
         </div>
 
@@ -250,13 +252,13 @@ function AddEmployeePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                First Name
+                {t("First Name")}
               </label>
               <FormField error={errors.first_name?.message}>
                 <Input
                   type="text"
                   {...register("first_name")}
-                  placeholder="e.g. John"
+                  placeholder={t("e.g. John")}
                   className="rounded-xl"
                   style={{ border: "1px solid var(--border)", background: "var(--muted)" }}
                 />
@@ -265,13 +267,13 @@ function AddEmployeePage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Last Name
+                {t("Last Name")}
               </label>
               <FormField error={errors.last_name?.message}>
                 <Input
                   type="text"
                   {...register("last_name")}
-                  placeholder="e.g. Doe"
+                  placeholder={t("e.g. Doe")}
                   className="rounded-xl"
                   style={{ border: "1px solid var(--border)", background: "var(--muted)" }}
                 />
@@ -281,13 +283,13 @@ function AddEmployeePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Email Address
+              {t("Email Address")}
             </label>
             <FormField error={errors.email?.message}>
               <Input
                 type="email"
                 {...register("email")}
-                placeholder="e.g. john.doe@company.com"
+                placeholder={t("e.g. john.doe@company.com")}
                 className="rounded-xl"
                 style={{ border: "1px solid var(--border)", background: "var(--muted)" }}
               />
@@ -296,7 +298,7 @@ function AddEmployeePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Phone Number
+              {t("Phone Number")}
             </label>
             <FormField error={errors.phone?.message}>
               <Input
@@ -312,7 +314,7 @@ function AddEmployeePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Department
+                {t("Department")}
               </label>
               <FormField error={errors.department_id?.message}>
                 <select
@@ -331,10 +333,10 @@ function AddEmployeePage() {
                     height: "38px",
                   }}
                 >
-                  <option value="">No Department</option>
+                  <option value="">{t("No Department")}</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
-                      {department.name}
+                      {tn(department.name)}
                     </option>
                   ))}
                 </select>
@@ -343,7 +345,7 @@ function AddEmployeePage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Position
+                {t("Position")}
               </label>
               <FormField error={errors.position_id?.message}>
                 <select
@@ -357,10 +359,10 @@ function AddEmployeePage() {
                     height: "38px",
                   }}
                 >
-                  <option value="">Select Position</option>
+                  <option value="">{t("Select Position")}</option>
                   {positions.map((position) => (
                     <option key={position.id} value={position.id}>
-                      {position.title}
+                      {tn(position.title)}
                     </option>
                   ))}
                 </select>
@@ -378,7 +380,7 @@ function AddEmployeePage() {
               style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
             >
               <UserPlus style={{ width: "16px", height: "16px" }} />
-              {isSubmitting ? "Creating..." : "Create Employee"}
+              {isSubmitting ? t("Creating...") : t("Create Employee")}
             </Button>
           </div>
         </form>

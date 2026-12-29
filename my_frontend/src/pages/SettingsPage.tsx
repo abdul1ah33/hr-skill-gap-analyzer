@@ -1,14 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { Sun, Moon, Monitor, LogOut, Settings as SettingsIcon, User } from "lucide-react";
 
+import { t } from "../lib/i18n";
 import ChangePasswordForm from "../components/ChangePasswordForm";
 import { useTheme, type Theme } from "../contexts/theme";
 import { logout } from "../lib/auth";
 
 const themeOptions: { value: Theme; label: string; description: string; icon: React.ElementType }[] = [
-  { value: "light", label: "Light", description: "Bright background, dark text", icon: Sun },
-  { value: "dark", label: "Dark", description: "Dark background, easy on the eyes", icon: Moon },
-  { value: "system", label: "System", description: "Match your device setting", icon: Monitor },
+  { value: "light", label: t("Light"), description: t("Bright background, dark text"), icon: Sun },
+  { value: "dark", label: t("Dark"), description: t("Dark background, easy on the eyes"), icon: Moon },
+  { value: "system", label: t("System"), description: t("Match your device setting"), icon: Monitor },
 ];
 
 function SettingsPage() {
@@ -32,10 +33,10 @@ function SettingsPage() {
         </div>
         <div>
           <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-            Settings
+            {t("Settings")}
           </h1>
           <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-            Manage how the app looks and your account
+            {t("Manage how the app looks and your account")}
           </p>
         </div>
       </div>
@@ -50,10 +51,10 @@ function SettingsPage() {
         }}
       >
         <h2 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-          Appearance
+          {t("Appearance")}
         </h2>
         <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
-          Choose how the HR Skill Gap platform looks on this device.
+          {t("Choose how the HR Skill Gap platform looks on this device.")}
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -64,7 +65,7 @@ function SettingsPage() {
               <button
                 key={option.value}
                 onClick={() => setTheme(option.value)}
-                className="flex flex-col items-start gap-2 rounded-xl p-4 text-left transition-all duration-150"
+                className="flex flex-col items-start gap-2 rounded-xl p-4 text-start transition-all duration-150"
                 style={{
                   background: isActive ? "var(--accent)" : "var(--background)",
                   border: isActive ? "1.5px solid var(--primary)" : "1px solid var(--border)",
@@ -110,10 +111,10 @@ function SettingsPage() {
         }}
       >
         <h2 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-          Account
+          {t("Account")}
         </h2>
         <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
-          Your session on this device.
+          {t("Your session on this device.")}
         </p>
 
         <div
@@ -128,10 +129,10 @@ function SettingsPage() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-              HR Manager
+              {t("HR Manager")}
             </p>
             <p className="truncate text-xs" style={{ color: "var(--muted-foreground)" }}>
-              Administrator
+              {t("Administrator")}
             </p>
           </div>
           <button
@@ -140,7 +141,7 @@ function SettingsPage() {
             style={{ color: "var(--destructive)" }}
           >
             <LogOut style={{ width: "14px", height: "14px" }} />
-            Log out
+            {t("Log out")}
           </button>
         </div>
       </section>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, Clock, MonitorSmartphone, ShieldAlert } from "lucide-react";
 
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { useAssessmentSecurity } from "../hooks/assessment/useAssessmentSecurity";
@@ -51,7 +53,7 @@ export default function AssessmentPage() {
   const questions: FlatQuestion[] = useMemo(
     () =>
       detail?.skills.flatMap((skill) =>
-        skill.questions.map((question) => ({ skillName: skill.skill_name, question }))
+        skill.questions.map((question) => ({ skillName: tn(skill.skill_name), question }))
       ) ?? [],
     [detail]
   );
@@ -208,9 +210,9 @@ export default function AssessmentPage() {
   // ─── Screens ──────────────────────────────────────────────────────────────
   if (fatalError) {
     return (
-      <CenteredMessage icon={<AlertTriangle className="h-8 w-8 text-destructive" />} title="Can't open this test">
+      <CenteredMessage icon={<AlertTriangle className="h-8 w-8 text-destructive" />} title={t("Can't open this test")}>
         <p className="text-sm text-muted-foreground">{fatalError}</p>
-        <Button className="mt-6" onClick={() => navigate(-1)}>Go back</Button>
+        <Button className="mt-6" onClick={() => navigate(-1)}>{t("Go back")}</Button>
       </CenteredMessage>
     );
   }
@@ -230,7 +232,7 @@ export default function AssessmentPage() {
 
   const current = questions[index];
   if (!detail || !current) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading...</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">{t("Loading...")}</div>;
   }
 
   const selected = answers[current.question.question_id] ?? null;
@@ -244,17 +246,17 @@ export default function AssessmentPage() {
         <div className="mb-6 flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">
-              Part 1: Job skills{detail.administered_by === "hr_on_behalf" ? " · run by HR" : ""}
+              {t("Part 1: Job skills")}{detail.administered_by === "hr_on_behalf" ? ` · ${t("run by HR")}` : ""}
             </p>
-            <h1 className="text-2xl font-bold tracking-tight">{detail.position_title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{tn(detail.position_title)}</h1>
           </div>
-          <div className="flex items-center gap-6 text-right">
+          <div className="flex items-center gap-6 text-end">
             <div>
-              <p className="text-sm text-muted-foreground">Total time left</p>
+              <p className="text-sm text-muted-foreground">{t("Total time left")}</p>
               <p className="text-lg font-semibold tabular-nums">{formatClock(overallRemaining)}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Question</p>
+              <p className="text-sm text-muted-foreground">{t("Question")}</p>
               <p className="text-lg font-semibold">
                 {index + 1} <span className="text-muted-foreground">/ {questions.length}</span>
               </p>
@@ -271,7 +273,7 @@ export default function AssessmentPage() {
           <div className="mb-6 flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4">
             <ShieldAlert className="h-5 w-5 text-destructive" />
             <p className="text-sm">
-              Violation {violations} of {maxViolations}. Leaving the test again may end it.
+              {t("Violation {{number}} of {{limit}}. Leaving the test again may end it.", { number: violations, limit: maxViolations ?? 0 })}
             </p>
           </div>
         )}
@@ -281,7 +283,7 @@ export default function AssessmentPage() {
           <div className="flex items-center gap-3 rounded-xl border bg-card px-6 py-4 shadow-sm">
             <Clock className="h-5 w-5 text-primary" />
             <div>
-              <p className="text-xs text-muted-foreground">Time for this question</p>
+              <p className="text-xs text-muted-foreground">{t("Time for this question")}</p>
               <p className={`text-2xl font-bold tabular-nums ${timeRemaining <= 10 ? "text-destructive" : ""}`}>
                 {formatClock(timeRemaining)}
               </p>
@@ -295,10 +297,10 @@ export default function AssessmentPage() {
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <span className="capitalize">{current.skillName}</span>
               <span className={`rounded-full px-2 py-0.5 text-xs ${levelClasses[current.question.proficiency_level]}`}>
-                {current.question.proficiency_level}
+                {t(current.question.proficiency_level)}
               </span>
             </div>
-            <h2 className="whitespace-pre-wrap text-xl font-semibold leading-relaxed">
+            <h2 dir="auto" className="whitespace-pre-wrap text-xl font-semibold leading-relaxed">
               {current.question.question_text}
             </h2>
           </CardHeader>
@@ -312,7 +314,7 @@ export default function AssessmentPage() {
                     key={option.id}
                     type="button"
                     onClick={() => handleSelect(current.question, option.id)}
-                    className={`flex w-full items-center gap-4 rounded-xl border p-4 text-left transition hover:bg-muted/50 ${
+                    className={`flex w-full items-center gap-4 rounded-xl border p-4 text-start transition hover:bg-muted/50 ${
                       isSelected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"
                     }`}
                   >
@@ -322,7 +324,7 @@ export default function AssessmentPage() {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold">
                       {OPTION_LETTERS[optionIndex]}
                     </span>
-                    <span className="whitespace-pre-wrap text-sm leading-relaxed">{option.text}</span>
+                    <span dir="auto" className="flex-1 whitespace-pre-wrap text-start text-sm leading-relaxed">{option.text}</span>
                   </button>
                 );
               })}
@@ -335,10 +337,10 @@ export default function AssessmentPage() {
             <div className="mt-8 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <AlertTriangle className="h-4 w-4" />
-                <span>Answers are saved automatically. You can't go back.</span>
+                <span>{t("Answers are saved automatically. You can't go back.")}</span>
               </div>
               <Button size="lg" disabled={selected === null || submitting} onClick={goNext}>
-                {submitting ? "Submitting..." : isLast ? "Finish part 1" : "Next Question"}
+                {submitting ? t("Submitting...") : isLast ? t("Finish part 1") : t("Next Question")}
               </Button>
             </div>
           </CardContent>
@@ -373,16 +375,18 @@ function CenteredMessage({
 /** Shown while another device or user holds the test. */
 function BlockedScreen({ blocked, onRetry }: { blocked: Blocked; onRetry: () => void }) {
   const { timeRemaining } = useAssessmentTimer({ deadline: blocked.retryAt, onExpire: () => undefined });
-  const holder = blocked.heldBy === "hr" ? "HR" : blocked.heldBy === "employee" ? "the employee" : "someone else";
+  const holder = blocked.heldBy === "hr" ? t("HR") : blocked.heldBy === "employee" ? t("the employee") : t("someone else");
 
   return (
-    <CenteredMessage icon={<MonitorSmartphone className="h-8 w-8 text-primary" />} title="This test is open on another device">
+    <CenteredMessage icon={<MonitorSmartphone className="h-8 w-8 text-primary" />} title={t("This test is open on another device")}>
       <p className="text-sm text-muted-foreground">
-        It is currently open by {holder}. A test can only be open in one place at a time. Close it there,
-        or wait until it has been inactive for a minute. Saved answers and the time limit carry over.
+        {t(
+          "It is currently open by {{holder}}. A test can only be open in one place at a time. Close it there, or wait until it has been inactive for a minute. Saved answers and the time limit carry over.",
+          { holder }
+        )}
       </p>
       <Button className="mt-6" disabled={timeRemaining > 0} onClick={onRetry}>
-        {timeRemaining > 0 ? `Try again in ${timeRemaining}s` : "Try again"}
+        {timeRemaining > 0 ? t("Try again in {{seconds}} s", { seconds: timeRemaining }) : t("Try again")}
       </Button>
     </CenteredMessage>
   );

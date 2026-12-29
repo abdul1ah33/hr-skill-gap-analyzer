@@ -1,14 +1,15 @@
 import { Sparkles } from "lucide-react";
+import { t } from "../lib/i18n";
 
 function SkillsPage() {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-          Skills
+          {t("Skills")}
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          Manage skill categories and proficiency levels
+          {t("Manage skill categories and proficiency levels")}
         </p>
       </div>
 
@@ -27,10 +28,10 @@ function SkillsPage() {
           <Sparkles style={{ width: "28px", height: "28px", color: "var(--primary)" }} />
         </div>
         <p className="mt-4 text-sm font-medium" style={{ color: "var(--foreground)" }}>
-          Skills management coming soon
+          {t("Skills management coming soon")}
         </p>
         <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
-          You can assign skills to employees from the employee detail page.
+          {t("You can assign skills to employees from the employee detail page.")}
         </p>
       </div>
     </div>

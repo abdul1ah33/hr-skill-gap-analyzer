@@ -31,6 +31,7 @@ from app.schemas.assessment import (
 )
 from app.services.assessment_service import AssessmentService
 from app.services.soft_assessment_service import SoftAssessmentService
+from app.services.translation_service import Language, get_language, localize
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -59,8 +60,9 @@ def start_assessment(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user_with_employee),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return service.start_self(db, user, session_token)
+    return localize(db, service.start_self(db, user, session_token), language)
 
 
 @router.get("", response_model=list[AssessmentSummary], summary="My assessments")
@@ -79,8 +81,9 @@ def get_assessment(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return service.get_detail(db, assessment_id, user, session_token)
+    return localize(db, service.get_detail(db, assessment_id, user, session_token), language)
 
 
 @router.post(
@@ -93,8 +96,9 @@ def open_session(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return service.open_session(db, assessment_id, user, session_token)
+    return localize(db, service.open_session(db, assessment_id, user, session_token), language)
 
 
 @router.post("/{assessment_id}/heartbeat", response_model=HeartbeatResponse, summary="Keep the session open")
@@ -144,8 +148,9 @@ def submit_assessment(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return service.submit(db, assessment_id, user, session_token)
+    return localize(db, service.submit(db, assessment_id, user, session_token), language)
 
 
 @router.get(
@@ -157,8 +162,9 @@ def get_result(
     assessment_id: int,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    language: Language = Depends(get_language),
 ):
-    return service.get_result(db, assessment_id, user)
+    return localize(db, service.get_result(db, assessment_id, user), language)
 
 
 # ─── Part 2: soft skills (owner or HR) ───────────────────────────────────────
@@ -169,8 +175,9 @@ def open_soft_session(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
     session_token: str | None = Depends(session_header),
+    language: Language = Depends(get_language),
 ):
-    return soft_service.open_soft_session(db, assessment_id, user, session_token)
+    return localize(db, soft_service.open_soft_session(db, assessment_id, user, session_token), language)
 
 
 @router.post("/{assessment_id}/soft/heartbeat", response_model=HeartbeatResponse, summary="Keep part 2 open")

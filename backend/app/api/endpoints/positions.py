@@ -33,6 +33,7 @@ from app.services.occupation_service import (
     required_soft_levels,
     soft_skill_demand,
 )
+from app.services.translation_service import Language, get_language, localize
 from app.soft_skills.constructs import CONSTRUCTS
 from app.soft_skills.required_levels import load_onet_levels
 
@@ -119,12 +120,11 @@ def position_count_route(db: Session = Depends(get_db)):
 
 
 @router.get("/occupations", response_model=list[OccupationOption])
-def get_occupations_route():
+def get_occupations_route(db: Session = Depends(get_db), language: Language = Depends(get_language)):
     """All O*NET occupations HR can choose from."""
     occupations = load_onet_levels()["occupations"].items()
-    return sorted(
-        (OccupationOption(code=code, title=o["title"]) for code, o in occupations), key=lambda o: o.title
-    )
+    options = [OccupationOption(code=code, title=o["title"]) for code, o in occupations]
+    return sorted(localize(db, options, language), key=lambda o: o.title)
 
 
 def _soft_skills(position: Position) -> PositionSoftSkills:
@@ -144,16 +144,25 @@ def _soft_skills(position: Position) -> PositionSoftSkills:
 
 
 @router.get("/{position_id}/soft-skills", response_model=PositionSoftSkills)
-def get_position_soft_skills_route(position_id: int, db: Session = Depends(get_db)):
+def get_position_soft_skills_route(
+    position_id: int,
+    db: Session = Depends(get_db),
+    language: Language = Depends(get_language),
+):
     position = get_position(db, position_id)
     if not position:
         raise HTTPException(status_code=404, detail="Position not found")
     ensure_occupation(db, position)
-    return _soft_skills(position)
+    return localize(db, _soft_skills(position), language)
 
 
 @router.put("/{position_id}/occupation", response_model=PositionSoftSkills)
-def set_occupation_route(position_id: int, body: OccupationUpdate, db: Session = Depends(get_db)):
+def set_occupation_route(
+    position_id: int,
+    body: OccupationUpdate,
+    db: Session = Depends(get_db),
+    language: Language = Depends(get_language),
+):
     position = get_position(db, position_id)
     if not position:
         raise HTTPException(status_code=404, detail="Position not found")
@@ -161,7 +170,7 @@ def set_occupation_route(position_id: int, body: OccupationUpdate, db: Session =
         raise HTTPException(status_code=422, detail="Unknown occupation.")
     position.onet_code, position.onet_source = body.onet_code, "manual"
     db.commit()
-    return _soft_skills(position)
+    return localize(db, _soft_skills(position), language)
 
 
 @router.get("/", response_model=list[PositionResponse])

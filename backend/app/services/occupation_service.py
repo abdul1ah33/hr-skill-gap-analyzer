@@ -32,6 +32,11 @@ def occupation_title(position: Position | None) -> str | None:
     return occupation["title"] if occupation else None
 
 
+def occupation_titles(codes: set[str]) -> list[str]:
+    occupations = load_onet_levels()["occupations"]
+    return [occupations[code]["title"] for code in codes if code in occupations]
+
+
 def ensure_occupation(db: Session, position: Position) -> None:
     """
     Match the position if it has no occupation yet. Commits, so call it before

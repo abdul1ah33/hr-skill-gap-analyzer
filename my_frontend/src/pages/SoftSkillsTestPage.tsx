@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 
+import { t } from "../lib/i18n";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { useAssessmentSecurity } from "../hooks/assessment/useAssessmentSecurity";
@@ -21,7 +22,13 @@ import type { ViolationReason } from "../types/assessment";
 import type { SoftStatus, SoftTest } from "../types/softSkills";
 
 const HEARTBEAT_MS = 20_000;
-const PLACES = ["Most effective", "2nd", "3rd", "Least effective"];
+const PLACES = [t("Most effective"), t("2nd"), t("3rd"), t("Least effective")];
+const PROMPTS = [
+  t("Tap the most effective action."),
+  t("Tap the 2nd most effective action."),
+  t("Tap the 3rd most effective action."),
+  t("Tap the least effective action."),
+];
 
 /** Part 2 of an assessment: rank four actions for each of eight work situations. */
 export default function SoftSkillsTestPage() {
@@ -55,7 +62,7 @@ export default function SoftSkillsTestPage() {
       } else if (apiError.code === "ASSESSMENT_OPEN_ELSEWHERE") {
         // Back to the first screen: "Continue" works once the other device is inactive
         setTest(null);
-        setError(`This test is open on another device. Try again in ${apiError.retryAfterSeconds} seconds.`);
+        setError(t("This test is open on another device. Try again in {{seconds}} seconds.", { seconds: apiError.retryAfterSeconds ?? 0 }));
       } else {
         setError(apiError.message);
       }
@@ -185,33 +192,32 @@ export default function SoftSkillsTestPage() {
             {status ? (
               <>
                 <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="size-4" /> Part 1 is finished and saved
+                  <CheckCircle2 className="size-4" /> {t("Part 1 is finished and saved")}
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight">Part 2: Soft skills</h1>
+                  <h1 className="text-2xl font-bold tracking-tight">{t("Part 2: Soft skills")}</h1>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    8 short work situations, about 20 minutes. Each has four possible actions.
-                    Put them in order, from the most effective to the least effective.
+                    {t("8 short work situations, about 20 minutes. Each has four possible actions. Put them in order, from the most effective to the least effective.")}
                   </p>
                 </div>
-                <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-                  <li>Judge what works best in the situation, not what you would usually do.</li>
-                  <li>Tap the actions in order. Tap one again to take it out.</li>
-                  <li>You have 2.5 minutes for each situation and can't go back.</li>
-                  <li>The rules are the same as in part 1: stay in fullscreen and on this tab.</li>
+                <ul className="list-disc space-y-2 ps-5 text-sm text-muted-foreground">
+                  <li>{t("Judge what works best in the situation, not what you would usually do.")}</li>
+                  <li>{t("Tap the actions in order. Tap one again to take it out.")}</li>
+                  <li>{t("You have 2.5 minutes for each situation and can't go back.")}</li>
+                  <li>{t("The rules are the same as in part 1: stay in fullscreen and on this tab.")}</li>
                 </ul>
                 {error && <p className="text-sm text-destructive">{error}</p>}
                 <div className="flex flex-wrap justify-end gap-2">
                   {status === "pending" && (
-                    <Button variant="outline" size="lg" onClick={goToResult}>Do it later</Button>
+                    <Button variant="outline" size="lg" onClick={goToResult}>{t("Do it later")}</Button>
                   )}
                   <Button size="lg" disabled={busy} onClick={start}>
-                    {busy ? "Opening..." : status === "pending" ? "Start part 2" : "Continue part 2"}
+                    {busy ? t("Opening...") : status === "pending" ? t("Start part 2") : t("Continue part 2")}
                   </Button>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">{error ?? "Loading..."}</p>
+              <p className="text-sm text-muted-foreground">{error ?? t("Loading...")}</p>
             )}
           </CardContent>
         </Card>
@@ -230,15 +236,15 @@ export default function SoftSkillsTestPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">
-              Part 2: Soft skills{test.administered_by === "hr_on_behalf" ? " · run by HR" : ""}
+              {t("Part 2: Soft skills")}{test.administered_by === "hr_on_behalf" ? ` · ${t("run by HR")}` : ""}
             </p>
-            <h1 className="text-xl font-bold tracking-tight">Situation {index + 1} of {test.questions.length}</h1>
+            <h1 className="text-xl font-bold tracking-tight">{t("Situation {{number}} of {{total}}", { number: index + 1, total: test.questions.length })}</h1>
           </div>
           <div className="flex items-center gap-5 text-sm text-muted-foreground">
             <span className={`flex items-center gap-2 text-lg font-bold tabular-nums ${shownTime <= 20 ? "text-destructive" : "text-foreground"}`}>
               <Clock className="size-5" /> {formatClock(shownTime)}
             </span>
-            <span className="tabular-nums">Total {formatClock(overallRemaining)}</span>
+            <span className="tabular-nums">{t("Total {{time}}", { time: formatClock(overallRemaining) })}</span>
           </div>
         </div>
 
@@ -249,19 +255,19 @@ export default function SoftSkillsTestPage() {
         {violations > 0 && (
           <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm">
             <ShieldAlert className="size-5 shrink-0 text-destructive" />
-            Violation {violations} of {test.max_violations}. Leaving the test again may end it.
+            {t("Violation {{number}} of {{limit}}. Leaving the test again may end it.", { number: violations, limit: test.max_violations })}
           </div>
         )}
 
         <Card>
           <CardHeader>
-            <p className="text-base leading-relaxed">{question.scenario}</p>
+            <p dir="auto" className="text-base leading-relaxed">{question.scenario}</p>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm font-semibold">
               {order.length === 4
-                ? "Check your order, then continue."
-                : `Tap the ${["most effective action", "2nd most effective action", "3rd most effective action", "least effective action"][order.length]}.`}
+                ? t("Check your order, then continue.")
+                : PROMPTS[order.length]}
             </p>
 
             <div className="space-y-3">
@@ -275,13 +281,13 @@ export default function SoftSkillsTestPage() {
                     aria-pressed={ranked}
                     disabled={busy}
                     onClick={() => toggle(option.id)}
-                    className={`flex w-full items-center gap-4 rounded-xl border p-4 text-left transition hover:bg-muted/50 ${ranked ? "border-primary bg-primary/5" : ""}`}
+                    className={`flex w-full items-center gap-4 rounded-xl border p-4 text-start transition hover:bg-muted/50 ${ranked ? "border-primary bg-primary/5" : ""}`}
                   >
                     <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${ranked ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
                       {ranked ? place + 1 : ""}
                     </span>
                     <span className="flex-1 text-sm leading-relaxed">
-                      {option.text}
+                      <span dir="auto" className="block text-start">{option.text}</span>
                       {ranked && <span className="mt-1 block text-xs font-semibold text-primary">{PLACES[place]}</span>}
                     </span>
                   </button>
@@ -292,9 +298,9 @@ export default function SoftSkillsTestPage() {
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <div className="flex items-center justify-between gap-3 pt-2">
-              <Button variant="ghost" disabled={order.length === 0 || busy} onClick={() => setOrder([])}>Clear order</Button>
+              <Button variant="ghost" disabled={order.length === 0 || busy} onClick={() => setOrder([])}>{t("Clear order")}</Button>
               <Button size="lg" disabled={order.length < 4 || busy} onClick={next}>
-                {busy ? "Saving..." : isLast ? "Finish" : "Next situation"}
+                {busy ? t("Saving...") : isLast ? t("Finish") : t("Next situation")}
               </Button>
             </div>
           </CardContent>

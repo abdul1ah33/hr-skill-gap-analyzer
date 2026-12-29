@@ -47,12 +47,12 @@ def _points(level: Optional[str]) -> int:
     return 0 if level is None else PROFICIENCY_ORDER.index(level) + 1
 
 
-def _pattern_text(patterns: list[str], library: dict) -> Optional[str]:
-    if not patterns:
-        return None
+def _pattern_texts(patterns: list[str], library: dict) -> list[str]:
     # The library says "tends to ..." about a person; here the subject is the answers
-    parts = [library["patterns"][tag]["description"].replace("tends to", "tend to", 1) for tag in patterns]
-    return f"The answers {'; they also '.join(parts)}."
+    return [
+        f"The answers {library['patterns'][tag]['description'].replace('tends to', 'tend to', 1)}."
+        for tag in patterns
+    ]
 
 
 def _entry(construct_id: str, assessed: Optional[AssessedSkill], required: Optional[RequiredLevel]) -> SoftSkillEntry:
@@ -73,7 +73,7 @@ def _entry(construct_id: str, assessed: Optional[AssessedSkill], required: Optio
     entry.assessed_level = assessed.level
     entry.assessed_at = assessed.assessed_at
     entry.assessed_behaviour = construct.behavioral_anchors[assessed.level] if assessed.level else None
-    entry.pattern = _pattern_text(assessed.patterns, library)
+    entry.patterns = _pattern_texts(assessed.patterns, library)
 
     if required_level is None:
         entry.status = "no_requirement"

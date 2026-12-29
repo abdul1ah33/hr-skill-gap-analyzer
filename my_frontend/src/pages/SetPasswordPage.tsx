@@ -4,6 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { t } from "../lib/i18n";
+import { loadNames } from "../lib/names";
+import LanguageButton from "../components/LanguageButton";
 import FormField from "../components/FormField";
 import PasswordFields from "../components/PasswordFields";
 import { getErrorMessage } from "../lib/apiError";
@@ -23,6 +26,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
       >
         <h1 className="pb-2 text-lg font-semibold" style={{ color: "var(--foreground)" }}>{title}</h1>
         {children}
+        <div className="mt-6 flex justify-center"><LanguageButton /></div>
       </div>
     </main>
   );
@@ -45,7 +49,7 @@ export default function SetPasswordPage() {
   useEffect(() => {
     checkAccountLink(token)
       .then(setInfo)
-      .catch((err) => setLinkError(getErrorMessage(err, "This link could not be checked. Please try again.")));
+      .catch((err) => setLinkError(getErrorMessage(err, t("This link could not be checked. Please try again."))));
   }, [token]);
 
   async function handleSubmit(event: FormEvent) {
@@ -63,43 +67,44 @@ export default function SetPasswordPage() {
       // Someone else may be signed in on this browser
       logout();
       setToken(result.access_token);
+      await loadNames();
       navigate(homePathFor(getRole()), { replace: true });
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to save the password."));
+      setError(getErrorMessage(err, t("Failed to save the password.")));
       setSaving(false);
     }
   }
 
   if (linkError) {
     return (
-      <Page title="This link doesn't work">
+      <Page title={t("This link doesn't work")}>
         <p className="text-sm text-muted-foreground">{linkError}</p>
-        <Link to="/login" className="mt-4 inline-block text-sm font-semibold text-primary">Go to sign in</Link>
+        <Link to="/login" className="mt-4 inline-block text-sm font-semibold text-primary">{t("Go to sign in")}</Link>
       </Page>
     );
   }
 
   if (!info) {
     return (
-      <Page title="One moment">
-        <p className="text-sm text-muted-foreground">Checking your link...</p>
+      <Page title={t("One moment")}>
+        <p className="text-sm text-muted-foreground">{t("Checking your link...")}</p>
       </Page>
     );
   }
 
   return (
-    <Page title={`Hello ${info.first_name}`}>
+    <Page title={t("Hello {{name}}", { name: info.first_name })}>
       <p className="pb-4 text-sm text-muted-foreground">
         {info.purpose === "invite"
-          ? "Choose a username and password for your account."
-          : `Choose a new password. Your username is ${info.username}.`}
+          ? t("Choose a username and password for your account.")
+          : t("Choose a new password. Your username is {{username}}.", { username: info.username ?? "" })}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {info.purpose === "invite" && (
-          <FormField label="Username (letters, numbers, dots, dashes)">
+          <FormField label={t("Username (letters, numbers, dots, dashes)")}>
             <Input
-              aria-label="Username"
+              aria-label={t("Username")}
               autoComplete="username"
               required
               minLength={3}
@@ -122,7 +127,7 @@ export default function SetPasswordPage() {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         <Button type="submit" disabled={saving || password !== confirmation} className="w-full rounded-xl py-2.5">
-          {saving ? "Saving..." : "Save and sign in"}
+          {saving ? t("Saving...") : t("Save and sign in")}
         </Button>
       </form>
     </Page>

@@ -39,7 +39,7 @@ export interface SoftSkillEntry {
   required_level: ProficiencyLevel | null;
   assessed_behaviour: string | null;
   required_behaviour: string | null;
-  pattern: string | null;
+  patterns: string[];
   why_it_matters: string | null;
   habits: string[];
   assessed_at: string | null;

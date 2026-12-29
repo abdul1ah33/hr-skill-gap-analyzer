@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { t } from "../../lib/i18n";
+import { tn } from "../../lib/names";
 import { formatDateTime, softStatusLabels, statusClasses, statusLabels } from "../../lib/assessmentLabels";
 import { FINISHED_STATUSES, type AssessmentSummary } from "../../types/assessment";
 
@@ -18,37 +20,37 @@ export default function AssessmentHistoryTable({ assessments, emptyText }: Props
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-4 font-medium">Status</th>
-            <th className="py-2 pr-4 font-medium">Position</th>
-            <th className="py-2 pr-4 font-medium">Skills</th>
-            <th className="py-2 pr-4 font-medium">Soft skills</th>
-            <th className="py-2 pr-4 font-medium">Taken by</th>
-            <th className="py-2 pr-4 font-medium">Started</th>
-            <th className="py-2 pr-4 font-medium">Finished</th>
+          <tr className="border-b text-start text-xs text-muted-foreground">
+            <th className="py-2 pe-4 font-medium">{t("Status")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Position")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Skills")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Soft skills")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Taken by")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Started")}</th>
+            <th className="py-2 pe-4 font-medium">{t("Finished")}</th>
             <th className="py-2 font-medium" />
           </tr>
         </thead>
         <tbody>
           {assessments.map((assessment) => (
             <tr key={assessment.id} className="border-b last:border-0">
-              <td className="py-3 pr-4">
+              <td className="py-3 pe-4">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClasses[assessment.status]}`}>
                   {statusLabels[assessment.status]}
                 </span>
               </td>
-              <td className="py-3 pr-4">{assessment.position_title ?? "—"}</td>
-              <td className="py-3 pr-4">{assessment.skill_count || "—"}</td>
-              <td className="py-3 pr-4">{assessment.soft_status ? softStatusLabels[assessment.soft_status] : "—"}</td>
-              <td className="py-3 pr-4">
-                {assessment.administered_by === "hr_on_behalf" ? "HR" : assessment.administered_by === "self" ? "Employee" : "—"}
+              <td className="py-3 pe-4">{assessment.position_title ? tn(assessment.position_title) : "—"}</td>
+              <td className="py-3 pe-4">{assessment.skill_count || "—"}</td>
+              <td className="py-3 pe-4">{assessment.soft_status ? softStatusLabels[assessment.soft_status] : "—"}</td>
+              <td className="py-3 pe-4">
+                {assessment.administered_by === "hr_on_behalf" ? t("HR") : assessment.administered_by === "self" ? t("Employee") : "—"}
               </td>
-              <td className="py-3 pr-4">{formatDateTime(assessment.started_at)}</td>
-              <td className="py-3 pr-4">{formatDateTime(assessment.submitted_at)}</td>
-              <td className="py-3 text-right">
+              <td className="py-3 pe-4">{formatDateTime(assessment.started_at)}</td>
+              <td className="py-3 pe-4">{formatDateTime(assessment.submitted_at)}</td>
+              <td className="py-3 text-end">
                 {FINISHED_STATUSES.includes(assessment.status) && (
                   <Link to={`/assessments/${assessment.id}/result`} className="text-sm font-medium text-primary hover:underline">
-                    View result
+                    {t("View result")}
                   </Link>
                 )}
               </td>

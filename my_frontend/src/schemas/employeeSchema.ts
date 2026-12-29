@@ -1,28 +1,29 @@
 import { z } from "zod";
+import { t } from "../lib/i18n";
 
 export const createEmployeeSchema = z.object({
   first_name: z
     .string()
     .trim()
-    .min(1, "First name is required"),
+    .min(1, t("First name is required")),
 
   last_name: z
     .string()
     .trim()
-    .min(1, "Last name is required"),
+    .min(1, t("Last name is required")),
 
   email: z
     .string()
     .trim()
-    .email("Please enter a valid email address"),
+    .email(t("Please enter a valid email address")),
 
   phone: z
     .string()
     .trim()
-    .min(1, "Phone number is required")
+    .min(1, t("Phone number is required"))
     .regex(
       /^[0-9+\-\s()]+$/,
-      "Please enter a valid phone number"
+      t("Please enter a valid phone number")
     ),
   department_id: z.number().nullable().optional(),
   position_id: z.number(),

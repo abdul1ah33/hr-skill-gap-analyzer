@@ -64,9 +64,9 @@ def test_not_shown_is_a_gap_even_when_the_job_needs_beginner():
 def test_an_observed_pattern_comes_first_in_the_advice():
     library = load_insights_library()
     entry = by_id(section({"collaboration": ("Beginner", ["avoidant"])}, required(collaboration="Advanced")))["collaboration"]
-    assert entry.pattern == (
+    assert entry.patterns == [
         "The answers tend to rate waiting or staying silent as effective when a problem needs to be raised."
-    )
+    ]
     assert entry.habits[0] == library["patterns"]["avoidant"]["habit"] and len(entry.habits) == 3
 
 

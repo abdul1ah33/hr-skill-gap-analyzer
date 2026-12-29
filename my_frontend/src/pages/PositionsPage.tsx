@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 import { Link } from "react-router-dom";
 
@@ -105,7 +107,7 @@ function PositionsPage() {
 
   async function handleDeletePosition(positionId: number) {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this position?"
+      t("Are you sure you want to delete this position?")
     );
     if (!confirmed) return;
 
@@ -114,7 +116,7 @@ function PositionsPage() {
       await loadData();
     } catch (error) {
       console.error("Failed to delete position:", error);
-      alert(getErrorMessage(error, "Failed to delete position."));
+      alert(getErrorMessage(error, t("Failed to delete position.")));
     }
   }
 
@@ -123,10 +125,10 @@ function PositionsPage() {
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-          Positions
+          {t("Positions")}
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-          {positions.length} positions
+          {t("{{count}} positions", { count: positions.length })}
         </p>
       </div>
 
@@ -143,7 +145,7 @@ function PositionsPage() {
           className="mb-4 text-base font-semibold"
           style={{ color: "var(--foreground)" }}
         >
-          Add Position
+          {t("Add Position")}
         </h2>
 
         <form
@@ -155,12 +157,12 @@ function PositionsPage() {
               className="text-xs font-medium"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Position Title
+              {t("Position Title")}
             </label>
             <Input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. Software Engineer"
+              placeholder={t("e.g. Software Engineer")}
               className="w-56 rounded-xl"
               style={{ border: "1px solid var(--border)", background: "var(--muted)" }}
             />
@@ -171,7 +173,7 @@ function PositionsPage() {
               className="text-xs font-medium"
               style={{ color: "var(--muted-foreground)" }}
             >
-              Department
+              {t("Department")}
             </label>
             <select
               value={departmentId}
@@ -184,10 +186,10 @@ function PositionsPage() {
                 outline: "none",
               }}
             >
-              <option value="">No department</option>
+              <option value="">{t("No department")}</option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
-                  {department.name}
+                  {tn(department.name)}
                 </option>
               ))}
             </select>
@@ -203,7 +205,7 @@ function PositionsPage() {
             }}
           >
             <Plus style={{ width: "16px", height: "16px" }} />
-            {loading ? "Creating..." : "Add Position"}
+            {loading ? t("Creating...") : t("Add Position")}
           </Button>
         </form>
       </div>
@@ -222,7 +224,7 @@ function PositionsPage() {
             className="text-base font-semibold"
             style={{ color: "var(--foreground)" }}
           >
-            All Positions
+            {t("All Positions")}
           </h2>
         </div>
 
@@ -232,7 +234,7 @@ function PositionsPage() {
               style={{ width: "40px", height: "40px", color: "var(--border)" }}
             />
             <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-              No positions found.
+              {t("No positions found.")}
             </p>
           </div>
         ) : (
@@ -270,7 +272,7 @@ function PositionsPage() {
                             background: "var(--muted)",
                           }}
                           autoFocus
-                          placeholder="Position title"
+                          placeholder={t("Position title")}
                         />
                         <select
                           value={editingDepartmentId}
@@ -283,7 +285,7 @@ function PositionsPage() {
                             outline: "none",
                           }}
                         >
-                          <option value="">No department</option>
+                          <option value="">{t("No department")}</option>
                           {departments.map((dep) => (
                             <option key={dep.id} value={dep.id}>{dep.name}</option>
                           ))}
@@ -294,7 +296,7 @@ function PositionsPage() {
                         onClick={() => handleSaveEdit(position.id)}
                         disabled={savingEdit}
                         className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-green-50 disabled:opacity-50"
-                        title="Save"
+                        title={t("Save")}
                       >
                         <Check
                           style={{ width: "14px", height: "14px", color: "var(--chart-2)" }}
@@ -304,7 +306,7 @@ function PositionsPage() {
                         type="button"
                         onClick={cancelEdit}
                         className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-red-50"
-                        title="Cancel"
+                        title={t("Cancel")}
                       >
                         <X
                           style={{ width: "14px", height: "14px", color: "var(--destructive)" }}
@@ -321,10 +323,10 @@ function PositionsPage() {
                         className="text-sm font-semibold group-hover:text-primary transition-colors"
                         style={{ color: "var(--foreground)" }}
                       >
-                        {position.title}
+                        {tn(position.title)}
                       </p>
                       <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                        {position.department?.name ?? "No department"}
+                        {position.department ? tn(position.department.name) : t("No department")}
                       </p>
                     </Link>
                   )}
@@ -337,7 +339,7 @@ function PositionsPage() {
                     <Link
                       to={`/positions/${position.id}`}
                       className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent"
-                      title="View skills"
+                      title={t("View skills")}
                     >
                       <ChevronRight
                         style={{ width: "15px", height: "15px", color: "var(--primary)" }}
@@ -349,7 +351,7 @@ function PositionsPage() {
                       type="button"
                       onClick={() => startEdit(position)}
                       className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent"
-                      title="Edit position"
+                      title={t("Edit position")}
                     >
                       <Pencil
                         style={{ width: "14px", height: "14px", color: "var(--primary)" }}
@@ -361,7 +363,7 @@ function PositionsPage() {
                       type="button"
                       onClick={() => handleDeletePosition(position.id)}
                       className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-50"
-                      title="Delete position"
+                      title={t("Delete position")}
                     >
                       <Trash2
                         style={{ width: "15px", height: "15px", color: "var(--destructive)" }}

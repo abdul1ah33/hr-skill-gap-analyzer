@@ -256,7 +256,7 @@ class SoftSkillEntry(BaseModel):
     required_level: Optional[Proficiency] = None
     assessed_behaviour: Optional[str] = None
     required_behaviour: Optional[str] = None
-    pattern: Optional[str] = None
+    patterns: list[str] = Field(default_factory=list)
     why_it_matters: Optional[str] = None
     habits: list[str] = Field(default_factory=list)
     assessed_at: Optional[datetime] = None

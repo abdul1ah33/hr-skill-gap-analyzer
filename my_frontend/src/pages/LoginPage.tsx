@@ -1,6 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { t } from "../lib/i18n";
+import { loadNames } from "../lib/names";
+import LanguageButton from "../components/LanguageButton";
 import { login } from "../services/authService";
 import { getErrorMessage } from "../lib/apiError";
 import { getRole, getToken, homePathFor, setToken } from "../lib/auth";
@@ -37,13 +40,14 @@ function LoginPage() {
 
       if (data.access_token) {
         setToken(data.access_token);
+        await loadNames();
         // Back to where the session ended; only paths inside this app
         const next = searchParams.get("next") ?? "";
         navigate(/^\/(?![/\\])/.test(next) ? next : homePathFor(getRole()), { replace: true });
       }
     } catch (error) {
       console.error("Login failed:", error);
-      setError(getErrorMessage(error, "Sign in failed. Please try again."));
+      setError(getErrorMessage(error, t("Sign in failed. Please try again.")));
     } finally {
       setLoading(false);
     }
@@ -71,27 +75,27 @@ function LoginPage() {
             <Sparkles className="h-6 w-6 text-white" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-bold text-white">HR Skill Gap</h1>
-            <p className="text-sm text-white/70">Analytics Platform</p>
+            <h1 className="text-xl font-bold text-white">{t("HR Skill Gap")}</h1>
+            <p className="text-sm text-white/70">{t("Analytics Platform")}</p>
           </div>
         </div>
 
         {/* Form */}
         <div className="px-8 py-8">
           <h2 className="mb-6 text-lg font-semibold" style={{ color: "var(--foreground)" }}>
-            Sign in to your account
+            {t("Sign in to your account")}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Username or Email
+                {t("Username or Email")}
               </label>
               <input
                 type="text"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="Enter your username"
+                placeholder={t("Enter your username")}
                 required
                 className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
                 style={{
@@ -106,13 +110,13 @@ function LoginPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Password
+                {t("Password")}
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
+                placeholder={t("Enter your password")}
                 required
                 className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
                 style={{
@@ -127,7 +131,7 @@ function LoginPage() {
 
             {sessionEnded && !error && (
               <p role="status" className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Your session has ended. Please sign in again.
+                {t("Your session has ended. Please sign in again.")}
               </p>
             )}
 
@@ -145,9 +149,10 @@ function LoginPage() {
               className="mt-2 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-md transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)" }}
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t("Signing in...") : t("Sign In")}
             </button>
           </form>
+          <div className="mt-6 flex justify-center"><LanguageButton /></div>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { locale, t } from "./i18n";
 import type {
   AssessmentStatus,
   GapCategory,
@@ -7,21 +8,21 @@ import type {
 import type { SoftStatus } from "../types/softSkills";
 
 export const statusLabels: Record<AssessmentStatus, string> = {
-  assigned: "Assigned",
-  in_progress: "In progress",
-  submitted: "Submitted",
-  expired: "Time ran out",
-  terminated: "Terminated",
-  cancelled: "Cancelled",
+  assigned: t("Assigned"),
+  in_progress: t("In progress"),
+  submitted: t("Submitted"),
+  expired: t("Time ran out"),
+  terminated: t("Terminated"),
+  cancelled: t("Cancelled"),
 };
 
 export const softStatusLabels: Record<SoftStatus, string> = {
-  pending: "Not started",
-  in_progress: "In progress",
-  submitted: "Done",
-  expired: "Time ran out",
-  terminated: "Ended",
-  skipped: "Skipped",
+  pending: t("Not started"),
+  in_progress: t("In progress"),
+  submitted: t("Done"),
+  expired: t("Time ran out"),
+  terminated: t("Ended"),
+  skipped: t("Skipped"),
 };
 
 export const statusClasses: Record<AssessmentStatus, string> = {
@@ -34,20 +35,20 @@ export const statusClasses: Record<AssessmentStatus, string> = {
 };
 
 export const categoryLabels: Record<GapCategory, string> = {
-  matched: "Matched",
-  needs_improvement: "Needs improvement",
-  unmatched: "Missing",
+  matched: t("Matched"),
+  needs_improvement: t("Needs improvement"),
+  unmatched: t("Missing"),
 };
 
 export const actionLabels: Record<ProfileAction, string> = {
-  confirmed: "Level confirmed",
-  upgraded: "Level raised",
-  downgraded: "Level lowered",
-  created: "Skill added",
-  not_confirmed: "Not confirmed",
-  removed: "Skill removed",
-  no_change: "No change",
-  not_applied: "Not applied",
+  confirmed: t("Level confirmed"),
+  upgraded: t("Level raised"),
+  downgraded: t("Level lowered"),
+  created: t("Skill added"),
+  not_confirmed: t("Not confirmed"),
+  removed: t("Skill removed"),
+  no_change: t("No change"),
+  not_applied: t("Not applied"),
 };
 
 export const actionClasses: Record<ProfileAction, string> = {
@@ -62,9 +63,9 @@ export const actionClasses: Record<ProfileAction, string> = {
 };
 
 export const notAssessableLabels: Record<NotAssessableSkill["reason"], string> = {
-  no_question_bank: "No questions yet",
-  insufficient_questions: "Not enough questions",
-  over_limit: "Next test (limit reached)",
+  no_question_bank: t("No questions yet"),
+  insufficient_questions: t("Not enough questions"),
+  over_limit: t("Next test (limit reached)"),
 };
 
 export const levelClasses: Record<string, string> = {
@@ -74,7 +75,7 @@ export const levelClasses: Record<string, string> = {
 };
 
 export function formatDateTime(value: string | null): string {
-  return value ? new Date(value).toLocaleString() : "—";
+  return value ? new Date(value).toLocaleString(locale) : "—";
 }
 
 export function formatClock(totalSeconds: number): string {

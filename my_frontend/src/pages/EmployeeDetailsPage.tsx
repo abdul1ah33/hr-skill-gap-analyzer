@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { locale, t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getEmployeeById, deleteEmployee } from "../services/employeeService";
@@ -84,7 +86,10 @@ function EmployeeDetailsPage() {
     if (!employee) return;
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${employee.first_name} ${employee.last_name}? Their login, skills and test results are deleted too. This action cannot be undone.`
+      t(
+        "Are you sure you want to delete {{name}}? Their login, skills and test results are deleted too. This action cannot be undone.",
+        { name: `${employee.first_name} ${employee.last_name}` }
+      )
     );
     if (!confirmed) return;
 
@@ -92,7 +97,7 @@ function EmployeeDetailsPage() {
       await deleteEmployee(employee.id);
       navigate("/employees");
     } catch (error) {
-      alert(getErrorMessage(error, "Failed to delete employee."));
+      alert(getErrorMessage(error, t("Failed to delete employee.")));
     }
   }
 
@@ -169,7 +174,7 @@ function EmployeeDetailsPage() {
   if (!employee) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading...</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading...")}</div>
       </div>
     );
   }
@@ -180,8 +185,7 @@ function EmployeeDetailsPage() {
     <div className="space-y-6">
       {skillsNotChecked && (
         <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-foreground">
-          The employee was imported, but the resume could not be compared with the position's required skills.
-          Please check the skills below and add any that are missing before running a gap analysis.
+          {t("The employee was imported, but the resume could not be compared with the position's required skills. Please check the skills below and add any that are missing before running a gap analysis.")}
         </p>
       )}
       {/* Back button */}
@@ -195,7 +199,7 @@ function EmployeeDetailsPage() {
         }}
       >
         <ArrowLeft style={{ width: "15px", height: "15px" }} />
-        Back to Employees
+        {t("Back to Employees")}
       </Link>
 
       {/* Profile header card */}
@@ -232,7 +236,7 @@ function EmployeeDetailsPage() {
                 style={{ background: "linear-gradient(135deg, #f59e0b, #fbbf24)", border: "none" }}
               >
                 <BarChart3 style={{ width: "14px", height: "14px" }} />
-                Gap Analysis
+                {t("Gap Analysis")}
               </Button>
             </Link>
 
@@ -242,7 +246,7 @@ function EmployeeDetailsPage() {
                 style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
               >
                 <Pencil style={{ width: "14px", height: "14px" }} />
-                Edit Employee
+                {t("Edit Employee")}
               </Button>
             </Link>
 
@@ -253,7 +257,7 @@ function EmployeeDetailsPage() {
               style={{ background: "linear-gradient(135deg, #ef4444, #f87171)", border: "none" }}
             >
               <Trash2 style={{ width: "14px", height: "14px" }} />
-              Delete
+              {t("Delete")}
             </Button>
           </div>
         </div>
@@ -261,10 +265,10 @@ function EmployeeDetailsPage() {
         {/* Info grid */}
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
-            { icon: Mail, label: "Email", value: employee.email },
-            { icon: Phone, label: "Phone", value: employee.phone || "—" },
-            { icon: Building2, label: "Department", value: employee.department?.name ?? employee.position?.department?.name ?? "—" },
-            { icon: BriefcaseBusiness, label: "Position", value: employee.position?.title ?? "—" },
+            { icon: Mail, label: t("Email"), value: employee.email },
+            { icon: Phone, label: t("Phone"), value: employee.phone || "—" },
+            { icon: Building2, label: t("Department"), value: tn(employee.department?.name ?? employee.position?.department?.name ?? "—") },
+            { icon: BriefcaseBusiness, label: t("Position"), value: employee.position ? tn(employee.position.title) : "—" },
           ].map(({ icon: Icon, label, value }) => (
             <div
               key={label}
@@ -302,13 +306,13 @@ function EmployeeDetailsPage() {
         >
           <GraduationCap style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Education
+            {t("Education")}
           </h2>
         </div>
 
         <div className="px-6 py-4">
           {employee.education.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No education records found.</p>
+            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No education records found.")}</p>
           ) : (
             <div className="space-y-2">
               {employee.education.map((education) => (
@@ -340,13 +344,13 @@ function EmployeeDetailsPage() {
         >
           <Award style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Certifications
+            {t("Certifications")}
           </h2>
         </div>
 
         <div className="px-6 py-4">
           {employee.certifications.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No certifications found.</p>
+            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No certifications found.")}</p>
           ) : (
             <div className="space-y-2">
               {employee.certifications.map((certification) => (
@@ -382,7 +386,7 @@ function EmployeeDetailsPage() {
           <div className="flex items-center gap-3">
             <Sparkles style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
             <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-              Skills
+              {t("Skills")}
             </h2>
           </div>
 
@@ -393,7 +397,7 @@ function EmployeeDetailsPage() {
             style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
           >
             <Plus style={{ width: "14px", height: "14px" }} />
-            {showAddSkill ? "Cancel" : "Add Skill"}
+            {showAddSkill ? t("Cancel") : t("Add Skill")}
           </Button>
         </div>
 
@@ -404,27 +408,27 @@ function EmployeeDetailsPage() {
               className="rounded-xl p-4 space-y-3"
               style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
             >
-              <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>Add New Skill</h3>
+              <h3 className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t("Add New Skill")}</h3>
               <div className="flex flex-wrap gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>Skill</label>
+                  <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{t("Skill")}</label>
                   <select
                     value={selectedSkillId}
                     onChange={(event) => setSelectedSkillId(event.target.value)}
                     className="rounded-xl px-3 py-2 text-sm"
                     style={{ border: "1px solid var(--border)", background: "var(--card)", color: "var(--foreground)", outline: "none" }}
                   >
-                    <option value="">Select Skill</option>
+                    <option value="">{t("Select Skill")}</option>
                     {skills.map((skill) => (
                       <option key={skill.id} value={skill.id}>
-                        {skill.name}
+                        {tn(skill.name)}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>Level</label>
+                  <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>{t("Level")}</label>
                   <select
                     value={selectedLevel}
                     onChange={(event) =>
@@ -433,9 +437,9 @@ function EmployeeDetailsPage() {
                     className="rounded-xl px-3 py-2 text-sm"
                     style={{ border: "1px solid var(--border)", background: "var(--card)", color: "var(--foreground)", outline: "none" }}
                   >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
+                    <option value="Beginner">{t("Beginner")}</option>
+                    <option value="Intermediate">{t("Intermediate")}</option>
+                    <option value="Advanced">{t("Advanced")}</option>
                   </select>
                 </div>
 
@@ -447,7 +451,7 @@ function EmployeeDetailsPage() {
                     className="rounded-xl px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
                     style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
                   >
-                    {addingSkill ? "Adding..." : "Add Skill"}
+                    {addingSkill ? t("Adding...") : t("Add Skill")}
                   </Button>
                 </div>
               </div>
@@ -456,7 +460,7 @@ function EmployeeDetailsPage() {
 
           {/* Skills list */}
           {employee.employee_skills.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No skills found.</p>
+            <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No skills found.")}</p>
           ) : (
             <div className="space-y-2">
               {employee.employee_skills.map((employeeSkill) => {
@@ -469,24 +473,26 @@ function EmployeeDetailsPage() {
                   >
                     <div className="flex items-center gap-3">
                       <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                        {employeeSkill.skill.name}
+                        {tn(employeeSkill.skill.name)}
                       </p>
 
                       {editingSkillId !== employeeSkill.id && (
                         <span
                           className={`rounded-lg px-2 py-0.5 text-xs font-medium ${levelClass}`}
                         >
-                          {employeeSkill.level}
+                          {t(employeeSkill.level)}
                         </span>
                       )}
 
                       {employeeSkill.verified && (
                         <span
                           className="flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                          title={`Verified by a skill test${employeeSkill.last_assessed_at ? ` on ${new Date(employeeSkill.last_assessed_at).toLocaleDateString()}` : ""}`}
+                          title={employeeSkill.last_assessed_at
+                          ? t("Verified by a skill test on {{date}}", { date: new Date(employeeSkill.last_assessed_at).toLocaleDateString(locale) })
+                          : t("Verified by a skill test")}
                         >
                           <BadgeCheck style={{ width: "12px", height: "12px" }} />
-                          Verified
+                          {t("Verified")}
                         </span>
                       )}
 
@@ -503,9 +509,9 @@ function EmployeeDetailsPage() {
                           className="rounded-xl px-3 py-1.5 text-sm"
                           style={{ border: "1px solid var(--border)", background: "var(--card)", color: "var(--foreground)", outline: "none" }}
                         >
-                          <option value="Beginner">Beginner</option>
-                          <option value="Intermediate">Intermediate</option>
-                          <option value="Advanced">Advanced</option>
+                          <option value="Beginner">{t("Beginner")}</option>
+                          <option value="Intermediate">{t("Intermediate")}</option>
+                          <option value="Advanced">{t("Advanced")}</option>
                         </select>
 
                         <Button
@@ -514,7 +520,7 @@ function EmployeeDetailsPage() {
                           className="rounded-xl px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
                           style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
                         >
-                          Save
+                          {t("Save")}
                         </Button>
 
                         <Button
@@ -523,7 +529,7 @@ function EmployeeDetailsPage() {
                           onClick={() => setEditingSkillId(null)}
                           className="rounded-xl px-3 py-1.5 text-xs"
                         >
-                          Cancel
+                          {t("Cancel")}
                         </Button>
                       </div>
                     ) : (
@@ -534,9 +540,9 @@ function EmployeeDetailsPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleUpdateSkill(employeeSkill.skill.id, employeeSkill.level as SkillLevel)}
-                            title="Keep the skill at this level despite the test"
+                            title={t("Keep the skill at this level despite the test")}
                           >
-                            Keep
+                            {t("Keep")}
                           </Button>
                         )}
 
@@ -547,7 +553,7 @@ function EmployeeDetailsPage() {
                             setEditingLevel(employeeSkill.level as SkillLevel);
                           }}
                           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-white"
-                          title="Edit skill"
+                          title={t("Edit skill")}
                         >
                           <Pencil style={{ width: "13px", height: "13px", color: "var(--primary)" }} />
                         </button>
@@ -556,7 +562,7 @@ function EmployeeDetailsPage() {
                           type="button"
                           onClick={() => handleDeleteSkill(employeeSkill.skill.id)}
                           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-red-50"
-                          title="Remove skill"
+                          title={t("Remove skill")}
                         >
                           <Trash2 style={{ width: "13px", height: "13px", color: "var(--destructive)" }} />
                         </button>

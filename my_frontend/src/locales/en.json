@@ -1,0 +1,9 @@
+{
+  "{{count}} departments_one": "{{count}} department",
+  "{{count}} employees in total_one": "{{count}} employee in total",
+  "{{count}} positions_one": "{{count}} position",
+  "{{count}} skills_one": "{{count}} skill",
+  "+{{count}} levels_one": "+{{count}} level",
+  "Limited to {{score}} because essential skills are missing: {{skills}}. Without this limit it would be {{without}}._one": "Limited to {{score}} because an essential skill is missing: {{skills}}. Without this limit it would be {{without}}.",
+  "HR avatar": "HR"
+}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import type { Employee } from "../types/employee";
 import { getEmployees } from "../services/employeeService";
 
@@ -50,7 +52,7 @@ function EmployeesPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading employees...</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading employees...")}</div>
       </div>
     );
   }
@@ -61,10 +63,10 @@ function EmployeesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-            Employees
+            {t("Employees")}
           </h1>
           <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-            {employees.length} total employees
+            {t("{{count}} employees in total", { count: employees.length })}
           </p>
         </div>
 
@@ -74,7 +76,7 @@ function EmployeesPage() {
             style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
           >
             <Plus style={{ width: "16px", height: "16px" }} />
-            Add Employee
+            {t("Add Employee")}
           </Button>
         </Link>
       </div>
@@ -99,7 +101,7 @@ function EmployeesPage() {
           >
             <Search style={{ width: "15px", height: "15px", color: "var(--muted-foreground)", flexShrink: 0 }} />
             <Input
-              placeholder="Search employees..."
+              placeholder={t("Search employees...")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="border-0 bg-transparent p-0 text-sm shadow-none outline-none focus-visible:ring-0"
@@ -112,19 +114,19 @@ function EmployeesPage() {
           <TableHeader>
             <TableRow style={{ borderBottom: "1px solid var(--border)", background: "var(--muted)" }}>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                Employee #
+                {t("Employee #")}
               </TableHead>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                Name
+                {t("Name")}
               </TableHead>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                Email
+                {t("Email")}
               </TableHead>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                Department
+                {t("Department")}
               </TableHead>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
-                Position
+                {t("Position")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -135,7 +137,7 @@ function EmployeesPage() {
                 <TableCell colSpan={5} className="py-16 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <UserCircle2 style={{ width: "40px", height: "40px", color: "var(--border)" }} />
-                    <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No employees found.</p>
+                    <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No employees found.")}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -180,7 +182,7 @@ function EmployeesPage() {
                         className="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium"
                         style={{ background: "var(--accent)", color: "var(--primary)" }}
                       >
-                        {employee.department?.name || employee.position?.department?.name}
+                        {tn(employee.department?.name || employee.position?.department?.name || "")}
                       </span>
                     ) : (
                       <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>—</span>
@@ -188,7 +190,7 @@ function EmployeesPage() {
                   </TableCell>
 
                   <TableCell className="px-6 py-4 text-sm" style={{ color: "var(--muted-foreground)" }}>
-                    {employee.position?.title ?? "—"}
+                    {employee.position ? tn(employee.position.title) : "—"}
                   </TableCell>
                 </TableRow>
               ))

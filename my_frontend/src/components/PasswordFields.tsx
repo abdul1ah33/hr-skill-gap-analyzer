@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 
+import { t } from "../lib/i18n";
 import FormField from "./FormField";
 
 const inputStyle = { border: "1px solid var(--border)", background: "var(--muted)" };
@@ -20,10 +21,10 @@ export default function PasswordFields({
 }: PasswordFieldsProps) {
   return (
     <>
-      <FormField label="New password (at least 8 characters)">
+      <FormField label={t("New password (at least 8 characters)")}>
         <Input
           type="password"
-          aria-label="New password"
+          aria-label={t("New password")}
           autoComplete="new-password"
           required
           minLength={8}
@@ -34,12 +35,12 @@ export default function PasswordFields({
         />
       </FormField>
       <FormField
-        label="Repeat the new password"
-        error={confirmation && confirmation !== password ? "The passwords don't match." : undefined}
+        label={t("Repeat the new password")}
+        error={confirmation && confirmation !== password ? t("The passwords don't match.") : undefined}
       >
         <Input
           type="password"
-          aria-label="Repeat the new password"
+          aria-label={t("Repeat the new password")}
           autoComplete="new-password"
           required
           value={confirmation}

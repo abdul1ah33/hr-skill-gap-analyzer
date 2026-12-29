@@ -8,6 +8,7 @@ Rules:
 - Required skills are only added to positions created by this run. Positions
   that already exist are left exactly as HR configured them, so re-applying a
   template never undoes a customization.
+- Arabic translations (translations/*.json) are added or replaced.
 - Template questions are imported with source "template:<key>", so they never
   touch the main question bank.
 - Fails when any template skill is not assessable afterwards (fewer than
@@ -45,6 +46,7 @@ from app.services.question_bank_import_service import (
     QuestionBankImportError,
     QuestionBankImportService,
 )
+from app.services.translation_service import import_translation_files
 from app.utils.skill_names import normalize_skill_name
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "data" / "templates"
@@ -207,6 +209,7 @@ class TemplateService:
         self._apply_positions(template, skills, departments, report)
         self._apply_courses(template, skills, report)
         self._import_questions(directory, template, skills, report)
+        import_translation_files(self.db, directory / "translations")
         self._check_coverage(skills, report)
 
         organization.template_key = info.key

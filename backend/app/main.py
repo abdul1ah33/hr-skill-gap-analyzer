@@ -20,6 +20,7 @@ from app.api.endpoints.assessments import router as assessments_router
 from app.api.endpoints.employee_assessments import router as employee_assessments_router
 from app.api.endpoints.question_bank import router as question_bank_router
 from app.api.endpoints.organization import router as organization_router
+from app.api.endpoints.translations import router as translations_router
 
 from app.core.config import CORS_ORIGINS
 from app.core.exception_handlers import register_exception_handlers
@@ -53,6 +54,12 @@ app.include_router(
     organization_router,
     prefix="/organization",
     tags=["Organization"],
+)
+
+app.include_router(
+    translations_router,
+    prefix="/translations",
+    tags=["Translations"],
 )
 
 app.include_router(

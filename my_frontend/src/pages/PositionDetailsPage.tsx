@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 import type { CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -95,7 +97,7 @@ function PositionDetailsPage() {
       await generatePositionSkills(Number(id));
       await loadSkills();
     } catch (error) {
-      const msg = getErrorMessage(error, "Failed to generate skills.");
+      const msg = getErrorMessage(error, t("Failed to generate skills."));
       setGenerateError(msg);
     } finally {
       setGenerating(false);
@@ -118,7 +120,7 @@ function PositionDetailsPage() {
       setSelectedEssential(true);
       setShowAddSkill(false);
     } catch (error) {
-      const msg = getErrorMessage(error, "Failed to add skill.");
+      const msg = getErrorMessage(error, t("Failed to add skill."));
       alert(msg);
     } finally {
       setAddingSkill(false);
@@ -155,7 +157,7 @@ function PositionDetailsPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-          Loading...
+          {t("Loading...")}
         </div>
       </div>
     );
@@ -165,7 +167,7 @@ function PositionDetailsPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-          Position not found.
+          {t("Position not found.")}
         </div>
       </div>
     );
@@ -184,7 +186,7 @@ function PositionDetailsPage() {
         }}
       >
         <ArrowLeft style={{ width: "15px", height: "15px" }} />
-        Back to Positions
+        {t("Back to Positions")}
       </Link>
 
       {/* Position header card */}
@@ -206,10 +208,10 @@ function PositionDetailsPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-                {position.title}
+                {tn(position.title)}
               </h1>
               <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Position #{position.id}
+                {t("Position #{{id}}", { id: position.id })}
               </p>
             </div>
           </div>
@@ -220,18 +222,18 @@ function PositionDetailsPage() {
           {[
             {
               icon: Building2,
-              label: "Department",
-              value: position.department?.name ?? "—",
+              label: t("Department"),
+              value: position.department ? tn(position.department.name) : "—",
             },
             {
               icon: BriefcaseBusiness,
-              label: "Position ID",
+              label: t("Position ID"),
               value: `#${position.id}`,
             },
             {
               icon: Sparkles,
-              label: "Required Skills",
-              value: `${positionSkills.length} skill${positionSkills.length !== 1 ? "s" : ""}`,
+              label: t("Required Skills"),
+              value: t("{{count}} skills", { count: positionSkills.length }),
             },
           ].map(({ icon: Icon, label, value }) => (
             <div
@@ -283,7 +285,7 @@ function PositionDetailsPage() {
               className="text-base font-semibold"
               style={{ color: "var(--foreground)" }}
             >
-              Required Skills
+              {t("Required Skills")}
             </h2>
           </div>
 
@@ -300,7 +302,7 @@ function PositionDetailsPage() {
               }}
             >
               <Wand2 style={{ width: "14px", height: "14px" }} />
-              {generating ? "Generating..." : "Generate (AI)"}
+              {generating ? t("Generating...") : t("Generate (AI)")}
             </Button>
 
             {/* Add Skill button */}
@@ -314,7 +316,7 @@ function PositionDetailsPage() {
               }}
             >
               <Plus style={{ width: "14px", height: "14px" }} />
-              {showAddSkill ? "Cancel" : "Add Skill"}
+              {showAddSkill ? t("Cancel") : t("Add Skill")}
             </Button>
           </div>
         </div>
@@ -337,7 +339,7 @@ function PositionDetailsPage() {
                 className="text-sm font-semibold"
                 style={{ color: "var(--foreground)" }}
               >
-                Add New Skill Requirement
+                {t("Add New Skill Requirement")}
               </h3>
               <div className="flex flex-wrap gap-3">
                 {/* Skill select */}
@@ -346,7 +348,7 @@ function PositionDetailsPage() {
                     className="text-xs font-medium"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Skill
+                    {t("Skill")}
                   </label>
                   <select
                     value={selectedSkillId}
@@ -359,7 +361,7 @@ function PositionDetailsPage() {
                       outline: "none",
                     }}
                   >
-                    <option value="">Select Skill</option>
+                    <option value="">{t("Select Skill")}</option>
                     {allSkills
                       .filter(
                         (s) =>
@@ -367,7 +369,7 @@ function PositionDetailsPage() {
                       )
                       .map((skill) => (
                         <option key={skill.id} value={skill.id}>
-                          {skill.name}
+                          {tn(skill.name)}
                         </option>
                       ))}
                   </select>
@@ -379,7 +381,7 @@ function PositionDetailsPage() {
                     className="text-xs font-medium"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Required Level
+                    {t("Required Level")}
                   </label>
                   <select
                     value={selectedLevel}
@@ -394,9 +396,9 @@ function PositionDetailsPage() {
                       outline: "none",
                     }}
                   >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
+                    <option value="Beginner">{t("Beginner")}</option>
+                    <option value="Intermediate">{t("Intermediate")}</option>
+                    <option value="Advanced">{t("Advanced")}</option>
                   </select>
                 </div>
 
@@ -406,7 +408,7 @@ function PositionDetailsPage() {
                     className="text-xs font-medium"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    Priority
+                    {t("Priority")}
                   </label>
                   <select
                     value={selectedEssential ? "essential" : "optional"}
@@ -421,8 +423,8 @@ function PositionDetailsPage() {
                       outline: "none",
                     }}
                   >
-                    <option value="essential">Essential</option>
-                    <option value="optional">Optional</option>
+                    <option value="essential">{t("Essential")}</option>
+                    <option value="optional">{t("Optional")}</option>
                   </select>
                 </div>
 
@@ -438,7 +440,7 @@ function PositionDetailsPage() {
                       border: "none",
                     }}
                   >
-                    {addingSkill ? "Adding..." : "Add Skill"}
+                    {addingSkill ? t("Adding...") : t("Add Skill")}
                   </Button>
                 </div>
               </div>
@@ -448,8 +450,7 @@ function PositionDetailsPage() {
           {/* Skills list */}
           {positionSkills.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-              No skills defined yet. Use &quot;Generate (AI)&quot; to
-              auto-generate or &quot;Add Skill&quot; to add manually.
+              {t("No skills defined yet. Use \"Generate (AI)\" to generate them or \"Add Skill\" to add them yourself.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -472,7 +473,7 @@ function PositionDetailsPage() {
                         className="text-sm font-semibold"
                         style={{ color: "var(--foreground)" }}
                       >
-                        {ps.skill.name}
+                        {tn(ps.skill.name)}
                       </p>
 
                       {editingPsId !== ps.id && (
@@ -481,13 +482,13 @@ function PositionDetailsPage() {
                             className={`rounded-lg px-2 py-0.5 text-xs font-medium ${levelStyle.className ?? ""}`}
                             style={levelStyle.style}
                           >
-                            {ps.required_skill_level}
+                            {t(ps.required_skill_level)}
                           </span>
                           <span
                             className={`rounded-lg px-2 py-0.5 text-xs font-medium ${priorityStyle.className ?? ""}`}
                             style={priorityStyle.style}
                           >
-                            {ps.is_essential ? "Essential" : "Optional"}
+                            {ps.is_essential ? t("Essential") : t("Optional")}
                           </span>
                         </>
                       )}
@@ -509,9 +510,9 @@ function PositionDetailsPage() {
                             outline: "none",
                           }}
                         >
-                          <option value="Beginner">Beginner</option>
-                          <option value="Intermediate">Intermediate</option>
-                          <option value="Advanced">Advanced</option>
+                          <option value="Beginner">{t("Beginner")}</option>
+                          <option value="Intermediate">{t("Intermediate")}</option>
+                          <option value="Advanced">{t("Advanced")}</option>
                         </select>
 
                         {/* Priority */}
@@ -530,8 +531,8 @@ function PositionDetailsPage() {
                             outline: "none",
                           }}
                         >
-                          <option value="essential">Essential</option>
-                          <option value="optional">Optional</option>
+                          <option value="essential">{t("Essential")}</option>
+                          <option value="optional">{t("Optional")}</option>
                         </select>
 
                         <Button
@@ -544,7 +545,7 @@ function PositionDetailsPage() {
                             border: "none",
                           }}
                         >
-                          Save
+                          {t("Save")}
                         </Button>
 
                         <Button
@@ -553,7 +554,7 @@ function PositionDetailsPage() {
                           onClick={() => setEditingPsId(null)}
                           className="rounded-xl px-3 py-1.5 text-xs"
                         >
-                          Cancel
+                          {t("Cancel")}
                         </Button>
                       </div>
                     ) : (
@@ -566,7 +567,7 @@ function PositionDetailsPage() {
                             setEditingEssential(ps.is_essential);
                           }}
                           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-card"
-                          title="Edit skill"
+                          title={t("Edit skill")}
                         >
                           <Pencil
                             style={{
@@ -581,7 +582,7 @@ function PositionDetailsPage() {
                           type="button"
                           onClick={() => handleDeleteSkill(ps.id)}
                           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-red-50"
-                          title="Remove skill"
+                          title={t("Remove skill")}
                         >
                           <Trash2
                             style={{

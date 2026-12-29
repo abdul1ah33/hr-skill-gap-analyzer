@@ -12,41 +12,43 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { t } from "../lib/i18n";
+import LanguageButton from "../components/LanguageButton";
 import { logout } from "../lib/auth";
 
 const navigation = [
   {
-    name: "Dashboard",
+    name: t("Dashboard"),
     path: "/dashboard",
     icon: LayoutDashboard,
   },
   {
-    name: "Employees",
+    name: t("Employees"),
     path: "/employees",
     icon: Users,
   },
   {
-    name: "Departments",
+    name: t("Departments"),
     path: "/departments",
     icon: Building2,
   },
   {
-    name: "Positions",
+    name: t("Positions"),
     path: "/positions",
     icon: BriefcaseBusiness,
   },
   {
-    name: "Gap Analysis",
+    name: t("Gap Analysis"),
     path: "/gap-analysis",
     icon: BarChart3,
   },
   {
-    name: "Assessments",
+    name: t("Assessments"),
     path: "/skill-assessments",
     icon: ClipboardCheck,
   },
   {
-    name: "Skills",
+    name: t("Skills"),
     path: "/skills",
     icon: Sparkles,
   },
@@ -67,7 +69,7 @@ export default function AppLayout() {
         className="flex w-64 shrink-0 flex-col overflow-y-auto"
         style={{
           background: "var(--sidebar)",
-          borderRight: "1px solid var(--sidebar-border)",
+          borderInlineEnd: "1px solid var(--sidebar-border)",
           boxShadow: "2px 0 8px rgba(0,0,0,0.04)",
         }}
       >
@@ -85,10 +87,10 @@ export default function AppLayout() {
             </div>
             <div>
               <h1 className="text-sm font-bold" style={{ color: "var(--foreground)", letterSpacing: "-0.01em" }}>
-                HR Skill Gap
+                {t("HR Skill Gap")}
               </h1>
               <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
-                Analytics Platform
+                {t("Analytics Platform")}
               </p>
             </div>
           </div>
@@ -131,7 +133,7 @@ export default function AppLayout() {
             }
           >
             <Settings style={{ width: "18px", height: "18px" }} />
-            Settings
+            {t("Settings")}
           </NavLink>
 
           {/* User profile footer */}
@@ -143,20 +145,20 @@ export default function AppLayout() {
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
               style={{ background: "linear-gradient(135deg, var(--primary), #a78bfa)" }}
             >
-              HR
+              {t("HR avatar")}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                HR Manager
+                {t("HR Manager")}
               </p>
               <p className="truncate text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Administrator
+                {t("Administrator")}
               </p>
             </div>
             {/* Logout button */}
             <button
               onClick={handleLogout}
-              title="Logout"
+              title={t("Logout")}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10"
             >
               <LogOut style={{ width: "15px", height: "15px", color: "var(--destructive)" }} />
@@ -184,12 +186,14 @@ export default function AppLayout() {
             >
               <Search style={{ width: "15px", height: "15px", color: "var(--muted-foreground)" }} />
               <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Search...
+                {t("Search...")}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageButton />
+
             {/* Notification bell */}
             <button
               className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-[var(--muted)]"
@@ -203,7 +207,7 @@ export default function AppLayout() {
               className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white"
               style={{ background: "linear-gradient(135deg, var(--primary), #a78bfa)" }}
             >
-              HR
+              {t("HR avatar")}
             </div>
           </div>
         </header>

@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { getToken, logout, needsRefresh, setToken } from "../lib/auth";
+import { language } from "../lib/i18n";
 
 const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -30,6 +31,7 @@ async function refreshSession(token: string) {
 
 api.interceptors.request.use((config) => {
   const token = getToken();
+  config.headers["Accept-Language"] = language;
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClipboardCheck, PlayCircle, Send, X } from "lucide-react";
 
+import { t } from "../../lib/i18n";
 import AssessmentHistoryTable from "./AssessmentHistoryTable";
 import { Button } from "../ui/button";
 import { formatDateTime } from "../../lib/assessmentLabels";
@@ -64,7 +65,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
         <div className="flex items-center gap-3">
           <ClipboardCheck style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Skill Assessments
+            {t("Skill Assessments")}
           </h2>
         </div>
 
@@ -75,10 +76,10 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
             onClick={() => run(() => assignAssessment(employeeId))}
             className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
             variant="outline"
-            title={active ? "This employee already has an assigned or running test" : "The employee starts it from their own account"}
+            title={active ? t("This employee already has an assigned or running test") : t("The employee starts it from their own account")}
           >
             <Send style={{ width: "14px", height: "14px" }} />
-            Assign Test
+            {t("Assign Test")}
           </Button>
           <Button
             type="button"
@@ -88,7 +89,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
             style={{ background: "linear-gradient(135deg, #10b981, #34d399)", border: "none" }}
           >
             <PlayCircle style={{ width: "14px", height: "14px" }} />
-            {active?.status === "in_progress" ? "Continue Test" : "Start Test"}
+            {active?.status === "in_progress" ? t("Continue Test") : t("Start Test")}
           </Button>
         </div>
       </div>
@@ -97,8 +98,9 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
         {active?.status === "assigned" && (
           <div className="flex items-center justify-between rounded-xl p-3" style={{ background: "var(--muted)" }}>
             <p className="text-sm" style={{ color: "var(--foreground)" }}>
-              Test assigned {formatDateTime(active.assigned_at)}. The employee can start it from their account,
-              or you can start it here.
+              {t("Test assigned {{date}}. The employee can start it from their account, or you can start it here.", {
+              date: formatDateTime(active.assigned_at),
+            })}
             </p>
             <Button
               type="button"
@@ -107,7 +109,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
               onClick={() => run(() => cancelAssessment(employeeId, active.id))}
               className="flex items-center gap-1 text-sm text-destructive"
             >
-              <X style={{ width: "14px", height: "14px" }} /> Cancel
+              <X style={{ width: "14px", height: "14px" }} /> {t("Cancel")}
             </Button>
           </div>
         )}
@@ -115,15 +117,17 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
         {active?.status === "in_progress" && (
           <div className="rounded-xl p-3" style={{ background: "var(--muted)" }}>
             <p className="text-sm" style={{ color: "var(--foreground)" }}>
-              A test is in progress (started {formatDateTime(active.started_at)}). It can only be open in one place:
-              if the employee has it open, you can take over after a minute of inactivity.
+              {t(
+              "A test is in progress (started {{date}}). It can only be open in one place: if the employee has it open, you can take over after a minute of inactivity.",
+              { date: formatDateTime(active.started_at) }
+            )}
             </p>
           </div>
         )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <AssessmentHistoryTable assessments={assessments} emptyText="No skill tests yet." />
+        <AssessmentHistoryTable assessments={assessments} emptyText={t("No skill tests yet.")} />
       </div>
     </div>
   );

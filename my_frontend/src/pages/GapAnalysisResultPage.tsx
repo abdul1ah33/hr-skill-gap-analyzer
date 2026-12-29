@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { language, locale, t, translateServerMessage } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
@@ -65,8 +67,8 @@ const STATUS_STYLE: Record<ReadinessStatus, { icon: typeof CheckCircle2; color: 
 
 function priorityBadge(priority: "Essential" | "Optional") {
   return priority === "Essential"
-    ? { className: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-400", label: "Essential" }
-    : { className: "bg-muted text-muted-foreground", label: "Optional" };
+    ? { className: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-400", label: t("Essential") }
+    : { className: "bg-muted text-muted-foreground", label: t("Optional") };
 }
 
 const levelOrder: Record<string, number> = {
@@ -78,10 +80,10 @@ const LEVEL_COLORS: Record<string, string> = {
   Advanced:     "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
 };
 function LevelBadge({ level }: { level: string | null }) {
-  if (!level) return <span className="text-xs italic" style={{ color: "var(--muted-foreground)" }}>None</span>;
+  if (!level) return <span className="text-xs italic" style={{ color: "var(--muted-foreground)" }}>{t("None")}</span>;
   const cls = LEVEL_COLORS[level] ?? "bg-muted text-muted-foreground";
   return (
-    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${cls}`}>{level}</span>
+    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${cls}`}>{t(level)}</span>
   );
 }
 
@@ -130,7 +132,7 @@ function Section({ title, icon: Icon, accent = "#6c63ff", headerExtra, children 
           <Icon style={{ width: 16, height: 16, color: accent }} />
         </div>
         <h2 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{title}</h2>
-        {headerExtra && <div className="ml-auto pr-4">{headerExtra}</div>}
+        {headerExtra && <div className="ml-auto pe-4">{headerExtra}</div>}
       </div>
       <div className="p-6">{children}</div>
     </div>
@@ -167,10 +169,10 @@ function VerifiedBadge() {
   return (
     <span
       className="flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-      title="Level verified by a skill assessment"
+      title={t("Level verified by a skill assessment")}
     >
       <BadgeCheck style={{ width: 12, height: 12 }} />
-      Verified
+      {t("Verified")}
     </span>
   );
 }
@@ -228,7 +230,7 @@ export default function GapAnalysisResultPage() {
       setCourses(await getCourseRecommendations(employeeId));
     } catch (err) {
       const detail = isAxiosError(err) ? err.response?.data?.detail : undefined;
-      setCoursesError(typeof detail === "string" ? detail : "Could not load course recommendations.");
+      setCoursesError(typeof detail === "string" ? translateServerMessage(detail) : t("Could not load course recommendations."));
     }
   }
 
@@ -243,7 +245,7 @@ export default function GapAnalysisResultPage() {
       // Not awaited: a failure here doesn't affect the analysis.
       loadCourses();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, "Analysis failed. Please try again."));
+      setErrorMsg(getErrorMessage(err, t("Analysis failed. Please try again.")));
       setAnalysisState("error");
     }
   }
@@ -251,7 +253,7 @@ export default function GapAnalysisResultPage() {
   if (!employee) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading employee…</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading employee…")}</div>
       </div>
     );
   }
@@ -289,7 +291,7 @@ export default function GapAnalysisResultPage() {
           style={{ background: "var(--accent)", color: "var(--primary)", border: "1px solid var(--accent)" }}
         >
           <ArrowLeft style={{ width: 15, height: 15 }} />
-          Back to Gap Analysis
+          {t("Back to Gap Analysis")}
         </Link>
 
         {/* ── employee header ── */}
@@ -309,10 +311,10 @@ export default function GapAnalysisResultPage() {
                 {employee.first_name} {employee.last_name}
               </h1>
               <p className="text-sm font-semibold" style={{ color: "var(--primary)" }}>
-                {employee.position?.title ?? "No position"}
+                {employee.position ? tn(employee.position.title) : t("No position")}
               </p>
               <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                {employee.department?.name ?? "—"} · {employee.employee_number}
+                {employee.department ? tn(employee.department.name) : "—"} · {employee.employee_number}
               </p>
             </div>
           </div>
@@ -328,17 +330,17 @@ export default function GapAnalysisResultPage() {
             {analysisState === "loading" ? (
               <>
                 <RefreshCw style={{ width: 15, height: 15, animation: "spin 1s linear infinite" }} />
-                Analysing…
+                {t("Analysing…")}
               </>
             ) : analysisState === "done" ? (
               <>
                 <RefreshCw style={{ width: 15, height: 15 }} />
-                Re-run Analysis
+                {t("Re-run Analysis")}
               </>
             ) : (
               <>
                 <Zap style={{ width: 15, height: 15 }} />
-                Run Gap Analysis
+                {t("Run Gap Analysis")}
               </>
             )}
           </Button>
@@ -355,8 +357,8 @@ export default function GapAnalysisResultPage() {
                 <Sparkles style={{ width: 20, height: 20, color: "#a78bfa", animation: "spin 2s linear infinite" }} />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">AI is crunching the numbers…</p>
-                <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>Comparing skills against position requirements via Gemini</p>
+                <p className="text-sm font-bold text-white">{t("AI is crunching the numbers…")}</p>
+                <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>{t("Comparing skills against position requirements via Gemini")}</p>
               </div>
             </div>
             <AnalysisSkeleton />
@@ -366,7 +368,7 @@ export default function GapAnalysisResultPage() {
         {/* ── error ── */}
         {analysisState === "error" && (
           <div className="rounded-2xl p-5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
-            <p className="text-sm font-bold text-red-700 dark:text-red-400">Analysis Failed</p>
+            <p className="text-sm font-bold text-red-700 dark:text-red-400">{t("Analysis Failed")}</p>
             <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
           </div>
         )}
@@ -384,9 +386,9 @@ export default function GapAnalysisResultPage() {
               <BarChart3 style={{ width: 28, height: 28, color: "var(--primary)" }} />
             </div>
             <div className="text-center">
-              <p className="text-base font-bold" style={{ color: "var(--foreground)" }}>Ready to Analyse</p>
+              <p className="text-base font-bold" style={{ color: "var(--foreground)" }}>{t("Ready to Analyse")}</p>
               <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                Press <strong>"Run Gap Analysis"</strong> to generate the AI report
+                {t("Press \"Run Gap Analysis\" to generate the AI report")}
               </p>
             </div>
           </div>
@@ -416,10 +418,10 @@ export default function GapAnalysisResultPage() {
                   {/* ring */}
                   <div className="flex flex-col items-center gap-2">
                     <ScoreRing score={ga.readiness_score} color={STATUS_STYLE[ga.readiness_status].color} />
-                    <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Readiness Score</span>
+                    <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>{t("Readiness Score")}</span>
                     {result && (
                       <span className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
-                        Report from {new Date(result.generated_at).toLocaleString()}
+                        {t("Report from {{date}}", { date: new Date(result.generated_at).toLocaleString(locale) })}
                       </span>
                     )}
                   </div>
@@ -432,7 +434,7 @@ export default function GapAnalysisResultPage() {
                         style={{ background: st.color + "22", border: `1px solid ${st.color}44` }}
                       >
                         <st.icon style={{ width: 14, height: 14, color: st.color }} />
-                        <span className="text-xs font-bold" style={{ color: st.color }}>{ga.readiness_status}</span>
+                        <span className="text-xs font-bold" style={{ color: st.color }}>{t(ga.readiness_status)}</span>
                       </div>
                     )}
 
@@ -440,15 +442,20 @@ export default function GapAnalysisResultPage() {
                       <div className="mb-4 flex items-start gap-2 rounded-xl px-3 py-2 text-sm" style={{ background: "#f59e0b1a", color: "#fcd34d" }}>
                         <AlertTriangle className="mt-0.5 shrink-0" style={{ width: 14, height: 14 }} />
                         <span>
-                          Limited to {ga.readiness_score} because{" "}
-                          {ga.score_limit.missing_skills.length === 1 ? "an essential skill is" : "essential skills are"} missing:{" "}
-                          <strong>{ga.score_limit.missing_skills.join(", ")}</strong>. Without this limit it would be{" "}
-                          {ga.score_limit.score_without_limit}.
+                          {t(
+                            "Limited to {{score}} because essential skills are missing: {{skills}}. Without this limit it would be {{without}}.",
+                            {
+                              count: ga.score_limit.missing_skills.length,
+                              score: ga.readiness_score,
+                              skills: ga.score_limit.missing_skills.map(tn).join(t(", ")),
+                              without: ga.score_limit.score_without_limit,
+                            }
+                          )}
                         </span>
                       </div>
                     )}
 
-                    <h2 className="mb-3 text-xl font-black" style={{ color: "#ffffff" }}>Executive Summary</h2>
+                    <h2 className="mb-3 text-xl font-black" style={{ color: "#ffffff" }}>{t("Executive Summary")}</h2>
                     <p className="text-sm leading-relaxed" style={{ color: "#cbd5e1" }}>
                       {ga.managerial_summary}
                     </p>
@@ -457,9 +464,9 @@ export default function GapAnalysisResultPage() {
                   {/* mini stats */}
                   <div className="flex gap-3 flex-wrap">
                     {[
-                      { label: "Matched",    value: matchedCount, color: "#16a34a" },
-                      { label: "Gaps",       value: gapsCount,    color: "#dc2626" },
-                      { label: "Bonus Skills", value: bonusCount, color: "#6c63ff" },
+                      { label: t("Matched"),    value: matchedCount, color: "#16a34a" },
+                      { label: t("Gaps"),       value: gapsCount,    color: "#dc2626" },
+                      { label: t("Bonus Skills"), value: bonusCount, color: "#6c63ff" },
                     ].map(({ label, value, color }) => (
                       <div key={label} className="flex flex-col items-center rounded-2xl px-4 py-3 gap-1" style={{ background: "#ffffff0a", border: "1px solid #ffffff15" }}>
                         <span className="text-2xl font-black" style={{ color }}>{value}</span>
@@ -468,11 +475,11 @@ export default function GapAnalysisResultPage() {
                     ))}
                     <div className="flex flex-col items-center rounded-2xl px-4 py-3 gap-1" style={{ background: "#ffffff0a", border: "1px solid #ffffff15" }}>
                       <span className="text-2xl font-black" style={{ color: "#a78bfa" }}>{totalRequired}</span>
-                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Required Skills</span>
+                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{t("Required Skills")}</span>
                     </div>
                     <a href="#soft-skills" className="flex flex-col items-center rounded-2xl px-4 py-3 gap-1 hover:opacity-80" style={{ background: "#ffffff0a", border: "1px solid #ffffff15" }}>
                       <span className="text-2xl font-black" style={{ color: "#38bdf8" }}>{result?.soft_skills.score ?? "—"}</span>
-                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>Soft Skills Score</span>
+                      <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>{t("Soft Skills Score")}</span>
                     </a>
                   </div>
                 </div>
@@ -482,7 +489,7 @@ export default function GapAnalysisResultPage() {
             {/* ── 2. Core Strengths ── */}
             {ga.core_strengths && ga.core_strengths.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "80ms" }}>
-                <Section title="Core Strengths" icon={Sparkles} accent="#6c63ff">
+                <Section title={t("Core Strengths")} icon={Sparkles} accent="#6c63ff">
                   <div className="space-y-2">
                     {ga.core_strengths.map((strength, i) => (
                       <div
@@ -503,7 +510,7 @@ export default function GapAnalysisResultPage() {
             {sd.matched.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "160ms" }}>
                 <Section
-                  title={`Matched Skills (${sd.matched.length})`}
+                  title={`${t("Matched Skills")} (${sd.matched.length})`}
                   icon={CheckCircle2}
                   accent="#16a34a"
                   headerExtra={
@@ -512,13 +519,13 @@ export default function GapAnalysisResultPage() {
                         className="text-xs font-bold tracking-wide rounded-md px-2 py-1 bg-muted text-muted-foreground"
                         style={{ border: "1px solid var(--border)" }}
                       >
-                        Current
+                        {t("Current")}
                       </span>
                       <ChevronRight style={{ width: 11, height: 11, color: "var(--muted-foreground)" }} />
                       <span
                         className="text-xs font-bold tracking-wide rounded-md px-2 py-1 bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-800"
                       >
-                        Required
+                        {t("Required")}
                       </span>
                     </div>
                   }
@@ -530,7 +537,7 @@ export default function GapAnalysisResultPage() {
                         <SkillRow key={i}>
                           <div className="flex items-center gap-3">
                             <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" style={{ width: 15, height: 15, flexShrink: 0 }} />
-                            <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{sk.skill}</span>
+                            <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{tn(sk.skill)}</span>
                             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>{pb.label}</span>
                             {sk.verified && <VerifiedBadge />}{sk.not_confirmed && <NotConfirmedBadge />}
                           </div>
@@ -555,21 +562,19 @@ export default function GapAnalysisResultPage() {
             {ga.reconciled_skills && ga.reconciled_skills.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "240ms" }}>
                 <Section
-                  title={`Reconciled Skills (${ga.reconciled_skills.length})`}
+                  title={`${t("Reconciled Skills")} (${ga.reconciled_skills.length})`}
                   icon={ShieldCheck}
                   accent="#0891b2"
                   headerExtra={
                     <span
                       className="text-xs font-bold tracking-wide rounded-md px-2 py-1 bg-cyan-100 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-400 dark:border-cyan-800"
                     >
-                      AI Verified
+                      {t("AI Verified")}
                     </span>
                   }
                 >
                   <p className="mb-4 text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                    These required skills were initially flagged as missing by exact-name matching, but our AI
-                    determined the employee already possesses an equivalent skill under a different name — some are
-                    now counted as matched, while others still need improvement to fully meet the required level.
+                    {t("These required skills were initially flagged as missing by exact-name matching, but our AI determined the employee already possesses an equivalent skill under a different name — some are now counted as matched, while others still need improvement to fully meet the required level.")}
                   </p>
                   <div className="space-y-3">
                     {ga.reconciled_skills.map((rs, i) => {
@@ -584,8 +589,8 @@ export default function GapAnalysisResultPage() {
                         >
                           <div className="flex flex-wrap items-center gap-2.5">
                             <div className="flex items-center gap-2 rounded-lg px-3 py-1.5 bg-card border border-cyan-200 dark:border-cyan-800">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">Employee has</span>
-                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{rs.employee_skill}</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">{t("Employee has")}</span>
+                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{tn(rs.employee_skill)}</span>
                             </div>
 
                             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-500/15">
@@ -593,8 +598,8 @@ export default function GapAnalysisResultPage() {
                             </div>
 
                             <div className="flex items-center gap-2 rounded-lg px-3 py-1.5 bg-card border border-cyan-200 dark:border-cyan-800">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">Satisfies requirement</span>
-                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{rs.target_skill}</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">{t("Satisfies requirement")}</span>
+                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{tn(rs.target_skill)}</span>
                             </div>
 
                             <span className={`ml-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
@@ -602,13 +607,16 @@ export default function GapAnalysisResultPage() {
                                 ? <CheckCircle2 style={{ width: 11, height: 11 }} />
                                 : <TrendingUp style={{ width: 11, height: 11 }} />
                               }
-                              {isMatched ? "Counted as Matched" : "Needs Improvement"}
+                              {isMatched ? t("Counted as Matched") : t("Needs Improvement")}
                             </span>
                           </div>
 
-                          <p className="text-sm leading-relaxed text-cyan-800 dark:text-cyan-300">
-                            {rs.justification}
-                          </p>
+                          {/* Written once, in English, when the skills are matched */}
+                          {language === "en" && (
+                            <p className="text-sm leading-relaxed text-cyan-800 dark:text-cyan-300">
+                              {rs.justification}
+                            </p>
+                          )}
                         </div>
                       );
                     })}
@@ -620,7 +628,7 @@ export default function GapAnalysisResultPage() {
             {/* ── 4. Needs Improvement ── */}
             {sd.needs_improvement.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "320ms" }}>
-                <Section title={`Needs Improvement (${sd.needs_improvement.length})`} icon={TrendingUp} accent="#d97706">
+                <Section title={`${t("Needs Improvement")} (${sd.needs_improvement.length})`} icon={TrendingUp} accent="#d97706">
                   <div className="space-y-3">
                     {sd.needs_improvement.map((sk, i) => {
                       const pb = priorityBadge(sk.priority);
@@ -630,17 +638,17 @@ export default function GapAnalysisResultPage() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <TrendingUp className="text-amber-700 dark:text-amber-400" style={{ width: 14, height: 14 }} />
-                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{sk.skill}</span>
+                              <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{tn(sk.skill)}</span>
                               <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>{pb.label}</span>
                               {sk.verified && <VerifiedBadge />}{sk.not_confirmed && <NotConfirmedBadge />}
                             </div>
                             <div className="flex items-center gap-2">
                               <LevelBadge level={sk.employee_level} />
-                              <span className="text-xs font-bold text-amber-700 dark:text-amber-400">→</span>
+                              <span className="text-xs font-bold text-amber-700 dark:text-amber-400">{language === "ar" ? "←" : "→"}</span>
                               <LevelBadge level={sk.required_level} />
                               {gap > 0 && (
                                 <span className="rounded-md px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
-                                  +{gap} tier{gap > 1 ? "s" : ""}
+                                  {t("+{{count}} levels", { count: gap })}
                                 </span>
                               )}
                             </div>
@@ -657,7 +665,7 @@ export default function GapAnalysisResultPage() {
             {/* ── 5. Missing Skills ── */}
             {sd.unmatched.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "400ms" }}>
-                <Section title={`Missing Skills (${sd.unmatched.length})`} icon={XCircle} accent="#dc2626">
+                <Section title={`${t("Missing Skills")} (${sd.unmatched.length})`} icon={XCircle} accent="#dc2626">
                   <div className="space-y-2">
                     {sd.unmatched.map((sk, i) => {
                       const pb = priorityBadge(sk.priority);
@@ -665,7 +673,7 @@ export default function GapAnalysisResultPage() {
                         <SkillRow key={i}>
                           <div className="flex items-center gap-3">
                             <XCircle className="text-red-600 dark:text-red-400" style={{ width: 15, height: 15, flexShrink: 0 }} />
-                            <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{sk.skill}</span>
+                            <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{tn(sk.skill)}</span>
                             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>{pb.label}</span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -681,7 +689,7 @@ export default function GapAnalysisResultPage() {
 
             {/* ── 5b. Recommended Courses ── */}
             <div className="reveal-section" style={{ animationDelay: "440ms" }}>
-              <Section title="Recommended Courses" icon={GraduationCap} accent="#0891b2">
+              <Section title={t("Recommended Courses")} icon={GraduationCap} accent="#0891b2">
                 <CourseRecommendationList data={courses} error={coursesError} onRetry={loadCourses} />
               </Section>
             </div>
@@ -693,27 +701,27 @@ export default function GapAnalysisResultPage() {
               const isNI = up.gap_type === "Needs Improvement";
               return (
                 <div className="reveal-section" style={{ animationDelay: "480ms" }}>
-                  <Section title="Top Priority Upskill Pathway" icon={BookOpen} accent="#6c63ff">
+                  <Section title={t("Top Priority Upskill Pathway")} icon={BookOpen} accent="#6c63ff">
                     <div
                       className="relative rounded-2xl p-5 space-y-5"
                       style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
                     >
                       {/* Priority badge top-right */}
                       <div
-                        className="absolute right-4 top-4 flex items-center gap-1 rounded-full px-3 py-1"
+                        className="absolute end-4 top-4 flex items-center gap-1 rounded-full px-3 py-1"
                         style={{ background: "#6c63ff18", border: "1px solid #6c63ff33" }}
                       >
                         <Target style={{ width: 11, height: 11, color: "var(--primary)" }} />
-                        <span className="text-xs font-bold" style={{ color: "var(--primary)" }}>Priority #1</span>
+                        <span className="text-xs font-bold" style={{ color: "var(--primary)" }}>{t("Priority #1")}</span>
                       </div>
 
                       {/* Skill name + badges */}
-                      <div className="flex flex-wrap items-center gap-2 pr-28">
-                        <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{up.skill}</span>
+                      <div className="flex flex-wrap items-center gap-2 pe-28">
+                        <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{tn(up.skill)}</span>
                         <span
                           className={`rounded-md px-2 py-0.5 text-xs font-semibold ${isNI ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"}`}
                         >
-                          {up.gap_type}
+                          {t(up.gap_type)}
                         </span>
                         <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>
                           {pb.label}
@@ -722,7 +730,7 @@ export default function GapAnalysisResultPage() {
 
                       {/* Tactical Steps */}
                       <div>
-                        <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Tactical Steps</p>
+                        <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Tactical Steps")}</p>
                         <ol className="space-y-2">
                           {up.tactical_steps.map((step, si) => (
                             <li key={si} className="flex items-start gap-3">
@@ -744,7 +752,7 @@ export default function GapAnalysisResultPage() {
                       >
                         <Clock className="text-emerald-600 dark:text-emerald-400" style={{ width: 15, height: 15, flexShrink: 0 }} />
                         <div>
-                          <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Estimated Timeline</p>
+                          <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{t("Estimated Timeline")}</p>
                           <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{up.estimated_timeline}</p>
                         </div>
                       </div>
@@ -753,7 +761,7 @@ export default function GapAnalysisResultPage() {
                       <div>
                         <div className="mb-2 flex items-center gap-2">
                           <Link2 style={{ width: 13, height: 13, color: "var(--primary)" }} />
-                          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Suggested Resources</p>
+                          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Suggested Resources")}</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {up.suggested_resources.map((res, ri) => (
@@ -776,7 +784,7 @@ export default function GapAnalysisResultPage() {
             {/* ── Soft skills: a separate score ── */}
             {result && (
               <div id="soft-skills" className="reveal-section scroll-mt-6" style={{ animationDelay: "520ms" }}>
-                <Section title="Soft Skills" icon={HeartHandshake} accent="#0284c7">
+                <Section title={t("Soft Skills")} icon={HeartHandshake} accent="#0284c7">
                   <SoftSkillsReport data={result.soft_skills} />
                 </Section>
               </div>
@@ -785,7 +793,7 @@ export default function GapAnalysisResultPage() {
             {/* ── 7. Bonus Skills ── */}
             {ga.bonus_skills_analysis.length > 0 && (
               <div className="reveal-section" style={{ animationDelay: "560ms" }}>
-                <Section title={`Bonus Skills Analysis (${ga.bonus_skills_analysis.length})`} icon={Star} accent="#f59e0b">
+                <Section title={`${t("Bonus Skills Analysis")} (${ga.bonus_skills_analysis.length})`} icon={Star} accent="#f59e0b">
                   <div className="space-y-2">
                     {ga.bonus_skills_analysis.map((bs, i) => (
                       <div
@@ -801,7 +809,7 @@ export default function GapAnalysisResultPage() {
                             ? <Star className="text-amber-500 dark:text-amber-400" style={{ width: 14, height: 14, fill: "currentColor" }} />
                             : <AlertTriangle style={{ width: 14, height: 14, color: "var(--muted-foreground)" }} />
                           }
-                          <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{bs.skill}</span>
+                          <span className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{tn(bs.skill)}</span>
                           <span
                             className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                               bs.is_relevant
@@ -809,7 +817,7 @@ export default function GapAnalysisResultPage() {
                                 : "bg-muted text-muted-foreground"
                             }`}
                           >
-                            {bs.is_relevant ? "Relevant" : "Irrelevant"}
+                            {bs.is_relevant ? t("Relevant") : t("Irrelevant")}
                           </span>
                         </div>
                         <p className="flex-1 text-sm" style={{ color: "var(--muted-foreground)" }}>{bs.leverage_evaluation}</p>
@@ -825,7 +833,7 @@ export default function GapAnalysisResultPage() {
               const essentials = ga.upskill_pathways.slice(1).filter(up => up.priority === "Essential");
               return (
                 <div className="reveal-section" style={{ animationDelay: "640ms" }}>
-                  <Section title={`Additional Essential Upskill Pathways (${essentials.length})`} icon={BookOpen} accent="#dc2626">
+                  <Section title={`${t("Additional Essential Upskill Pathways")} (${essentials.length})`} icon={BookOpen} accent="#dc2626">
                     <div className="space-y-4">
                       {essentials.map((up, idx) => {
                         const pb   = priorityBadge(up.priority);
@@ -838,20 +846,20 @@ export default function GapAnalysisResultPage() {
                           >
                             {/* Badge top-right */}
                             <div
-                              className="absolute right-4 top-4 flex items-center gap-1 rounded-full px-3 py-1"
+                              className="absolute end-4 top-4 flex items-center gap-1 rounded-full px-3 py-1"
                               style={{ background: "#dc262618", border: "1px solid #dc262633" }}
                             >
                               <Target className="text-red-600 dark:text-red-400" style={{ width: 11, height: 11 }} />
-                              <span className="text-xs font-bold text-red-600 dark:text-red-400">Essential</span>
+                              <span className="text-xs font-bold text-red-600 dark:text-red-400">{t("Essential")}</span>
                             </div>
 
                             {/* Skill name + badges */}
-                            <div className="flex flex-wrap items-center gap-2 pr-28">
-                              <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{up.skill}</span>
+                            <div className="flex flex-wrap items-center gap-2 pe-28">
+                              <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{tn(up.skill)}</span>
                               <span
                                 className={`rounded-md px-2 py-0.5 text-xs font-semibold ${isNI ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"}`}
                               >
-                                {up.gap_type}
+                                {t(up.gap_type)}
                               </span>
                               <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>
                                 {pb.label}
@@ -860,7 +868,7 @@ export default function GapAnalysisResultPage() {
 
                             {/* Tactical Steps */}
                             <div>
-                              <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Tactical Steps</p>
+                              <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Tactical Steps")}</p>
                               <ol className="space-y-2">
                                 {up.tactical_steps.map((step, si) => (
                                   <li key={si} className="flex items-start gap-3">
@@ -882,7 +890,7 @@ export default function GapAnalysisResultPage() {
                             >
                               <Clock className="text-emerald-600 dark:text-emerald-400" style={{ width: 15, height: 15, flexShrink: 0 }} />
                               <div>
-                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Estimated Timeline</p>
+                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{t("Estimated Timeline")}</p>
                                 <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{up.estimated_timeline}</p>
                               </div>
                             </div>
@@ -891,7 +899,7 @@ export default function GapAnalysisResultPage() {
                             <div>
                               <div className="mb-2 flex items-center gap-2">
                                 <Link2 style={{ width: 13, height: 13, color: "var(--primary)" }} />
-                                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Suggested Resources</p>
+                                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Suggested Resources")}</p>
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 {up.suggested_resources.map((res, ri) => (
@@ -919,7 +927,7 @@ export default function GapAnalysisResultPage() {
               const optionals = ga.upskill_pathways.filter(up => up.priority === "Optional");
               return (
                 <div className="reveal-section" style={{ animationDelay: "720ms" }}>
-                  <Section title={`Optional Upskill Pathways (${optionals.length})`} icon={BookOpen} accent="#6b7280">
+                  <Section title={`${t("Optional Upskill Pathways")} (${optionals.length})`} icon={BookOpen} accent="#6b7280">
                     <div className="space-y-4">
                       {optionals.map((up, idx) => {
                         const pb   = priorityBadge(up.priority);
@@ -932,20 +940,20 @@ export default function GapAnalysisResultPage() {
                           >
                             {/* Badge top-right */}
                             <div
-                              className="absolute right-4 top-4 flex items-center gap-1 rounded-full px-3 py-1 bg-muted"
+                              className="absolute end-4 top-4 flex items-center gap-1 rounded-full px-3 py-1 bg-muted"
                               style={{ border: "1px solid var(--border)" }}
                             >
                               <Target style={{ width: 11, height: 11, color: "var(--muted-foreground)" }} />
-                              <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>Optional</span>
+                              <span className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("Optional")}</span>
                             </div>
 
                             {/* Skill name + badges */}
-                            <div className="flex flex-wrap items-center gap-2 pr-28">
-                              <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{up.skill}</span>
+                            <div className="flex flex-wrap items-center gap-2 pe-28">
+                              <span className="text-base font-black" style={{ color: "var(--foreground)" }}>{tn(up.skill)}</span>
                               <span
                                 className={`rounded-md px-2 py-0.5 text-xs font-semibold ${isNI ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"}`}
                               >
-                                {up.gap_type}
+                                {t(up.gap_type)}
                               </span>
                               <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${pb.className}`}>
                                 {pb.label}
@@ -954,7 +962,7 @@ export default function GapAnalysisResultPage() {
 
                             {/* Tactical Steps */}
                             <div>
-                              <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Tactical Steps</p>
+                              <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Tactical Steps")}</p>
                               <ol className="space-y-2">
                                 {up.tactical_steps.map((step, si) => (
                                   <li key={si} className="flex items-start gap-3">
@@ -977,7 +985,7 @@ export default function GapAnalysisResultPage() {
                             >
                               <Clock style={{ width: 15, height: 15, color: "var(--muted-foreground)", flexShrink: 0 }} />
                               <div>
-                                <p className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>Estimated Timeline</p>
+                                <p className="text-xs font-bold" style={{ color: "var(--muted-foreground)" }}>{t("Estimated Timeline")}</p>
                                 <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{up.estimated_timeline}</p>
                               </div>
                             </div>
@@ -986,7 +994,7 @@ export default function GapAnalysisResultPage() {
                             <div>
                               <div className="mb-2 flex items-center gap-2">
                                 <Link2 style={{ width: 13, height: 13, color: "var(--muted-foreground)" }} />
-                                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>Suggested Resources</p>
+                                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>{t("Suggested Resources")}</p>
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 {up.suggested_resources.map((res, ri) => (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { t } from "../lib/i18n";
 import { getEmployees } from "../services/employeeService";
 import type { Employee } from "../types/employee";
 import EmployeePicker from "../components/EmployeePicker";
@@ -141,25 +142,25 @@ export default function GapAnalysisPage() {
             <div style={{ animationDelay: "0.1s" }}>
               <div className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1" style={{ background: "#6c63ff33", border: "1px solid #6c63ff55" }}>
                 <Zap style={{ width: 12, height: 12, color: "#a78bfa" }} />
-                <span className="text-xs font-semibold" style={{ color: "#a78bfa" }}>AI-Powered Analysis</span>
+                <span className="text-xs font-semibold" style={{ color: "#a78bfa" }}>{t("AI-Powered Analysis")}</span>
               </div>
               <h1 className="text-4xl font-black leading-tight" style={{ color: "#ffffff" }}>
-                Skill Gap
-                <br />
+                {t("Skill Gap")}
+              <br />
                 <span style={{ background: "linear-gradient(90deg, #6c63ff, #a78bfa)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                  Intelligence
+                  {t("Intelligence")}
                 </span>
               </h1>
               <p className="mt-3 max-w-sm text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                Identify exactly where each employee stands against their role requirements. Get AI-generated upskill pathways in seconds.
+                {t("Identify exactly where each employee stands against their role requirements. Get AI-generated upskill pathways in seconds.")}
               </p>
             </div>
 
             {/* stat cards */}
             <div className="flex flex-wrap gap-3">
-              <StatCard icon={UserCircle2}  label="Employees"    value={loading ? "—" : totalCount}      color="#6c63ff" />
-              <StatCard icon={BarChart3}    label="Analysable"   value={loading ? "—" : withPosition}    color="#a78bfa" />
-              <StatCard icon={TrendingUp}   label="AI Reports"   value="∞"                               color="#f59e0b" />
+              <StatCard icon={UserCircle2}  label={t("Employees")}    value={loading ? "—" : totalCount}      color="#6c63ff" />
+              <StatCard icon={BarChart3}    label={t("Analysable")}   value={loading ? "—" : withPosition}    color="#a78bfa" />
+              <StatCard icon={TrendingUp}   label={t("AI Reports")}   value="∞"                               color="#f59e0b" />
             </div>
           </div>
         </div>
@@ -168,9 +169,9 @@ export default function GapAnalysisPage() {
         <EmployeePicker
           employees={employees}
           loading={loading}
-          title="Select Employee"
-          subtitle="Choose an employee to run their gap analysis"
-          actionLabel="Analyse"
+          title={t("Select Employee")}
+          subtitle={t("Choose an employee to run their gap analysis")}
+          actionLabel={t("Analyse")}
           actionIcon={Zap}
           noPositionTitle="No position assigned — cannot run analysis"
           onSelect={(emp) => navigate(`/gap-analysis/${emp.id}`)}

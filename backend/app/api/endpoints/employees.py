@@ -7,6 +7,7 @@ from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
 from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
 from app.services.soft_assessment_service import employee_section
+from app.services.translation_service import Language, get_language, localize
 
 from app.dependencies import get_db
 from app.schemas.course_recommendation import CourseRecommendationResponse
@@ -182,6 +183,7 @@ def employee_skill_gap_route(
     employee_id: int,
     refresh: bool = False,
     db: Session = Depends(get_db),
+    language: Language = Depends(get_language),
 ):
     if not GEMINI_API_KEY:
         raise HTTPException(
@@ -197,6 +199,7 @@ def employee_skill_gap_route(
             employee_id=employee_id,
             api_key=GEMINI_API_KEY,
             refresh=refresh,
+            language=language,
         )
 
     except NoRequiredSkillsError as e:
@@ -226,7 +229,7 @@ def employee_skill_gap_route(
         )
 
     # A separate section with its own score; never part of the readiness score
-    result["soft_skills"] = employee_section(db, get_employee(db, employee_id))
+    result["soft_skills"] = localize(db, employee_section(db, get_employee(db, employee_id)), language)
     return result
 
 
@@ -240,6 +243,7 @@ def employee_skill_gap_route(
 def employee_course_recommendations_route(
     employee_id: int,
     db: Session = Depends(get_db),
+    language: Language = Depends(get_language),
 ):
     if not GEMINI_API_KEY:
         raise HTTPException(
@@ -252,6 +256,7 @@ def employee_course_recommendations_route(
             db=db,
             employee_id=employee_id,
             api_key=GEMINI_API_KEY,
+            language=language,
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

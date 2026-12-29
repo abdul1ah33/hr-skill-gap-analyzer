@@ -43,6 +43,15 @@ There is no public signup: HR creates the links with `POST /employees/{id}/accou
 
 ---
 
+## Languages
+
+The website sends `Accept-Language: ar` when it is shown in Arabic. Test questions, situations, soft skills texts and occupation titles are then returned in Arabic where a translation exists; a question is only translated when all its answers are. Gap reports and course advice are written in that language, with the same score. Anything else means English.
+
+### `GET /translations/names`
+Any signed-in user. `{"English name": "Arabic name"}` for the positions, departments and skills in the database that have a translation.
+
+---
+
 ## Organization
 
 The company this deployment belongs to (one row per database).

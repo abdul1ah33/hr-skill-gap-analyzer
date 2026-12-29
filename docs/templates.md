@@ -119,6 +119,10 @@ The same format as `backend/app/data/question_bank/` (one skill per line, six op
 
 ---
 
+### `translations/*.json` (optional)
+
+Arabic versions of the template's texts: `{"English text": "Arabic text"}`, for job titles, departments, skills and test questions with their answers. Imported after the questions. If an English text changes, its translation must be added again.
+
 ## Validation
 
 Before anything is written, the loader checks each file against its schema and then the references between files. All problems are reported together:

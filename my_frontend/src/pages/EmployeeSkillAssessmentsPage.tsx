@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import EmployeeAssessmentsCard from "../components/assessment/EmployeeAssessmentsCard";
 import { getEmployeeById } from "../services/employeeService";
 import type { Employee } from "../types/employee";
@@ -19,7 +21,7 @@ export default function EmployeeSkillAssessmentsPage() {
   if (!employee) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading employee…</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading employee…")}</div>
       </div>
     );
   }
@@ -34,7 +36,7 @@ export default function EmployeeSkillAssessmentsPage() {
         style={{ background: "var(--accent)", color: "var(--primary)", border: "1px solid var(--accent)" }}
       >
         <ArrowLeft style={{ width: 15, height: 15 }} />
-        Back to Skill Assessments
+        {t("Back to Skill Assessments")}
       </Link>
 
       <div
@@ -53,10 +55,10 @@ export default function EmployeeSkillAssessmentsPage() {
               {employee.first_name} {employee.last_name}
             </h1>
             <p className="text-sm font-semibold" style={{ color: "var(--primary)" }}>
-              {employee.position?.title ?? "No position"}
+              {employee.position ? tn(employee.position.title) : t("No position")}
             </p>
             <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-              {employee.department?.name ?? "—"} · {employee.employee_number}
+              {employee.department ? tn(employee.department.name) : "—"} · {employee.employee_number}
             </p>
           </div>
         </div>
@@ -66,7 +68,7 @@ export default function EmployeeSkillAssessmentsPage() {
           className="text-sm font-semibold hover:underline"
           style={{ color: "var(--primary)" }}
         >
-          View profile
+          {t("View profile")}
         </Link>
       </div>
 

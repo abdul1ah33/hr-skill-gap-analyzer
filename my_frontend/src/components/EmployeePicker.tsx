@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Search, UserCircle2 } from "lucide-react";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { Input } from "./ui/input";
 import type { Employee } from "../types/employee";
 
@@ -36,7 +38,8 @@ export default function EmployeePicker({
       `${e.first_name} ${e.last_name}`.toLowerCase().includes(q) ||
       e.email.toLowerCase().includes(q) ||
       e.employee_number.toLowerCase().includes(q) ||
-      (e.position?.title ?? "").toLowerCase().includes(q)
+      (e.position?.title ?? "").toLowerCase().includes(q) ||
+      tn(e.position?.title ?? "").includes(q)
     );
   });
 
@@ -79,7 +82,7 @@ export default function EmployeePicker({
           >
             <Search style={{ width: 15, height: 15, color: "var(--muted-foreground)", flexShrink: 0 }} />
             <Input
-              placeholder="Search by name, email, position…"
+              placeholder={t("Search by name, email, position…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="border-0 bg-transparent p-0 text-sm shadow-none outline-none focus-visible:ring-0"
@@ -99,7 +102,7 @@ export default function EmployeePicker({
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-16">
               <UserCircle2 style={{ width: 48, height: 48, color: "var(--border)" }} />
-              <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>No employees found.</p>
+              <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No employees found.")}</p>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -113,7 +116,7 @@ export default function EmployeePicker({
                     onClick={() => onSelect(emp)}
                     disabled={!hasPosition}
                     title={!hasPosition ? noPositionTitle : undefined}
-                    className="employee-card group relative flex items-center gap-4 rounded-2xl p-4 text-left transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="employee-card group relative flex items-center gap-4 rounded-2xl p-4 text-start transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{
                       background: "var(--muted)",
                       border: "1px solid var(--border)",
@@ -148,10 +151,10 @@ export default function EmployeePicker({
                         {emp.first_name} {emp.last_name}
                       </p>
                       <p className="truncate text-xs" style={{ color: "var(--primary)", fontWeight: 600 }}>
-                        {emp.position?.title ?? <span style={{ color: "var(--muted-foreground)" }}>No position</span>}
+                        {emp.position ? tn(emp.position.title) : <span style={{ color: "var(--muted-foreground)" }}>{t("No position")}</span>}
                       </p>
                       <p className="truncate text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                        {emp.department?.name ?? "—"} · {emp.employee_number}
+                        {emp.department ? tn(emp.department.name) : "—"} · {emp.employee_number}
                       </p>
                     </div>
 

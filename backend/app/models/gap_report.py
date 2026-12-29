@@ -22,6 +22,8 @@ class GapReport(Base):
         ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True,
     )
     job_title: Mapped[str] = mapped_column(String(100), nullable=False)
+    # The texts by the AI are in this language; names stay as they are in the database
+    language: Mapped[str] = mapped_column(String(2), server_default="en", nullable=False)
     input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     readiness_score: Mapped[int] = mapped_column(nullable=False)
     readiness_status: Mapped[str] = mapped_column(String(30), nullable=False)

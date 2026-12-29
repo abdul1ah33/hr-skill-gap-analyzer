@@ -1,12 +1,13 @@
 import { isAxiosError } from "axios";
+import { t, translateServerMessage } from "./i18n";
 
 /** The backend's error message, or `fallback` when there is none. */
 export function getErrorMessage(error: unknown, fallback: string): string {
   if (!isAxiosError(error)) return fallback;
-  if (!error.response) return "Could not reach the server. Check your connection and try again.";
+  if (!error.response) return t("Could not reach the server. Check your connection and try again.");
 
   const detail: unknown = error.response.data?.detail;
-  if (typeof detail === "string") return detail;
+  if (typeof detail === "string") return translateServerMessage(detail);
 
   // FastAPI validation errors: [{ loc: ["body", "phone"], msg: "..." }]
   if (Array.isArray(detail) && detail.length > 0) {

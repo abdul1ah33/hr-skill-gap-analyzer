@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Users, BriefcaseBusiness, Building2, TrendingUp, ArrowRight, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { t } from "../lib/i18n";
 import { getEmployeeCount } from "../services/employeeService";
 import { getDepartmentCount } from "../services/departmentService";
 import { getPositionCount } from "../services/positionService";
@@ -79,7 +80,7 @@ function StatCard({ label, value, icon: Icon, gradient, iconBg, iconColor, href,
           </div>
         </div>
         <div className="mt-4 flex items-center gap-1 text-xs font-medium" style={{ color: iconColor }}>
-          <span>View all</span>
+          <span>{t("View all")}</span>
           <ArrowRight
             style={{ width: "13px", height: "13px" }}
             className="transition-transform duration-200 group-hover:translate-x-1"
@@ -107,7 +108,7 @@ function QuickAction({ label, description, icon: Icon, href, color, bg, delay, a
   return (
     <button
       onClick={() => navigate(href)}
-      className="flex w-full items-center gap-4 rounded-2xl p-4 text-left"
+      className="flex w-full items-center gap-4 rounded-2xl p-4 text-start"
       style={{
         background: bg,
         border: `1px solid ${color}22`,
@@ -134,7 +135,7 @@ function QuickAction({ label, description, icon: Icon, href, color, bg, delay, a
         <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{label}</p>
         <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>{description}</p>
       </div>
-      <ArrowRight style={{ width: "16px", height: "16px", color: "var(--muted-foreground)", marginLeft: "auto", flexShrink: 0 }} />
+      <ArrowRight style={{ width: "16px", height: "16px", color: "var(--muted-foreground)", marginInlineStart: "auto", flexShrink: 0 }} />
     </button>
   );
 }
@@ -191,7 +192,7 @@ function DashboardPage() {
 
   const stats = [
     {
-      label: "Total Employees",
+      label: t("Total Employees"),
       value: counts.employees,
       icon: Users,
       gradient: "linear-gradient(90deg, #6c63ff, #a78bfa)",
@@ -200,7 +201,7 @@ function DashboardPage() {
       href: "/employees",
     },
     {
-      label: "Departments",
+      label: t("Departments"),
       value: counts.departments,
       icon: Building2,
       gradient: "linear-gradient(90deg, #10b981, #34d399)",
@@ -209,7 +210,7 @@ function DashboardPage() {
       href: "/departments",
     },
     {
-      label: "Positions",
+      label: t("Positions"),
       value: counts.positions,
       icon: BriefcaseBusiness,
       gradient: "linear-gradient(90deg, #f59e0b, #fbbf24)",
@@ -221,32 +222,32 @@ function DashboardPage() {
 
   const quickActions = [
     {
-      label: "Add New Employee",
-      description: "Onboard a team member",
+      label: t("Add New Employee"),
+      description: t("Onboard a team member"),
       icon: Users,
       href: "/employees/add",
       color: "#6c63ff",
       bg: "rgba(108,99,255,0.08)",
     },
     {
-      label: "Run Gap Analysis",
-      description: "Identify skill gaps",
+      label: t("Run Gap Analysis"),
+      description: t("Identify skill gaps"),
       icon: TrendingUp,
       href: "/gap-analysis",
       color: "#10b981",
       bg: "rgba(16,185,129,0.08)",
     },
     {
-      label: "Manage Positions",
-      description: "View & edit job roles",
+      label: t("Manage Positions"),
+      description: t("View & edit job roles"),
       icon: BriefcaseBusiness,
       href: "/positions",
       color: "#f59e0b",
       bg: "rgba(245,158,11,0.08)",
     },
     {
-      label: "Departments",
-      description: "Organize your teams",
+      label: t("Departments"),
+      description: t("Organize your teams"),
       icon: Building2,
       href: "/departments",
       color: "#3b82f6",
@@ -294,14 +295,14 @@ function DashboardPage() {
               <div className="flex items-center gap-2 mb-1">
                 <Sparkles style={{ width: "16px", height: "16px", color: "#a78bfa" }} />
                 <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#a78bfa" }}>
-                  HR Intelligence Hub
+                  {t("HR Intelligence Hub")}
                 </span>
               </div>
               <h1 className="text-2xl font-bold" style={{ color: "#ffffff" }}>
-                Welcome back, HR Manager 👋
+                {t("Welcome back, HR Manager 👋")}
               </h1>
               <p className="mt-1 text-sm" style={{ color: "#94a3b8" }}>
-                {loading ? "Loading your workforce data…" : "Here's a snapshot of your workforce today"}
+                {loading ? t("Loading your workforce data…") : t("Here's a snapshot of your workforce today")}
               </p>
             </div>
             <div
@@ -340,7 +341,7 @@ function DashboardPage() {
               transition: "opacity 0.5s ease 350ms, transform 0.5s ease 350ms",
             }}
           >
-            <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>Quick Actions</p>
+            <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t("Quick Actions")}</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {quickActions.map((qa, i) => (
                 <QuickAction
@@ -363,15 +364,15 @@ function DashboardPage() {
               transition: "opacity 0.5s ease 500ms, transform 0.5s ease 500ms",
             }}
           >
-            <div className="pointer-events-none absolute -top-6 -right-6 h-28 w-28 rounded-full bg-white opacity-10" />
-            <div className="pointer-events-none absolute -bottom-8 -left-4 h-20 w-20 rounded-full bg-white opacity-10" />
+            <div className="pointer-events-none absolute -top-6 -end-6 h-28 w-28 rounded-full bg-white opacity-10" />
+            <div className="pointer-events-none absolute -bottom-8 -start-4 h-20 w-20 rounded-full bg-white opacity-10" />
             <div className="relative z-10">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
                 <Sparkles style={{ width: "18px", height: "18px", color: "#ffffff" }} />
               </div>
-              <h3 className="mt-3 text-base font-bold text-white">Skill Gap Analysis</h3>
+              <h3 className="mt-3 text-base font-bold text-white">{t("Skill Gap Analysis")}</h3>
               <p className="mt-1 text-sm text-white/80">
-                Identify training opportunities and close competency gaps across your workforce.
+                {t("Identify training opportunities and close competency gaps across your workforce.")}
               </p>
             </div>
             <button
@@ -379,7 +380,7 @@ function DashboardPage() {
               className="relative z-10 mt-4 inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-sm font-semibold transition-all duration-200 hover:scale-105"
               style={{ color: "var(--primary)" }}
             >
-              Start Analysis
+              {t("Start Analysis")}
               <ArrowRight style={{ width: "14px", height: "14px" }} />
             </button>
           </div>

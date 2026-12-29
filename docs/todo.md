@@ -56,10 +56,18 @@ A "Download PDF report" button on the gap analysis page that creates a formal, f
 - If the skills changed after the last analysis, say so and offer to run it again first.
 - HR only. To decide: company logo, a signature line, and whether Arabic is needed (right-to-left text affects the choice of PDF tool).
 
-## 6. Smaller items ⏸️
+## 6. Arabic
+
+- ✅ Website, right-to-left layout, language button (English is the default)
+- ✅ Job titles, departments, skill names, gap reports and course advice
+- ✅ All 120 soft skills situations
+- ✅ Test questions of the Electrician job (75)
+- ⏸️ The other test questions of the institute's jobs, job by job. Until then they are shown in English. Questions of the "English language" skill stay in English.
+- ⏸️ Review by a fluent Arabic speaker, and of the test questions by the institute's experts, before real employees take the test in Arabic.
+
+## 7. Smaller items ⏸️
 
 - Review of the 120 soft skills situations by 3 to 5 HR experts ([how](soft-skills.md#validation)). Needed before calling the test "validated".
 - Login links for many employees at once.
 - "Similar" skill matches that HR confirms or rejects ("financial reporting" and "financial analysis").
 - Rewrite curated questions where the longest option gives the answer away.
-- Tests in Arabic, if the institute needs them.

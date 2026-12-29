@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { getErrorMessage } from "../lib/apiError";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -48,7 +50,7 @@ function EditEmployeePage() {
       await updateEmployee(Number(id), data);
       navigate(`/employees/${id}`);
     } catch (error) {
-      setFormError(getErrorMessage(error, "Failed to save the changes."));
+      setFormError(getErrorMessage(error, t("Failed to save the changes.")));
     }
   }
 
@@ -89,7 +91,7 @@ function EditEmployeePage() {
   if (!employee) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>Loading...</div>
+        <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("Loading...")}</div>
       </div>
     );
   }
@@ -107,13 +109,13 @@ function EditEmployeePage() {
         }}
       >
         <ArrowLeft style={{ width: "15px", height: "15px" }} />
-        Back to Employee
+        {t("Back to Employee")}
       </Link>
 
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-          Edit Employee
+          {t("Edit Employee")}
         </h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted-foreground)" }}>
           {employee.first_name} {employee.last_name} · {employee.employee_number}
@@ -132,7 +134,7 @@ function EditEmployeePage() {
         <div className="flex items-center gap-3 mb-6">
           <UserCog style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
-            Employee Information
+            {t("Employee Information")}
           </h2>
         </div>
 
@@ -140,7 +142,7 @@ function EditEmployeePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                First Name
+                {t("First Name")}
               </label>
               <FormField error={errors.first_name?.message}>
                 <Input
@@ -154,7 +156,7 @@ function EditEmployeePage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Last Name
+                {t("Last Name")}
               </label>
               <FormField error={errors.last_name?.message}>
                 <Input
@@ -169,7 +171,7 @@ function EditEmployeePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Email Address
+              {t("Email Address")}
             </label>
             <FormField error={errors.email?.message}>
               <Input
@@ -183,7 +185,7 @@ function EditEmployeePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Phone Number
+              {t("Phone Number")}
             </label>
             <FormField error={errors.phone?.message}>
               <Input
@@ -198,7 +200,7 @@ function EditEmployeePage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Department
+                {t("Department")}
               </label>
               <FormField error={errors.department_id?.message}>
                 <select
@@ -217,10 +219,10 @@ function EditEmployeePage() {
                     height: "38px",
                   }}
                 >
-                  <option value="">No Department</option>
+                  <option value="">{t("No Department")}</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
-                      {department.name}
+                      {tn(department.name)}
                     </option>
                   ))}
                 </select>
@@ -229,7 +231,7 @@ function EditEmployeePage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-                Position
+                {t("Position")}
               </label>
               <FormField error={errors.position_id?.message}>
                 <select
@@ -243,10 +245,10 @@ function EditEmployeePage() {
                     height: "38px",
                   }}
                 >
-                  <option value="">Select Position</option>
+                  <option value="">{t("Select Position")}</option>
                   {positions.map((position) => (
                     <option key={position.id} value={position.id}>
-                      {position.title}
+                      {tn(position.title)}
                     </option>
                   ))}
                 </select>
@@ -256,7 +258,7 @@ function EditEmployeePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium" style={{ color: "var(--muted-foreground)" }}>
-              Notes
+              {t("Notes")}
             </label>
             <FormField error={errors.notes?.message}>
               <textarea
@@ -281,7 +283,7 @@ function EditEmployeePage() {
               style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
             >
               <Save style={{ width: "16px", height: "16px" }} />
-              Save Changes
+              {t("Save Changes")}
             </Button>
           </div>
         </form>

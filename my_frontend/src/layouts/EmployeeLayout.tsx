@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { ClipboardCheck, KeyRound, LogOut, Sparkles } from "lucide-react";
 
+import { t } from "../lib/i18n";
+import { tn } from "../lib/names";
+import LanguageButton from "../components/LanguageButton";
 import api from "../services/api";
 import { logout } from "../lib/auth";
 
@@ -33,14 +36,14 @@ export default function EmployeeLayout() {
   return (
     <div className="min-h-screen w-full" style={{ background: "var(--background)" }}>
       <header
-        className="flex h-16 items-center justify-between px-8"
+        className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-8"
         style={{
           background: "var(--card)",
           borderBottom: "1px solid var(--border)",
           boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
         }}
       >
-        <div className="flex items-center gap-8">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
           <div className="flex items-center gap-3">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
@@ -50,18 +53,18 @@ export default function EmployeeLayout() {
             </div>
             <div>
               <h1 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                HR Skill Gap
+                {t("HR Skill Gap")}
               </h1>
               <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
-                Employee Portal
+                {t("Employee Portal")}
               </p>
             </div>
           </div>
 
           <nav className="flex gap-2">
             {[
-              { to: "/my/assessments", label: "My Assessments", icon: ClipboardCheck },
-              { to: "/my/account", label: "My Account", icon: KeyRound },
+              { to: "/my/assessments", label: t("My Assessments"), icon: ClipboardCheck },
+              { to: "/my/account", label: t("My Account"), icon: KeyRound },
             ].map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -81,13 +84,14 @@ export default function EmployeeLayout() {
         </div>
 
         <div className="flex items-center gap-3">
+          <LanguageButton />
           {profile && (
-            <div className="text-right">
+            <div className="hidden text-end sm:block">
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                 {profile.first_name} {profile.last_name}
               </p>
               <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
-                {profile.position?.title ?? "Employee"}
+                {profile.position ? tn(profile.position.title) : t("Employee")}
               </p>
             </div>
           )}
@@ -99,7 +103,7 @@ export default function EmployeeLayout() {
           </div>
           <button
             onClick={handleLogout}
-            title="Logout"
+            title={t("Logout")}
             className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10"
           >
             <LogOut style={{ width: "16px", height: "16px", color: "var(--destructive)" }} />
@@ -107,7 +111,7 @@ export default function EmployeeLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-8">
+      <main className="mx-auto max-w-5xl p-4 sm:p-8">
         <Outlet />
       </main>
     </div>

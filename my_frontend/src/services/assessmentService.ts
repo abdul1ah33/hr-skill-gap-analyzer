@@ -1,5 +1,6 @@
 import axios from "axios";
 
+import { t, translateServerMessage } from "../lib/i18n";
 import api from "./api";
 import type {
   AssessmentDetail,
@@ -32,7 +33,7 @@ export interface AssessmentApiError {
 export function toAssessmentError(error: unknown): AssessmentApiError {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data ?? {};
-    const detail = typeof data.detail === "string" ? data.detail : "Something went wrong.";
+    const detail = typeof data.detail === "string" ? translateServerMessage(data.detail) : t("Something went wrong.");
     return {
       status: error.response?.status ?? null,
       code: data.code ?? null,
@@ -41,7 +42,7 @@ export function toAssessmentError(error: unknown): AssessmentApiError {
       retryAfterSeconds: data.retry_after_seconds ?? 0,
     };
   }
-  return { status: null, code: null, message: "Something went wrong.", heldBy: null, retryAfterSeconds: 0 };
+  return { status: null, code: null, message: t("Something went wrong."), heldBy: null, retryAfterSeconds: 0 };
 }
 
 // ─── Employee (self) ─────────────────────────────────────────────────────────

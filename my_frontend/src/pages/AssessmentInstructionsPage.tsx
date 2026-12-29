@@ -11,6 +11,8 @@ import {
   UserCog,
 } from "lucide-react";
 
+import { language, t } from "../lib/i18n";
+import { tn } from "../lib/names";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { getAssessmentSession, setAssessmentSession } from "../lib/auth";
@@ -92,7 +94,12 @@ export default function AssessmentInstructionsPage() {
       }
       setStartError(
         apiError.code === "ASSESSMENT_OPEN_ELSEWHERE"
-          ? `This test is open ${apiError.heldBy === "hr" ? "by HR" : "by the employee"} on another device. Try again in ${apiError.retryAfterSeconds} seconds.`
+          ? t(
+              apiError.heldBy === "hr"
+                ? "This test is open by HR on another device. Try again in {{seconds}} seconds."
+                : "This test is open by the employee on another device. Try again in {{seconds}} seconds.",
+              { seconds: apiError.retryAfterSeconds ?? 0 }
+            )
           : apiError.message
       );
       setStarting(false);
@@ -104,7 +111,7 @@ export default function AssessmentInstructionsPage() {
       <div className="min-h-screen bg-background px-6 py-10">
         <div className="mx-auto max-w-3xl space-y-4">
           <Link to={backPath} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline">
-            <ArrowLeft className="h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4" /> {t("Back")}
           </Link>
           <Card>
             <CardContent className="flex items-center gap-3 p-6">
@@ -120,7 +127,7 @@ export default function AssessmentInstructionsPage() {
   if (!preview) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading...
+        {t("Loading...")}
       </div>
     );
   }
@@ -131,27 +138,29 @@ export default function AssessmentInstructionsPage() {
     <div className="min-h-screen bg-background px-6 py-10">
       <div className="mx-auto max-w-4xl">
         <Link to={backPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline">
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> {t("Back")}
         </Link>
 
         {/* Header */}
         <div className="mb-8">
-          <p className="mb-2 text-sm font-medium text-muted-foreground">Skill Assessment</p>
-          <h1 className="text-3xl font-bold tracking-tight">{preview.position_title}</h1>
+          <p className="mb-2 text-sm font-medium text-muted-foreground">{t("Skill Assessment")}</p>
+          <h1 className="text-3xl font-bold tracking-tight">{tn(preview.position_title)}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Part 1 checks your level in the skills your position requires. Each skill has 5
-            questions (1 Beginner, 2 Intermediate, 2 Advanced). Your skill levels are updated from
-            the result. Part 2 follows directly: {preview.soft_situations} work situations that check your soft
-            skills, about {preview.soft_minutes} minutes.
+            {t(
+              "Part 1 checks your level in the skills your position requires. Each skill has 5 questions (1 Beginner, 2 Intermediate, 2 Advanced). Your skill levels are updated from the result. Part 2 follows directly: {{situations}} work situations that check your soft skills, about {{minutes}} minutes.",
+              { situations: preview.soft_situations, minutes: preview.soft_minutes }
+            )}
           </p>
+          {/* Until all the questions are translated */}
+          {language === "ar" && <p className="mt-2 text-sm font-semibold text-primary">{t("Questions that are not translated yet are shown in English.")}</p>}
 
           {onBehalf && (
             <div className="mt-4 flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
               <UserCog className="h-5 w-5 text-primary" />
               <p className="text-sm">
-                You are running this test on behalf of{" "}
-                <span className="font-semibold">{employeeName ?? "the employee"}</span>. The result
-                will show it was administered by HR.
+                {t("You are running this test on behalf of {{name}}. The result will show it was administered by HR.", {
+                  name: employeeName ?? t("the employee"),
+                })}
               </p>
             </div>
           )}
@@ -160,10 +169,10 @@ export default function AssessmentInstructionsPage() {
         {/* Numbers */}
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: FileQuestion, label: "Questions", value: `${preview.total_questions} + ${preview.soft_situations}` },
-            { icon: Clock, label: "Time per question", value: `${preview.seconds_per_question} sec` },
-            { icon: Clock, label: "Total time", value: `${preview.estimated_minutes} + ${preview.soft_minutes} min` },
-            { icon: ShieldAlert, label: "Allowed violations", value: preview.max_violations - 1 },
+            { icon: FileQuestion, label: t("Questions"), value: `${preview.total_questions} + ${preview.soft_situations}` },
+            { icon: Clock, label: t("Time per question"), value: t("{{seconds}} sec", { seconds: preview.seconds_per_question }) },
+            { icon: Clock, label: t("Total time"), value: t("{{minutes}} min", { minutes: `${preview.estimated_minutes} + ${preview.soft_minutes}` }) },
+            { icon: ShieldAlert, label: t("Allowed violations"), value: preview.max_violations - 1 },
           ].map(({ icon: Icon, label, value }) => (
             <Card key={label}>
               <CardContent className="flex items-center gap-4 p-5">
@@ -182,7 +191,7 @@ export default function AssessmentInstructionsPage() {
         {/* Skills */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Skills in this test</CardTitle>
+            <CardTitle>{t("Skills in this test")}</CardTitle>
           </CardHeader>
           <CardContent>
             {canStart ? (
@@ -190,19 +199,19 @@ export default function AssessmentInstructionsPage() {
                 {preview.assessable.map((skill) => (
                   <div key={skill.skill_id} className="flex items-center justify-between py-3">
                     <div>
-                      <p className="font-medium capitalize">{skill.skill_name}</p>
+                      <p className="font-medium capitalize">{tn(skill.skill_name)}</p>
                       <p className="text-xs text-muted-foreground">
-                        {categoryLabels[skill.category]} · {skill.is_essential ? "Essential" : "Optional"}
+                        {categoryLabels[skill.category]} · {skill.is_essential ? t("Essential") : t("Optional")}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-muted-foreground">Current</span>
+                      <span className="text-muted-foreground">{t("Current")}</span>
                       <span className={`rounded-full px-2 py-0.5 font-medium ${skill.claimed_level ? levelClasses[skill.claimed_level] : "bg-muted text-muted-foreground"}`}>
-                        {skill.claimed_level ?? "None"}
+                        {t(skill.claimed_level ?? "None")}
                       </span>
-                      <span className="text-muted-foreground">Required</span>
+                      <span className="text-muted-foreground">{t("Required")}</span>
                       <span className={`rounded-full px-2 py-0.5 font-medium ${levelClasses[skill.required_level]}`}>
-                        {skill.required_level}
+                        {t(skill.required_level)}
                       </span>
                     </div>
                   </div>
@@ -210,17 +219,17 @@ export default function AssessmentInstructionsPage() {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                None of the position's skills can be tested yet.
+                {t("None of the position's skills can be tested yet.")}
               </p>
             )}
 
             {preview.not_assessable.length > 0 && (
               <div className="mt-4 rounded-lg bg-muted p-4">
-                <p className="mb-2 text-xs font-semibold text-muted-foreground">Not in this test</p>
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">{t("Not in this test")}</p>
                 <div className="flex flex-wrap gap-2">
                   {preview.not_assessable.map((skill) => (
                     <span key={skill.skill_id} className="rounded-full border bg-background px-3 py-1 text-xs">
-                      <span className="capitalize">{skill.skill_name}</span>
+                      <span className="capitalize">{tn(skill.skill_name)}</span>
                       <span className="text-muted-foreground"> · {notAssessableLabels[skill.reason]}</span>
                     </span>
                   ))}
@@ -233,35 +242,41 @@ export default function AssessmentInstructionsPage() {
         {/* Rules */}
         <Card>
           <CardHeader>
-            <CardTitle>Before you begin</CardTitle>
+            <CardTitle>{t("Before you begin")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               {[
                 {
                   icon: Clock,
-                  title: "Time limit",
-                  text: `Each question has ${preview.seconds_per_question} seconds. When the time runs out, the test moves to the next question and an unanswered question counts as wrong. The overall time can't be paused.`,
+                  title: t("Time limit"),
+                  text: t(
+                  "Each question has {{seconds}} seconds. When the time runs out, the test moves to the next question and an unanswered question counts as wrong. The overall time can't be paused.",
+                  { seconds: preview.seconds_per_question }
+                ),
                 },
                 {
                   icon: FileQuestion,
-                  title: "One question at a time",
-                  text: "You can't go back to a previous question. Answers are saved as you pick them, so a refresh or lost connection doesn't lose them.",
+                  title: t("One question at a time"),
+                  text: t("You can't go back to a previous question. Answers are saved as you pick them, so a refresh or lost connection doesn't lose them."),
                 },
                 {
                   icon: Maximize,
-                  title: "Fullscreen",
-                  text: "The test runs in fullscreen. Leaving fullscreen counts as a violation.",
+                  title: t("Fullscreen"),
+                  text: t("The test runs in fullscreen. Leaving fullscreen counts as a violation."),
                 },
                 {
                   icon: ClipboardX,
-                  title: "Copy protection",
-                  text: "Copy, cut, paste and the right-click menu are disabled.",
+                  title: t("Copy protection"),
+                  text: t("Copy, cut, paste and the right-click menu are disabled."),
                 },
                 {
                   icon: ShieldAlert,
-                  title: "Stay on the test",
-                  text: `Switching tabs or windows counts as a violation. After ${preview.max_violations} violations the test is ended and your skill levels are not changed.`,
+                  title: t("Stay on the test"),
+                  text: t(
+                  "Switching tabs or windows counts as a violation. After {{limit}} violations the test is ended and your skill levels are not changed.",
+                  { limit: preview.max_violations }
+                ),
                 },
               ].map(({ icon: Icon, title, text }) => (
                 <div key={title} className="flex gap-4">
@@ -278,8 +293,7 @@ export default function AssessmentInstructionsPage() {
 
             <div className="mt-8 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4">
               <p className="text-sm">
-                <span className="font-semibold">Important:</span> the test can only be open on one
-                device at a time.
+                <span className="font-semibold">{t("Important:")}</span> {t("the test can only be open on one device at a time.")}
               </p>
             </div>
 
@@ -292,7 +306,7 @@ export default function AssessmentInstructionsPage() {
 
             <div className="mt-8 flex justify-end">
               <Button size="lg" disabled={!canStart || starting} onClick={handleStart}>
-                {starting ? "Starting..." : activeId !== null ? "Start / Resume Test" : "Start Test"}
+                {starting ? t("Starting...") : activeId !== null ? t("Start / Resume Test") : t("Start Test")}
               </Button>
             </div>
           </CardContent>
