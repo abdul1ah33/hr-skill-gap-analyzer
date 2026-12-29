@@ -136,16 +136,17 @@ class SkillGapService:
         self._drop_unknown_skills(skill_diff, gap_analysis)
         gap_analysis["reconciled_skills"] = reconciled_skills
 
-        score, status = calculate_readiness(corrected["matched"] + skill_diff["needs_improvement"] + skill_diff["unmatched"])
-        gap_analysis["readiness_score"] = score
-        gap_analysis["readiness_status"] = status
+        readiness = calculate_readiness(corrected["matched"] + skill_diff["needs_improvement"] + skill_diff["unmatched"])
+        gap_analysis["readiness_score"] = readiness.score
+        gap_analysis["readiness_status"] = readiness.status
+        gap_analysis["score_limit"] = readiness.limit._asdict() if readiness.limit else None
 
         report = GapReport(
             employee_id=employee_id,
             job_title=job_title,
             input_hash=input_hash,
-            readiness_score=score,
-            readiness_status=status,
+            readiness_score=readiness.score,
+            readiness_status=readiness.status,
             skill_diff=skill_diff,
             gap_analysis=gap_analysis,
         )

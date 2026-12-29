@@ -65,9 +65,13 @@ export interface ReconciledSkill {
   justification: string;
 }
 
+export type ReadinessStatus = "Ready" | "Nearly Ready" | "Needs Upskilling" | "Major Gaps" | "Not a Fit";
+
 export interface GapAnalysisReport {
   readiness_score: number;
-  readiness_status: "Ready" | "Needs Upskilling" | "Not a Fit";
+  readiness_status: ReadinessStatus;
+  /** Set when a missing essential skill lowered the score. */
+  score_limit: { score_without_limit: number; missing_skills: string[] } | null;
   managerial_summary: string;
   upskill_pathways: UpskillRecommendation[];
   bonus_skills_analysis: BonusSkillAnalysis[];

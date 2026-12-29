@@ -162,6 +162,21 @@ def test_the_report_is_saved_until_the_skills_change(factory, analyse):
     assert changed["gap_analysis"]["readiness_score"] == 100
 
 
+def test_the_report_says_when_a_missing_skill_limits_the_score(factory, analyse):
+    position = factory.position()
+    employee = factory.employee(position)
+    for _ in range(9):
+        known = factory.skill()
+        factory.position_skill(position, known)
+        factory.employee_skill(employee, known, SkillLevel.ADVANCED)
+    factory.position_skill(position, factory.skill("fire safety"))
+
+    report = analyse(employee).json()["gap_analysis"]
+
+    assert (report["readiness_score"], report["readiness_status"]) == (74, "Needs Upskilling")
+    assert report["score_limit"] == {"score_without_limit": 90, "missing_skills": ["fire safety"]}
+
+
 def test_position_without_required_skills_is_a_clear_error(factory, analyse):
     response = analyse(factory.employee())
 

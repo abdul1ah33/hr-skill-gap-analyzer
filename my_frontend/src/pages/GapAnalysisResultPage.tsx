@@ -8,7 +8,7 @@ import SoftSkillsReport from "../components/SoftSkillsReport";
 import NotConfirmedBadge from "../components/NotConfirmedBadge";
 import { getCourseRecommendations, getSkillGapAnalysis } from "../services/gapAnalysisService";
 import type { Employee } from "../types/employee";
-import type { CourseRecommendations, SkillGapResult } from "../types/gapAnalysis";
+import type { CourseRecommendations, ReadinessStatus, SkillGapResult } from "../types/gapAnalysis";
 import { Button } from "../components/ui/button";
 import {
   BadgeCheck,
@@ -55,17 +55,13 @@ function useCounter(target: number, duration = 1400) {
   return v;
 }
 
-function scoreColor(score: number) {
-  if (score >= 85) return { text: "#16a34a", bg: "#dcfce7", ring: "#16a34a" };
-  if (score >= 65) return { text: "#d97706", bg: "#fef3c7", ring: "#d97706" };
-  return { text: "#dc2626", bg: "#fee2e2", ring: "#dc2626" };
-}
-
-function statusConfig(status: string) {
-  if (status === "Ready")          return { icon: CheckCircle2, color: "#16a34a", bg: "#dcfce7", label: "Ready" };
-  if (status === "Needs Upskilling") return { icon: TrendingUp,   color: "#d97706", bg: "#fef3c7", label: "Needs Upskilling" };
-  return { icon: XCircle, color: "#dc2626", bg: "#fee2e2", label: "Not a Fit" };
-}
+const STATUS_STYLE: Record<ReadinessStatus, { icon: typeof CheckCircle2; color: string }> = {
+  "Ready":            { icon: CheckCircle2,  color: "#22c55e" },
+  "Nearly Ready":     { icon: TrendingUp,    color: "#84cc16" },
+  "Needs Upskilling": { icon: TrendingUp,    color: "#f59e0b" },
+  "Major Gaps":       { icon: AlertTriangle, color: "#f97316" },
+  "Not a Fit":        { icon: XCircle,       color: "#ef4444" },
+};
 
 function priorityBadge(priority: "Essential" | "Optional") {
   return priority === "Essential"
@@ -91,25 +87,24 @@ function LevelBadge({ level }: { level: string | null }) {
 
 // ─── Score Ring SVG ───────────────────────────────────────────────────────────
 
-function ScoreRing({ score, size = 140, stroke = 10 }: { score: number; size?: number; stroke?: number }) {
+function ScoreRing({ score, color, size = 140, stroke = 10 }: { score: number; color: string; size?: number; stroke?: number }) {
   const r = (size - stroke * 2) / 2;
   const circ = 2 * Math.PI * r;
   const displayed = useCounter(score, 1600);
   const dash = circ * (displayed / 100);
-  const c = scoreColor(score);
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)", position: "absolute" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke={c.ring} strokeWidth={stroke}
+          stroke={color} strokeWidth={stroke}
           strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
           style={{ transition: "stroke-dasharray 1.6s cubic-bezier(.4,0,.2,1)" }}
         />
       </svg>
       <div className="relative flex flex-col items-center">
-        <span className="text-4xl font-black" style={{ color: c.text, lineHeight: 1 }}>{displayed}</span>
+        <span className="text-4xl font-black" style={{ color, lineHeight: 1 }}>{displayed}</span>
         <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>/ 100</span>
       </div>
     </div>
@@ -270,7 +265,7 @@ export default function GapAnalysisResultPage() {
   const gapsCount     = (sd?.needs_improvement.length ?? 0) + (sd?.unmatched.length ?? 0);
   const bonusCount    = sd?.additional_skills.length ?? 0;
 
-  const st = ga ? statusConfig(ga.readiness_status) : null;
+  const st = ga ? STATUS_STYLE[ga.readiness_status] : null;
 
   return (
     <>
@@ -420,7 +415,7 @@ export default function GapAnalysisResultPage() {
 
                   {/* ring */}
                   <div className="flex flex-col items-center gap-2">
-                    <ScoreRing score={ga.readiness_score} />
+                    <ScoreRing score={ga.readiness_score} color={STATUS_STYLE[ga.readiness_status].color} />
                     <span className="text-xs font-semibold" style={{ color: "var(--muted-foreground)" }}>Readiness Score</span>
                     {result && (
                       <span className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
@@ -437,7 +432,19 @@ export default function GapAnalysisResultPage() {
                         style={{ background: st.color + "22", border: `1px solid ${st.color}44` }}
                       >
                         <st.icon style={{ width: 14, height: 14, color: st.color }} />
-                        <span className="text-xs font-bold" style={{ color: st.color }}>{st.label}</span>
+                        <span className="text-xs font-bold" style={{ color: st.color }}>{ga.readiness_status}</span>
+                      </div>
+                    )}
+
+                    {ga.score_limit && (
+                      <div className="mb-4 flex items-start gap-2 rounded-xl px-3 py-2 text-sm" style={{ background: "#f59e0b1a", color: "#fcd34d" }}>
+                        <AlertTriangle className="mt-0.5 shrink-0" style={{ width: 14, height: 14 }} />
+                        <span>
+                          Limited to {ga.readiness_score} because{" "}
+                          {ga.score_limit.missing_skills.length === 1 ? "an essential skill is" : "essential skills are"} missing:{" "}
+                          <strong>{ga.score_limit.missing_skills.join(", ")}</strong>. Without this limit it would be{" "}
+                          {ga.score_limit.score_without_limit}.
+                        </span>
                       </div>
                     )}
 

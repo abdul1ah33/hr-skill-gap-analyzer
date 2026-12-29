@@ -124,8 +124,9 @@ The employee's skill gap analysis for their current position. The report is save
       "additional_skills": [...]
     },
     "gap_analysis": {
-      "readiness_score": 85,
-      "readiness_status": "Ready",
+      "readiness_score": 74,
+      "readiness_status": "Needs Upskilling",
+      "score_limit": { "score_without_limit": 90, "missing_skills": ["..."] },
       "managerial_summary": "...",
       "upskill_pathways": [...],
       "bonus_skills_analysis": [{ "skill": "...", "is_relevant": true, "leverage_evaluation": "..." }],
@@ -137,7 +138,7 @@ The employee's skill gap analysis for their current position. The report is save
     "generated_at": "2026-12-28T10:00:00Z"
   }
   ```
-- `readiness_score` and `readiness_status` are calculated in code ([ai-analysis.md](ai-analysis.md)), so the same skills always give the same score.
+- `readiness_score` and `readiness_status` are calculated in code ([ai-analysis.md](ai-analysis.md)), so the same skills always give the same score. `score_limit` is null unless a missing essential skill lowered the score.
 - Skills in `reconciled_skills` with status `Matched` are removed from the gaps in `skill_diff`. With `Needs Improvement` they stay a gap, in `needs_improvement`, with the employee's level and `matched_via`. Both are removed from `additional_skills`.
 - **Errors:** 404 (Employee/Position not found), 409 (the position has no required skills), 500 (Gemini API error or missing `GEMINI_API_KEY`), 503 (AI unavailable).
 
