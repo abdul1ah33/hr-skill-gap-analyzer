@@ -1,6 +1,7 @@
 import os
 import json
 import logging
+from datetime import date
 # import google.generativeai as genai
 # from google.api_core.exceptions import GoogleAPIError
 from google import genai
@@ -133,7 +134,8 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
         response = generate_with_retry(
             client,
             model=model_name,
-            contents=raw_text,
+            # Without the date the AI can't work out "2020 - Present"
+            contents=f"Today's date: {date.today().isoformat()}\n\nResume:\n{raw_text}",
             config={
                 "system_instruction": system_instruction,
                 **generation_config,

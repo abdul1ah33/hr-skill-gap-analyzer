@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import unicodedata
+from datetime import date
 from typing import List, Literal, Optional
 
 from google import genai
@@ -77,6 +78,8 @@ def match_resume_to_skills(
         genai.Client(api_key=api_key),
         model=TARGET_MODEL,
         contents=(
+            # Without it the AI can't work out "2020 - Present"
+            f"Today's date: {date.today().isoformat()}\n\n"
             f"Job title: {job_title}\n\n"
             f"Required skills:\n{json.dumps(sorted(required_skills), ensure_ascii=False, indent=2)}\n\n"
             f"Resume:\n{resume_text}"

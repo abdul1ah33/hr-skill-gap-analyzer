@@ -69,6 +69,7 @@ NOT_A_NAME = set(
 ) | {word for section in SECTIONS for word in section.split()}
 
 NAME_LINE = re.compile(r"[^\W\d_][^\W\d_.'-]*(?:['.-][^\W\d_]*)*(?:[ \t]+[^\W\d_][\w.'-]*){1,4}")
+TITLE = re.compile(r"^(?:(?:mr|mrs|ms|miss|dr|prof|eng|engr|capt|captain)\b\.?\s*)+", re.IGNORECASE)
 MONTHS = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
           "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
 
@@ -110,20 +111,31 @@ def _find_name(text: str, email: str) -> str:
     if labelled and (name := _as_name(labelled.group(1))):
         return name
 
-    top = [line.strip() for line in text.split("\n") if line.strip()][:8]
-    parts = [part.strip(" ,") for line in top for part in re.split(r"[|•·,]| - ", line)]
-    # A first and a last name on two lines
-    parts += [f"{a} {b}" for a, b in zip(top, top[1:]) if " " not in a and " " not in b]
-    names = [name for part in parts if (name := _as_name(part))]
-    if not names:
-        return ""
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
+    candidates = _names_in(lines[:8])
+    # In a two-column resume the side column can come before the name. Further
+    # down only a name that is also in the email address is trusted.
+    candidates += [name for name in _names_in(lines[8:]) if _in_email(name, email)]
+    # The best match with the email address, otherwise the first
+    return max(candidates, key=lambda name: _in_email(name, email), default="")
+
+
+def _names_in(lines: list[str]) -> list[str]:
+    # A first name alone on its line, with the rest of the name below it
+    parts = [f"{a} {b}" for a, b in zip(lines, lines[1:]) if " " not in a]
+    parts += [part.strip(" ,") for line in lines for part in re.split(r"[|•·,]| - ", line)]
+    return [name for part in parts if (name := _as_name(part))]
+
+
+def _in_email(name: str, email: str) -> int:
+    """How many words of the name are in the email address."""
     local = email.split("@")[0].lower()
-    return next((n for n in names if any(len(w) > 2 and w.lower() in local for w in n.split())), names[0])
+    return sum(len(word) > 2 and word.lower() in local for word in name.split())
 
 
 def _as_name(text: str) -> str:
     """The text as a name, or empty when it doesn't look like one."""
-    text = " ".join(text.split())
+    text = TITLE.sub("", " ".join(text.split()))
     if not NAME_LINE.fullmatch(text) or ARABIC.search(text):
         return ""
     words = text.split()

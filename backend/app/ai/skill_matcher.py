@@ -23,6 +23,7 @@ You compare the skills a job requires with the skills an employee has, to find t
 
 Return one entry for EVERY required skill, in the given order. Look through all of the employee's skills and decide whether one of them is practically the same skill:
 - Same: other words, an abbreviation, another language, a narrower or product-specific version, or a small difference in wording. Examples: "Natural Language Processing" and "NLP"; "database administration" and "Oracle DBA work"; "recruit staff" and "hiring".
+- Not the same: a more general skill that doesn't prove the specific one the job asks for. Examples: "safety compliance" and "forklift safety"; "teamwork" and "shift handover"; "finding addresses" and "use of route planning software".
 - Not the same: a neighbouring field, or a skill that only helps with it. Examples: "deep learning" and "computer vision"; "nursing" and "pharmacy"; "teaching" and "public speaking".
 
 For each entry:

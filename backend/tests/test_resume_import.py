@@ -223,6 +223,26 @@ def test_the_chosen_position_is_used_instead_of_the_resumes(upload, db, web_posi
     assert db.query(Position).count() == 1
 
 
+@pytest.mark.parametrize("title, existing, found", [
+    ("nurse", "Nurse", True),
+    ("Senior Nurse", "Nurse", True),
+    ("Sr. Nurse", "Nurse", True),
+    ("Senior Nurse", "Head Nurse", False),
+    ("Nurse_", "NurseX", False),  # "_" is not a wildcard
+])
+def test_the_companys_own_position_is_found_by_the_resumes_job_title(upload, db, factory, title, existing, found):
+    own = factory.position(existing)
+    assert upload(position=title).status_code == 200
+    assert (db.query(Employee).one().position_id == own.id) is found
+
+
+def test_a_senior_position_of_the_company_goes_first(upload, db, factory):
+    factory.position("Nurse")
+    senior = factory.position("Senior Nurse")
+    upload(position="Senior Nurse")
+    assert db.query(Employee).one().position_id == senior.id
+
+
 def test_an_unknown_position_is_refused(upload, db):
     assert upload(form={"position_id": "999999"}).status_code == 404
     assert db.query(Employee).count() == 0
@@ -235,3 +255,28 @@ def test_the_import_succeeds_when_the_comparison_fails(upload, db, web_position,
     assert response.status_code == 200
     assert response.json()["skills_checked"] is False
     assert _levels(db) == {"django": "Beginner"}
+
+
+def test_both_resume_calls_get_todays_date(monkeypatch):
+    # "2016 - Present" can only be counted with it
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.ai import resume_matcher, resume_parser
+
+    sent = []
+
+    def answer(*args, **kwargs):
+        sent.append(kwargs["contents"])
+        return SimpleNamespace(text='{"skills": []}')
+
+    for module in (resume_matcher, resume_parser):
+        monkeypatch.setattr(module, "generate_with_retry", answer)
+        monkeypatch.setattr(module.genai, "Client", lambda **kwargs: None)
+
+    resume_matcher.match_resume_to_skills("Cleaner, 2016 - Present", "Cleaner", ["cleaning"], "key")
+    with pytest.raises(Exception):  # the fake answer has no profile; only what was sent matters
+        resume_parser.parse_resume("Cleaner, 2016 - Present", "key")
+
+    assert len(sent) == 2
+    assert all(date.today().isoformat() in text for text in sent)

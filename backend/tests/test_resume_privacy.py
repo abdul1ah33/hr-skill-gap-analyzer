@@ -76,6 +76,12 @@ def test_dates_are_not_phone_numbers(period):
     ("Noha\nSaad\nTechnician", "Noha", "Saad"),
     ("Delta Horizon\nNoha Saad\nnoha.saad@example.com", "Noha", "Saad"),
     ("Jean-Luc O'Neil\nDesigner", "Jean-Luc", "O'Neil"),
+    ("Capt. Noha Saad\nLecturer", "Noha", "Saad"),
+    ("Dr. Eng. Noha Saad", "Noha", "Saad"),
+    ("NERMEEN\nASHRAF ZAKI\nTeacher\nnermeen.zaki@example.com", "Nermeen", "Ashraf Zaki"),
+    ("NERMEEN\nASHRAF ZAKI\nTeacher", "Nermeen", "Ashraf Zaki"),
+    ("0100 123 4567\nsalma.radwan@example.com\nCONTACT\nCairo\nSKILLS\nPython, Django\nReact\nDocker\nGit\n"
+     "Blue Wave\nSALMA HESHAM RADWAN\nDeveloper", "Salma", "Hesham Radwan"),
     ("SENIOR ELECTRICAL ENGINEER\nPort Said\nSUMMARY", "", ""),
 ])
 def test_the_suggested_name(text, first, last):

@@ -2,6 +2,7 @@ import logging
 import os
 import re
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.ai.resume_matcher import match_resume_to_skills
@@ -22,6 +23,8 @@ from app.utils.skill_names import normalize_skill_name
 logger = logging.getLogger(__name__)
 
 PLACEHOLDER = re.compile(r"\[(?:NAME|EMAIL|PHONE|LINK|ID|ADDRESS|HIDDEN|ARABIC TEXT)\]")
+
+SENIORITY = re.compile(r"^(?:(?:senior|sr|junior|jr|mid[- ]level|entry[- ]level|experienced|trainee)\b\.?\s*)+", re.IGNORECASE)
 
 LEVEL_ORDER = [SkillLevel.BEGINNER, SkillLevel.INTERMEDIATE, SkillLevel.ADVANCED]
 
@@ -46,6 +49,23 @@ def _unique_skills(skills: list[dict]) -> dict[str, SkillLevel]:
         if name not in levels or LEVEL_ORDER.index(level) > LEVEL_ORDER.index(levels[name]):
             levels[name] = level
     return levels
+
+
+def _find_position(db: Session, title: str) -> Position | None:
+    """
+    The company's position with this title. "Senior Electrician" in a resume
+    is the company's "Electrician" when it has no senior position of its own.
+    """
+    for wanted in dict.fromkeys((title, SENIORITY.sub("", title).strip())):
+        position = (
+            db.query(Position)
+            .filter(func.lower(Position.title) == wanted.lower())
+            .order_by(Position.id)
+            .first()
+        )
+        if position is not None:
+            return position
+    return None
 
 
 class ResumeService:
@@ -153,11 +173,7 @@ class ResumeService:
             if position is None:
                 raise PositionNotFoundError()
         else:
-            position = (
-                db.query(Position)
-                .filter(Position.title.ilike(position_title))
-                .first()
-            )
+            position = _find_position(db, position_title)
 
         position_is_new = position is None
 
