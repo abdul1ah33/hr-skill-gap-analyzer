@@ -90,11 +90,11 @@ class SkillGapService:
         input_hash = self._input_hash(job_title, skill_diff, industry, company_name)
 
         # The newest report in any language decides which skills are the same
-        newest = None if refresh else self._latest_report(db, employee_id)
+        newest = None if refresh else self.latest_report(db, employee_id)
         if newest is not None and newest.input_hash != input_hash:
             newest = None
         if newest is not None:
-            saved = self._latest_report(db, employee_id, language)
+            saved = self.latest_report(db, employee_id, language)
             if saved is not None and saved.input_hash == input_hash and saved.skill_diff == newest.skill_diff:
                 return self._response(saved)
 
@@ -173,6 +173,13 @@ class SkillGapService:
 
     def current_report(self, db: Session, employee: Employee, language: Language = "en") -> GapReport | None:
         """The saved report, if the skills, position and organization are still the same."""
+        saved = self.latest_report(db, employee.id, language)
+        return saved if saved is not None and self.is_current(db, employee, saved) else None
+
+    def is_current(self, db: Session, employee: Employee, report: GapReport) -> bool:
+        """Whether nothing the report depends on has changed since."""
+        if employee.position is None:
+            return False
         skill_diff = self.comparison_service.compare_employee_to_position(db=db, employee_id=employee.id)
         organization = get_organization(db)
         input_hash = self._input_hash(
@@ -181,11 +188,10 @@ class SkillGapService:
             organization.industry if organization else None,
             organization.name if organization else None,
         )
-        saved = self._latest_report(db, employee.id, language)
-        return saved if saved is not None and saved.input_hash == input_hash else None
+        return report.input_hash == input_hash
 
     @staticmethod
-    def _latest_report(db: Session, employee_id: int, language: Language | None = None) -> GapReport | None:
+    def latest_report(db: Session, employee_id: int, language: Language | None = None) -> GapReport | None:
         query = db.query(GapReport).filter(GapReport.employee_id == employee_id)
         if language is not None:
             query = query.filter(GapReport.language == language)

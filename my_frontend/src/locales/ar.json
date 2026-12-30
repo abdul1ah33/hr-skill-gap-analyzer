@@ -586,5 +586,12 @@
   "Skill name already exists.": "اسم المهارة موجود بالفعل.",
   "The questions are being written now.": "تُكتب الأسئلة الآن.",
   "This skill has no new questions.": "لا توجد أسئلة جديدة لهذه المهارة.",
-  "Too few questions for a test. Ask for more questions first.": "عدد الأسئلة لا يكفي للاختبار. اطلب كتابة المزيد أولًا."
+  "Too few questions for a test. Ask for more questions first.": "عدد الأسئلة لا يكفي للاختبار. اطلب كتابة المزيد أولًا.",
+  "Could not create the PDF. Please try again.": "تعذّر إنشاء ملف PDF. حاول مرة أخرى.",
+  "Creating the PDF...": "جارٍ إنشاء ملف PDF...",
+  "Download PDF report": "تنزيل التقرير PDF",
+  "The employee's skills or the position changed after the last analysis.": "تغيّرت مهارات الموظف أو الوظيفة بعد آخر تحليل.",
+  "Run the analysis again": "إعادة التحليل",
+  "Download the old one": "تنزيل التقرير القديم",
+  "There is no saved analysis in this language yet. Run the gap analysis first.": "لا يوجد تحليل محفوظ بهذه اللغة بعد. شغّل تحليل الفجوات أولًا."
 }

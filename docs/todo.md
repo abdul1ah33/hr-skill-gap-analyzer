@@ -47,14 +47,15 @@ Today a missing safety skill counts the same as any other essential skill: an el
 - An employee who is missing a critical skill gets a red alert in the gap report, whatever the score. To decide: does being below the required level also trigger it?
 - Changes: a field on `position_skills`, a switch on the position page, an optional field in templates, the alert in the report. The score itself can stay as it is.
 
-## 5. PDF report ⏸️
+## 5. PDF report ✅
 
 A "Download PDF report" button on the gap analysis page that creates a formal, formatted report from the employee's **last saved analysis**.
 
 - Contents: company name, employee, position and date; readiness score and label (with the reason when it is limited); summary; matched skills and gaps; improvement steps; course suggestions; soft skills section with its own score; the note about using the results together with the manager's judgement.
 - Uses the saved report, so it needs no new AI call and the PDF always matches the screen.
 - If the skills changed after the last analysis, say so and offer to run it again first.
-- HR only. To decide: company logo, a signature line, and whether Arabic is needed (right-to-left text affects the choice of PDF tool).
+- HR only, in English or Arabic (the language of the website), with signature lines for HR and the manager.
+- ⏸️ Company logo in the header.
 
 ## 6. Arabic
 

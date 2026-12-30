@@ -113,6 +113,7 @@ backend/
     │   ├── skill_comparison_service.py
     │   ├── course_recommendation_service.py
     │   ├── gap_analysis_service.py
+    │   ├── report_pdf_service.py   # The saved gap analysis as a PDF (fpdf2, fonts in app/data/fonts)
     │   ├── resume_service.py
     │   ├── pdf_extractor.py
     │   ├── assessment_target_service.py      # Which skills to test

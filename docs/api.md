@@ -119,6 +119,13 @@ Deletes an employee with their login, skills, tests and reports. An HR login lin
 Creates a one-time link token: `invite` for an employee without a login (`INVITE_LINK_HOURS`), otherwise `reset` (`RESET_LINK_HOURS`). It replaces the employee's earlier unused link. The token is only returned here; the frontend turns it into `/set-password#<token>`.
 - **Response:** `201` `{ "token": "...", "purpose": "invite", "expires_at": "..." }`
 
+### `GET /employees/{id}/skill-gap/pdf`
+
+HR only. The last saved gap analysis as a PDF (`application/pdf`), in the language of `Accept-Language`. No AI call; the soft skills section shows the newest test results.
+
+- **Query:** `allow_outdated=true` also returns a report that is out of date; the PDF then says so.
+- **Errors:** 404 (employee not found), 409 with `code` `NO_SAVED_REPORT` (nothing saved in this language) or `REPORT_OUTDATED` (skills, position or organization changed since).
+
 ### `GET /employees/{id}/skill-gap`
 The employee's skill gap analysis for their current position. The report is saved and returned again until the employee's skills, the position or the organization change; `?refresh=true` makes a new one.
 - **Response:** 

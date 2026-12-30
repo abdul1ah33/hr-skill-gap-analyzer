@@ -1,11 +1,13 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
 from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
+from app.services.report_pdf_service import NoSavedReportError, ReportOutdatedError, create_report_pdf
 from app.services.soft_assessment_service import employee_section
 from app.services.translation_service import Language, get_language, localize
 
@@ -231,6 +233,38 @@ def employee_skill_gap_route(
     # A separate section with its own score; never part of the readiness score
     result["soft_skills"] = localize(db, employee_section(db, get_employee(db, employee_id)), language)
     return result
+
+
+# ─── GET /employees/{employee_id}/skill-gap/pdf ──────────────────────────────
+
+@router.get(
+    "/{employee_id}/skill-gap/pdf",
+    summary="The last saved gap analysis as a PDF",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def employee_skill_gap_pdf_route(
+    employee_id: int,
+    allow_outdated: bool = False,
+    db: Session = Depends(get_db),
+    language: Language = Depends(get_language),
+):
+    employee = get_employee(db, employee_id)
+    if employee is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    try:
+        content = create_report_pdf(db, employee, language, allow_outdated)
+    except NoSavedReportError:
+        return JSONResponse(status_code=409, content={
+            "detail": "There is no saved analysis in this language yet. Run the gap analysis first.",
+            "code": "NO_SAVED_REPORT",
+        })
+    except ReportOutdatedError:
+        return JSONResponse(status_code=409, content={
+            "detail": "The employee's skills or the position changed after the last analysis.",
+            "code": "REPORT_OUTDATED",
+        })
+    return Response(content, media_type="application/pdf")
 
 
 # ─── GET /employees/{employee_id}/course-recommendations ─────────────────────

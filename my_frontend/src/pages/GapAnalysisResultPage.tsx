@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
 import CourseRecommendationList from "../components/CourseRecommendationList";
+import PdfReportButton from "../components/PdfReportButton";
 import SoftSkillsReport from "../components/SoftSkillsReport";
 import NotConfirmedBadge from "../components/NotConfirmedBadge";
 import { getCourseRecommendations, getSkillGapAnalysis } from "../services/gapAnalysisService";
@@ -319,6 +320,13 @@ export default function GapAnalysisResultPage() {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-start justify-end gap-3">
+          <PdfReportButton
+            employee={employee}
+            // Not while the courses load: they are part of the report
+            disabled={analysisState === "loading" || (analysisState === "done" && !courses && !coursesError)}
+            onRunAnalysis={() => runAnalysis(false)}
+          />
           <Button
             type="button"
             // The first click shows the saved report if it is still up to date
@@ -344,6 +352,7 @@ export default function GapAnalysisResultPage() {
               </>
             )}
           </Button>
+          </div>
         </div>
 
         {/* ── loading ── */}

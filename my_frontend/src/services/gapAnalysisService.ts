@@ -21,3 +21,12 @@ export async function getCourseRecommendations(
   );
   return response.data;
 }
+
+/** The last saved report as a PDF, in the language of the website. */
+export async function getReportPdf(employeeId: number, allowOutdated: boolean): Promise<Blob> {
+  const response = await api.get<Blob>(`/employees/${employeeId}/skill-gap/pdf`, {
+    params: allowOutdated ? { allow_outdated: true } : undefined,
+    responseType: "blob",
+  });
+  return response.data;
+}
