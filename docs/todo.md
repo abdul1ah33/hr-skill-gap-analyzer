@@ -96,6 +96,8 @@ How it works: [assessment.md](assessment.md#questions-for-new-skills).
   4. The server joins the AI's skills with the saved details and creates the employee.
   - Limits: employer, job title and dates can still point to a person; some details can slip through; scanned CVs need text recognition on the server first.
 
+- **Replace PyMuPDF**, the library that reads the CV files. Its free licence (AGPL) can require sharing the source code of the app; the alternative is buying a commercial licence. Do it together with the change above, and compare the text both libraries read from the same CVs.
+
 **Before launch:**
 
 - Compare 2 or 3 models (Gemini, Claude, OpenAI) on the same 20 CVs and Arabic questions: accuracy, Arabic, price, speed.
