@@ -81,3 +81,21 @@ How it works: [assessment.md](assessment.md#questions-for-new-skills).
 - "Similar" skill matches that HR confirms or rejects ("financial reporting" and "financial analysis").
 - Rewrite curated questions where the longest option gives the answer away.
 - Check the answers and calculations of the older curated questions that the institute's jobs don't use, before a client with technical jobs relies on them. Some wrong answers were found and fixed in them.
+
+## 9. AI in production ⏸️
+
+**Required before any real employee data is entered:**
+
+- **Paid Gemini API** (billing on the API key, not the Gemini app subscription). Google generally uses free-plan data to improve its products.
+- **Legal check with a lawyer:** Egypt's data protection law has been fully enforced since about 1 November 2026. Sending personal data abroad generally needs a licence or permit, and usually consent. This applies to every foreign AI provider.
+- **Remove personal details from CVs before they are sent to the AI:**
+  1. The server reads the PDF text and finds the email and phone number itself.
+  2. HR types or confirms the employee's name (the app can suggest one).
+  3. Name, email, phone and, where found, home address are replaced, for example by `[NAME]`. The AI only gets the rest.
+  4. The server joins the AI's skills with the saved details and creates the employee.
+  - Limits: employer, job title and dates can still point to a person; some details can slip through; scanned CVs need text recognition on the server first.
+
+**Before launch:**
+
+- Compare 2 or 3 models (Gemini, Claude, OpenAI) on the same 20 CVs and Arabic questions: accuracy, Arabic, price, speed.
+- Add a second provider that takes over when the first is overloaded. Gemini was, often, on 30 December 2026.
