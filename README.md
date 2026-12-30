@@ -94,7 +94,7 @@ hr-skill-gap-analyzer/
 | Pydantic 2 | Validation |
 | python-jose + passlib (bcrypt) | JWT auth and password hashing |
 | google-genai | Gemini client |
-| PyMuPDF / PyPDF2 | Resume text extraction |
+| pypdfium2 / python-docx | Resume text extraction |
 
 ### AI / External Services
 

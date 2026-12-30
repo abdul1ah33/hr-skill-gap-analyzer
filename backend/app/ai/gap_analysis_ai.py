@@ -115,15 +115,14 @@ RETRY_DELAY_SECONDS = 2
 # -----------------------------------------------------------------------------
 # Core Microservice Function
 # -----------------------------------------------------------------------------
-def build_context_lines(industry: Optional[str], company_name: Optional[str]) -> str:
+def build_context_lines(industry: Optional[str]) -> str:
     """
     Prompt lines describing the client, so steps, timelines and resources fit
     its industry (e.g. port certifications instead of software courses).
-    Empty when nothing is known.
+    Empty when nothing is known. Not the company's name: with the job title it
+    could point to one person.
     """
     lines = []
-    if company_name:
-        lines.append(f"Company: {company_name}")
     if industry:
         lines.append(f"Industry: {industry}")
         lines.append(
@@ -138,7 +137,6 @@ def generate_gap_report(
     skill_diff: dict,
     api_key: str,
     industry: Optional[str] = None,
-    company_name: Optional[str] = None,
     language: str = "en",
     arabic_names: Optional[dict[str, str]] = None,
 ) -> Optional[dict]:
@@ -150,7 +148,6 @@ def generate_gap_report(
         skill_diff (dict): A pre-computed JSON dictionary of skill differences.
         api_key (str): The Google Generative AI API Key.
         industry (str, optional): The client's industry (e.g. "port"), from organization settings.
-        company_name (str, optional): The client's company name, from organization settings.
         language (str): "en" or "ar", the language of the texts. Skill names stay as given.
         arabic_names (dict, optional): Arabic names for the job and skills, to use in Arabic texts.
 
@@ -165,7 +162,7 @@ def generate_gap_report(
 
     # Format the Prompt payload
     prompt = (
-        build_context_lines(industry, company_name)
+        build_context_lines(industry)
         + f"Target Job Title: {job_title}\n\n"
         f"Pre-computed Skill Diff Data:\n{json.dumps(skill_diff, indent=2)}\n\n"
         "Please generate the Gap Analysis Report based strictly on the provided schema."

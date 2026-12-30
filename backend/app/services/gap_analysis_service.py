@@ -85,9 +85,8 @@ class SkillGapService:
         # Who the client is, when organization settings exist
         organization = get_organization(db)
         industry = organization.industry if organization else None
-        company_name = organization.name if organization else None
 
-        input_hash = self._input_hash(job_title, skill_diff, industry, company_name)
+        input_hash = self._input_hash(job_title, skill_diff, industry)
 
         # The newest report in any language decides which skills are the same
         newest = None if refresh else self.latest_report(db, employee_id)
@@ -104,7 +103,6 @@ class SkillGapService:
                 skill_diff=self._for_prompt(diff),
                 api_key=api_key,
                 industry=industry,
-                company_name=company_name,
                 language=language,
                 arabic_names=arabic_names,
             )
@@ -186,7 +184,6 @@ class SkillGapService:
             employee.position.title,
             skill_diff,
             organization.industry if organization else None,
-            organization.name if organization else None,
         )
         return report.input_hash == input_hash
 
@@ -257,14 +254,12 @@ class SkillGapService:
         job_title: str,
         skill_diff: dict,
         industry: str | None,
-        company_name: str | None,
     ) -> str:
         """Changes whenever a saved report would be out of date."""
         data = {
             "scoring_version": SCORING_VERSION,
             "job_title": job_title,
             "industry": industry,
-            "company_name": company_name,
             # The database returns rows in no fixed order
             "skill_diff": {
                 category: sorted(entries, key=lambda entry: entry["skill_id"])

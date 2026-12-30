@@ -12,7 +12,7 @@ from app.core.exceptions import (
     PositionSkillAlreadyExistsError,
     AssessmentError,
     EmployeeConflictError,
-    ResumeEmailRequiredError,
+    ArabicResumeError,
     NotFoundError,
     ConflictError,
 )
@@ -103,10 +103,10 @@ def register_exception_handlers(app: FastAPI):
     async def conflict_handler(request: Request, exc: ConflictError):
         return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": str(exc)})
 
-    @app.exception_handler(ResumeEmailRequiredError)
+    @app.exception_handler(ArabicResumeError)
     async def resume_email_required_handler(
         request: Request,
-        exc: ResumeEmailRequiredError,
+        exc: ArabicResumeError,
     ):
         return JSONResponse(
             status_code=422,

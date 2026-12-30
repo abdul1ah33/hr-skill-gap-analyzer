@@ -1,11 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import { t } from "../lib/i18n";
 import { tn } from "../lib/names";
-import { getErrorCode, getErrorMessage } from "../lib/apiError";
+import { getErrorMessage } from "../lib/apiError";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { extractResume } from "../services/resumeService";
+import { findContactDetails, importResume, type ContactDetails } from "../services/resumeService";
+import ResumeReview from "../components/ResumeReview";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,9 +33,8 @@ function AddEmployeePage() {
 
   const [uploadingResume, setUploadingResume] = useState(false);
   const [resumeError, setResumeError] = useState("");
-  // A resume without an email address, waiting for HR to type one
-  const [resumeWithoutEmail, setResumeWithoutEmail] = useState<File | null>(null);
-  const [resumeEmail, setResumeEmail] = useState("");
+  // Waiting for HR to check the contact details
+  const [review, setReview] = useState<{ file: File; found: ContactDetails } | null>(null);
   const [resumePositionId, setResumePositionId] = useState("");
   const [formError, setFormError] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -79,27 +79,31 @@ function AddEmployeePage() {
       return;
     }
 
-    setResumeEmail("");
-    await importResume(file);
-  };
-
-  const importResume = async (file: File, email?: string) => {
     try {
       setUploadingResume(true);
       setResumeError("");
-      setResumeWithoutEmail(null);
+      setReview(null);
+      setReview({ file, found: await findContactDetails(file) });
+    } catch (error) {
+      setResumeError(getErrorMessage(error, t("Failed to process the resume.")));
+    } finally {
+      setUploadingResume(false);
+    }
+  };
 
-      const result = await extractResume(file, {
-        email,
-        positionId: resumePositionId ? Number(resumePositionId) : undefined,
-      });
+  const handleImport = async (file: File, contact: ContactDetails, alsoHide: string) => {
+    try {
+      setUploadingResume(true);
+      setResumeError("");
+      const result = await importResume(
+        file, contact, alsoHide, resumePositionId ? Number(resumePositionId) : undefined,
+      );
 
       navigate(`/employees/${result.employee_id}`, {
         state: { skillsNotChecked: !result.skills_checked },
       });
     } catch (error) {
       setResumeError(getErrorMessage(error, t("Failed to process the resume.")));
-      if (getErrorCode(error) === "RESUME_EMAIL_REQUIRED") setResumeWithoutEmail(file);
     } finally {
       setUploadingResume(false);
     }
@@ -164,7 +168,7 @@ function AddEmployeePage() {
             {t("Import from Resume")}
           </p>
           <p className="mt-0.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
-            {t("Upload a PDF or DOCX file. Its skills are compared with the position you choose.")}
+            {t("Upload an English PDF or DOCX file. Its skills are compared with the position you choose.")}
           </p>
           <select
             aria-label={t("Position for the resume")}
@@ -206,30 +210,23 @@ function AddEmployeePage() {
         />
       </div>
 
+      {review && (
+        <ResumeReview
+          // A new file starts with its own details
+          key={`${review.file.name}-${review.file.lastModified}`}
+          file={review.file}
+          found={review.found}
+          importing={uploadingResume}
+          onImport={(contact, alsoHide) => handleImport(review.file, contact, alsoHide)}
+          onCancel={() => {
+            setReview(null);
+            setResumeError("");
+          }}
+        />
+      )}
+
       {resumeError && (
-        <div className="space-y-3 rounded-2xl p-5" style={{ background: "var(--card)", border: "1px solid var(--border)" }}>
-          <p role="alert" className="text-sm text-destructive">{resumeError}</p>
-          {resumeWithoutEmail && (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                importResume(resumeWithoutEmail, resumeEmail.trim());
-              }}
-              className="flex max-w-md gap-2"
-            >
-              <Input
-                type="email"
-                aria-label={t("Employee's email")}
-                required
-                value={resumeEmail}
-                onChange={(event) => setResumeEmail(event.target.value)}
-                placeholder={t("Employee's email")}
-                className="rounded-xl"
-              />
-              <Button type="submit" className="rounded-xl">{t("Import")}</Button>
-            </form>
-          )}
-        </div>
+        <p role="alert" className="rounded-2xl border bg-card p-5 text-sm text-destructive">{resumeError}</p>
       )}
 
       {/* Manual form card */}

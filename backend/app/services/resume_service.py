@@ -1,12 +1,12 @@
 import logging
 import os
+import re
 
-from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai.resume_matcher import match_resume_to_skills
 from app.ai.resume_parser import parse_resume
-from app.core.exceptions import PositionNotFoundError, ResumeEmailRequiredError
+from app.core.exceptions import ArabicResumeError, PositionNotFoundError
 from app.crud.employee import ensure_contact_is_free
 from app.models.certification import Certification
 from app.models.education import Education
@@ -16,23 +16,23 @@ from app.models.position import Position
 from app.models.position_skill import PositionSkill
 from app.models.skill import Skill
 from app.services.pdf_extractor import PDFService
+from app.services.resume_privacy import ContactDetails, find_contact_details, hide_personal_details, is_arabic_resume
 from app.utils.skill_names import normalize_skill_name
 
 logger = logging.getLogger(__name__)
 
+PLACEHOLDER = re.compile(r"\[(?:NAME|EMAIL|PHONE|LINK|ID|ADDRESS|HIDDEN|ARABIC TEXT)\]")
+
 LEVEL_ORDER = [SkillLevel.BEGINNER, SkillLevel.INTERMEDIATE, SkillLevel.ADVANCED]
-
-
-def _valid_email(value: str | None) -> str | None:
-    try:
-        return TypeAdapter(EmailStr).validate_python((value or "").strip())
-    except ValidationError:
-        return None
 
 
 def _text(value: str | None, max_length: int) -> str | None:
     """Trimmed and cut to the column's length; None when empty."""
     return (value or "").strip()[:max_length].strip() or None
+
+
+def _without_placeholders(text: str) -> str:
+    return " ".join(PLACEHOLDER.sub("", text).split()).strip(" ,-|:")
 
 
 def _unique_skills(skills: list[dict]) -> dict[str, SkillLevel]:
@@ -52,15 +52,41 @@ class ResumeService:
 
     def __init__(self):
         self.pdf_service = PDFService()
-        # Set by extract_candidate, for comparing the resume with the position
+        # Set by extract_candidate, for comparing the resume with the position.
+        # Without the personal details, because it goes to the AI too.
         self.resume_text: str | None = None
         # False when that comparison was needed but the AI call failed
         self.skills_checked = True
 
-    def extract_candidate(self, file_path: str) -> dict:
+    def read(self, file_path: str) -> str:
         """
-        Extract candidate information from a resume.
-        This method only performs AI extraction.
+        The text of the file; nothing leaves the server.
+
+        Raises:
+            ArabicResumeError: only English resumes can be imported.
+        """
+        text = self.pdf_service.extract_text(file_path)
+        if is_arabic_resume(text):
+            raise ArabicResumeError()
+        return text
+
+    def text_for_ai(self, file_path: str, contact: ContactDetails, also_hide: str | None = None) -> str:
+        """The resume without personal details. `also_hide`: HR's own words, separated by commas."""
+        text = self.read(file_path)
+        found = find_contact_details(text)
+        return hide_personal_details(
+            text,
+            contact.first_name,
+            contact.last_name,
+            also_hide=re.split(r"[,\n]", also_hide or ""),
+            # The found name is how the resume writes it, if HR corrected it
+            known=[f"{found.first_name} {found.last_name}", contact.email, contact.phone],
+        )
+
+    def extract_candidate(self, file_path: str, contact: ContactDetails, also_hide: str | None = None) -> dict:
+        """
+        What the AI finds in the resume, joined with the contact details that
+        HR confirmed. The AI never gets those.
         """
 
         api_key = os.getenv("GEMINI_API_KEY")
@@ -70,26 +96,31 @@ class ResumeService:
                 "GEMINI_API_KEY environment variable is not configured."
             )
 
-        self.resume_text = self.pdf_service.extract_text(file_path)
+        self.resume_text = self.text_for_ai(file_path, contact, also_hide)
 
-        return parse_resume(
+        candidate = parse_resume(
             raw_text=self.resume_text,
             api_key=api_key,
         )
+
+        for field in ("education", "certifications"):
+            candidate[field] = [clean for item in candidate[field] if (clean := _without_placeholders(item))]
+        candidate["skills"] = [s for s in candidate["skills"] if not PLACEHOLDER.search(s["name"])]
+        candidate["position"] = _without_placeholders(candidate["position"] or "") or None
+
+        return {**candidate, **contact.model_dump()}
 
     def create_employee_from_resume(
         self,
         db: Session,
         candidate: dict,
-        email: str | None = None,
         position_id: int | None = None,
     ) -> Employee:
         """
-        Create the employee. `email` (typed by HR) and `position_id` (chosen
-        by HR) are used instead of the ones in the resume.
+        Create the employee. `position_id` (chosen by HR) is used instead of
+        the job title in the resume.
 
         Raises:
-            ResumeEmailRequiredError: no usable email in the resume or from HR.
             EmployeeConflictError: another employee has this email or phone.
             PositionNotFoundError: there is no position with this id.
             ValueError: no position was chosen and the resume doesn't show one.
@@ -106,11 +137,7 @@ class ResumeService:
                 "Could not determine the candidate's position from the resume."
             )
 
-        email = _valid_email(email) or _valid_email(candidate.get("email"))
-
-        if email is None:
-            raise ResumeEmailRequiredError()
-
+        email = candidate["email"]
         phone = (candidate.get("phone") or "").strip()
         # Too long means it isn't one phone number; HR can add it later
         phone = phone if 0 < len(phone) <= 20 else None

@@ -142,7 +142,7 @@ def _capture_report(monkeypatch) -> dict:
     return sent
 
 
-def test_gap_analysis_passes_the_organization(db, factory, monkeypatch):
+def test_gap_analysis_passes_the_industry_but_not_the_company(db, factory, monkeypatch):
     db.add(OrganizationSettings(id=1, name="Client A Port", industry="port"))
     db.flush()
     position = factory.position()
@@ -155,7 +155,7 @@ def test_gap_analysis_passes_the_organization(db, factory, monkeypatch):
     )
 
     assert sent["industry"] == "port"
-    assert sent["company_name"] == "Client A Port"
+    assert "Client A Port" not in str(sent)
 
 
 def test_gap_analysis_without_organization_settings(db, factory, monkeypatch):
@@ -169,12 +169,10 @@ def test_gap_analysis_without_organization_settings(db, factory, monkeypatch):
     )
 
     assert sent["industry"] is None
-    assert sent["company_name"] is None
 
 
 def test_prompt_mentions_the_industry():
-    lines = gap_analysis_ai.build_context_lines("port", "Client A Port")
+    lines = gap_analysis_ai.build_context_lines("port")
 
-    assert "Company: Client A Port" in lines
     assert "Industry: port" in lines
-    assert gap_analysis_ai.build_context_lines(None, None) == ""
+    assert gap_analysis_ai.build_context_lines(None) == ""

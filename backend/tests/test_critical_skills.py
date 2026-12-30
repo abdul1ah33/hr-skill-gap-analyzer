@@ -112,7 +112,7 @@ def test_marking_a_skill_critical_changes_neither_the_score_nor_the_saved_report
         diff = SkillComparisonService().compare_employee_to_position(db, employee.id)
         return (
             calculate_readiness(diff["matched"] + diff["needs_improvement"] + diff["unmatched"]),
-            SkillGapService._input_hash("x", diff, None, None),
+            SkillGapService._input_hash("x", diff, None),
         )
 
     before = state()

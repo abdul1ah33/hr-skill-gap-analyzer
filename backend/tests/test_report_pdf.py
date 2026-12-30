@@ -2,7 +2,7 @@
 import copy
 import unicodedata
 
-import fitz
+import pypdfium2 as pdfium
 import pytest
 
 from app.models.gap_report import GapReport
@@ -46,7 +46,7 @@ def _save_report(db, employee, language="en", **changes) -> GapReport:
     }
     report = GapReport(
         employee_id=employee.id, job_title=employee.position.title, language=language,
-        input_hash=service._input_hash(employee.position.title, diff, None, None),
+        input_hash=service._input_hash(employee.position.title, diff, None),
         readiness_score=readiness.score, readiness_status=readiness.status,
         skill_diff=diff, gap_analysis={**gap_analysis, **changes},
     )
@@ -61,9 +61,13 @@ def _get(client, employee, headers, language="en", **params):
     )
 
 
+def _pages(content: bytes) -> list[str]:
+    with pdfium.PdfDocument(content) as document:
+        return [page.get_textpage().get_text_bounded() for page in document]
+
+
 def _text(content: bytes) -> str:
-    with fitz.open(stream=content, filetype="pdf") as document:
-        text = " ".join(page.get_text() for page in document)
+    text = " ".join(_pages(content))
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
 
@@ -192,9 +196,9 @@ def test_long_reports_with_soft_skills_fill_several_pages(client, db, factory, e
     text = _text(content)
     assert "Soft Skills Score: Some gaps for this job" in text and "Not shown" in text
     assert "How to improve: Teamwork" in text and "Based on 2 of 8 soft skills." in text
-    with fitz.open(stream=content, filetype="pdf") as document:
-        assert len(document) >= 4
-        assert f"{len(document)} / {len(document)}" in document[-1].get_text()
+    pages = _pages(content)
+    assert len(pages) >= 4
+    assert f"{len(pages)} / {len(pages)}" in pages[-1]
 
 
 def test_only_hr(client, db, factory, employee):

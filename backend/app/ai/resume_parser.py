@@ -34,10 +34,6 @@ class CandidateProfile(BaseModel):
     Defaults are intentionally OMITTED because the Gemini API schema 
     translation does not support 'default' or 'default_factory'.
     """
-    first_name: Optional[str] = Field(description="Candidate's first name, or null if missing")
-    last_name: Optional[str] = Field(description="Candidate's last name, or null if missing")
-    email: Optional[str] = Field(description="Candidate's email address, or null if missing")
-    phone: Optional[str] = Field(description="Candidate's phone number, or null if missing")
     position: Optional[str] = Field(description="Inferred current or target job title, or null if missing")
     years_experience: Optional[int] = Field(description="Calculated total years of professional experience, or null")
     education: List[str] = Field(description="List of education degrees and institutions. Empty list if none.")
@@ -55,7 +51,7 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
     and rates them against a strict proficiency rubric for consistency.
     
     Args:
-        raw_text (str): The raw text extracted from the candidate's resume.
+        raw_text (str): The resume's text after hide_personal_details (resume_privacy.py).
         api_key (str): Google Gemini API Key.
         model_name (str): The Gemini model to use.
         
@@ -71,6 +67,8 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
     system_instruction = """
     You are an expert Staff AI Engineer and HR Data Specialist. 
     Your objective is to parse raw resume text and output a strictly structured JSON object profiling the candidate.
+
+    Personal details were replaced by placeholders such as [NAME], [EMAIL] or [HIDDEN]. Ignore the placeholders and never put them in the output.
 
     # 1. SKILL EXTRACTION (CRITICAL)
     - Extract EXPLICIT skills directly mentioned (both Hard/Technical and Soft Skills).
@@ -129,7 +127,7 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
     # 5. Execute API Call
     try:
         logger.info(
-            f"Sending raw resume text ({len(raw_text)} chars) to {model_name}..."
+            f"Sending resume text without personal details ({len(raw_text)} chars) to {model_name}..."
         )
 
         response = generate_with_retry(
@@ -160,13 +158,13 @@ def parse_resume(raw_text: str, api_key: str, model_name: str = "gemini-3.5-flas
         # Return as a native Python dictionary
         return validated_profile.model_dump()
         
-    except ValidationError as val_err:
+    except ValidationError:
+        # The output itself is not logged: it is from a person's resume
         logger.error("The LLM output violated the strict JSON schema requirements.")
-        logger.error(f"Raw Output: {raw_json_output}")
-        raise ValueError(f"Schema Validation Error: {val_err}")
-    except json.JSONDecodeError as json_err:
-        logger.error(f"Failed to decode LLM output as JSON. Raw Output: {raw_json_output}")
-        raise ValueError(f"JSON Decode Error: {json_err}")
+        raise ValueError("The AI's answer could not be read. Please try again.") from None
+    except json.JSONDecodeError:
+        logger.error("Failed to decode the LLM output as JSON.")
+        raise ValueError("The AI's answer could not be read. Please try again.") from None
 
 
 # -------------------------------------------------------------------------

@@ -91,14 +91,11 @@ How it works: [assessment.md](assessment.md#questions-for-new-skills).
 
 - **Paid Gemini API** (billing on the API key, not the Gemini app subscription). Google generally uses free-plan data to improve its products.
 - **Legal check with a lawyer:** Egypt's data protection law has been fully enforced since about 1 November 2026. Sending personal data abroad generally needs a licence or permit, and usually consent. This applies to every foreign AI provider.
-- **Remove personal details from CVs before they are sent to the AI:**
-  1. The server reads the PDF text and finds the email and phone number itself.
-  2. HR types or confirms the employee's name (the app can suggest one).
-  3. Name, email, phone and, where found, home address are replaced, for example by `[NAME]`. The AI only gets the rest.
-  4. The server joins the AI's skills with the saved details and creates the employee.
-  - Limits: employer, job title and dates can still point to a person; some details can slip through; scanned CVs need text recognition on the server first.
-
-- **Replace PyMuPDF**, the library that reads the CV files. Its free licence (AGPL) can require sharing the source code of the app; the alternative is buying a commercial licence. Do it together with the change above, and compare the text both libraries read from the same CVs.
+- ✅ **Personal details are removed from CVs before they are sent to the AI.** The server finds the name, email and phone, HR confirms them, and the AI only gets the rest. HR can see that text first and hide more words.
+  - Limits: employer, job title and dates can still point to a person; some details can slip through; scanned CVs can't be read.
+  - Only English CVs can be imported.
+- ✅ **The gap analysis no longer sends the company's name** to the AI, only the industry, job title and skills.
+- ✅ **PyMuPDF was replaced** by pypdfium2 (BSD / Apache licence), so its AGPL licence no longer applies.
 
 **Before launch:**
 

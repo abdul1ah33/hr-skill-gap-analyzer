@@ -304,7 +304,7 @@ EmployeeResponse (department, position, employee_skills,
 201 JSON → navigate("/employees")
 ```
 
-**From a resume instead:** AddEmployeePage → `resumeService.extractResume(file)` → `POST /resume/extract` (multipart) → Gemini parses the resume → employee, skills, education and certifications are created → response `{ employee_id, employee_number, candidate }` → navigate to `/employees/{employee_id}`.
+**From a resume instead:** AddEmployeePage → `findContactDetails(file)` → HR confirms the contact details (`ResumeReview`) → `importResume(...)` → `POST /resume/extract` (multipart) → personal details are hidden → Gemini parses the resume → employee, skills, education and certifications are created → response `{ employee_id, employee_number, candidate }` → navigate to `/employees/{employee_id}`.
 
 ---
 

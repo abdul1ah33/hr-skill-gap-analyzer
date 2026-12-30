@@ -115,6 +115,7 @@ backend/
     │   ├── gap_analysis_service.py
     │   ├── critical_skill_service.py  # Alerts for missing critical skills, separate from the score
     │   ├── report_pdf_service.py   # The saved gap analysis as a PDF (fpdf2, fonts in app/data/fonts)
+    │   ├── resume_privacy.py       # Finds and hides personal details in a resume
     │   ├── resume_service.py
     │   ├── pdf_extractor.py
     │   ├── assessment_target_service.py      # Which skills to test
@@ -439,11 +440,11 @@ Orchestrates the two-phase gap analysis:
 
 Handles PDF/DOCX resume import.
 
-**`extract_candidate(file_path)`:**
+**`extract_candidate(file_path, contact, also_hide)`:**
 - Reads API key from environment.
-- Calls `PDFService.extract_text(file_path)` to get raw text.
-- Calls `parse_resume(raw_text, api_key)` (Gemini AI).
-- Returns candidate dict.
+- `text_for_ai()` reads the file (Arabic resumes raise `ArabicResumeError`) and hides the personal details (`resume_privacy.py`).
+- Calls `parse_resume(raw_text, api_key)` (Gemini AI) with that text.
+- Returns the candidate dict, joined with the contact details HR confirmed.
 
 **`create_employee_from_resume(db, candidate)`:**
 1. Find or create a `Position` record from `candidate["position"]`.
@@ -491,9 +492,9 @@ Using `GapAnalysisReport` Pydantic schema as the forced response schema, Gemini 
 
 **`parse_resume(raw_text, api_key, model_name)`:**
 
-Extracts and normalizes candidate information from raw resume text. Uses `CandidateProfile` as the forced response schema:
+Extracts and normalizes candidate information from the resume text without personal details. Uses `CandidateProfile` as the forced response schema:
 
-- `first_name`, `last_name`, `email`, `phone`, `position` — Basic contact info.
+- `position` — Current or target job title.
 - `years_experience` — Calculated total.
 - `education` — List of strings.
 - `certifications` — List of strings.

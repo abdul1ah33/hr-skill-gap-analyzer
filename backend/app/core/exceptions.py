@@ -160,10 +160,10 @@ class ConflictError(Exception):
     """The action is not possible in the current state (409)."""
 
 
-class ResumeEmailRequiredError(Exception):
-    """The resume has no usable email address, so HR has to give one."""
+class ArabicResumeError(Exception):
+    """Only English resumes can be imported."""
 
-    code = "RESUME_EMAIL_REQUIRED"
+    code = "ARABIC_RESUME"
 
     def __init__(self):
-        super().__init__("No email address was found in this resume. Enter the employee's email to continue.")
+        super().__init__("Only English resumes can be imported. Please add this employee with the form below.")

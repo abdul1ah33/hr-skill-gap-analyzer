@@ -319,17 +319,25 @@ Deletes an alias.
 
 ## Resume Parsing
 
+*All three need the HR role and take `multipart/form-data` with `file`: an English PDF or DOCX of at most 10 MB. Errors: 400 (file type, unreadable file), 413 (too large), 422 with code `ARABIC_RESUME`.*
+
+### `POST /resume/details`
+The contact details found in the resume, for HR to check. No AI is called.
+- **Response:** `{ "first_name": "Noha", "last_name": "Saad", "email": "...", "phone": "..." }`; empty strings for what was not found.
+
+### `POST /resume/preview`
+The exact text the AI would get. Nothing is sent.
+- **Form fields:** `first_name`, `last_name`, `email` (required), `phone`, `also_hide` (words separated by commas).
+- **Response:** `{ "text": "[NAME]\n[EMAIL] | [PHONE]..." }`
+
 ### `POST /resume/extract`
-Uploads a resume (PDF or DOCX, at most 10 MB) and automatically creates an employee record. A resume without an email returns 422 with code `RESUME_EMAIL_REQUIRED`; send it again with the form field `email`. With the form field `position_id`, that position is used instead of the job title in the resume (404 if it does not exist). 409 when the employee already exists.
-- **Headers:** `Authorization: Bearer <token>` (Requires HR role)
-- **Content-Type:** `multipart/form-data`
-- **Body:** `file` (PDF or DOCX)
+Hides the personal details, lets the AI read the rest and creates the employee with the confirmed contact details.
+- **Form fields:** as for `preview`, and `position_id` (optional) to use that position instead of the job title in the resume (404 if it does not exist). 409 when the employee already exists.
 - **Response:**
   ```json
   { "message": "Employee created successfully", "employee_id": 12, "employee_number": "EMP0012", "candidate": { ... }, "skills_checked": true }
   ```
-  `candidate` is the profile Gemini extracted. `skills_checked` is false when comparing the resume with the position's required skills failed; the employee is still created.
-- **Errors:** 400 (Invalid file type), 500 (Parsing error).
+  `skills_checked` is false when comparing the resume with the position's required skills failed; the employee is still created.
 
 ---
 

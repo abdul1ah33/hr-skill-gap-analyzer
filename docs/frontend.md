@@ -128,7 +128,7 @@ All services use the shared axios instance in `services/api.ts` (`baseURL` from 
 | `positionService.ts` | `getPositions`, `getPositionById`, `createPosition`, `updatePosition`, `deletePosition`, `getPositionCount` | `/positions/`, `/positions/{id}`, `/positions/count` |
 | `positionSkillService.ts` | `getPositionSkills`, `generatePositionSkills`, `addPositionSkill`, `updatePositionSkill`, `deletePositionSkill` | `/positionSkills/{positionId}/skills[/{psId}]`, `/positionSkills/{positionId}/generate-skills` |
 | `skillService.ts` | `getSkills` | `GET /skills/` |
-| `resumeService.ts` | `extractResume` | `POST /resume/extract` (multipart) |
+| `resumeService.ts` | `findContactDetails`, `previewResume`, `importResume` | `POST /resume/details`, `/resume/preview`, `/resume/extract` (multipart) |
 | `gapAnalysisService.ts` | `getSkillGapAnalysis`, `getCourseRecommendations` | `GET /employees/{id}/skill-gap`, `GET /employees/{id}/course-recommendations` |
 
 | `assessmentService.ts` | employee: `getMyPreview`, `startMyAssessment`, `listMyAssessments`; any: `openSession`, `getAssessment`, `sendHeartbeat`, `saveAnswer`, `reportViolation`, `submitAssessment`, `getResult`; HR: `getEmployeePreview`, `listEmployeeAssessments`, `assignAssessment`, `cancelAssessment`, `startOnBehalf` (assigns first if needed, then starts); `toAssessmentError` | `/assessments…`, `/employees/{id}/assessments…` |

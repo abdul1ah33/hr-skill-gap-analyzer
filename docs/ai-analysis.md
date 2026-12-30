@@ -62,7 +62,7 @@ Once the deterministic comparison is complete, Gemini generates a human-readable
 ### Pipeline Flow
 
 1. **Trigger:** `GET /employees/{id}/skill-gap` (Phase D).
-2. **Input Preparation:** The job title and the `skill_diff` dictionary are serialized to JSON. When organization settings exist (`GET /organization`), the company name and industry are added to the prompt, with an instruction to tailor steps, timelines and resources to that industry (`build_context_lines`).
+2. **Input Preparation:** The job title and the `skill_diff` dictionary are serialized to JSON. When organization settings exist (`GET /organization`), the industry is added to the prompt (not the company name: with the job title it could point to one person), with an instruction to tailor steps, timelines and resources to that industry (`build_context_lines`).
 3. **Gemini Analysis (`gap_analysis_ai.py`):**
    - The data is sent to Gemini 3.5 Flash-Lite.
    - **System Prompt Instructions:**
@@ -86,11 +86,12 @@ When HR uploads a candidate's resume, AI extracts the data to automatically crea
 ### Pipeline Flow
 
 1. **Trigger:** `POST /resume/extract`.
-2. **Text Extraction:** `PyMuPDF` (fitz) or `PyPDF2` extracts raw text from the uploaded PDF/DOCX.
+2. **Text Extraction:** `pypdfium2` or `python-docx` reads the text of the uploaded PDF/DOCX. Arabic resumes are refused.
+   **Personal details (`resume_privacy.py`):** the name, email and phone are found on our own server (`POST /resume/details`) and confirmed by HR. Before the text goes to the AI, these and links, IDs, birth dates, addresses, references and similar details are replaced by placeholders such as `[NAME]`. Both AI steps below get only this text.
 3. **Gemini Extraction (`resume_parser.py`):**
-   - The raw text is sent to Gemini 3.5 Flash-Lite.
+   - The text without personal details is sent to Gemini 3.5 Flash-Lite.
    - **System Prompt Instructions:**
-     - Extract name, contact info, total years of experience, education, and certifications.
+     - Extract the job title, total years of experience, education, and certifications.
      - Extract explicit and implicit skills.
      - Normalize skill names.
      - Assign a proficiency level (`Beginner`, `Intermediate`, `Advanced`) based on context (academic vs. professional experience).

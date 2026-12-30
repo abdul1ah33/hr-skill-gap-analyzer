@@ -1,8 +1,12 @@
 from pathlib import Path
+from threading import Lock
 import re
 
-import fitz  # PyMuPDF
+import pypdfium2 as pdfium
 from docx import Document
+
+# PDFium is not thread-safe, and imports run in worker threads
+_pdfium_lock = Lock()
 
 
 class PDFService:
@@ -14,7 +18,7 @@ class PDFService:
         - DOCX
 
     Notes:
-        - PDF text extraction uses PyMuPDF.
+        - PDF text extraction uses PDFium (pypdfium2).
         - DOCX extraction includes paragraphs and tables.
         - Extracted text is normalized to reduce encoding/unusual-character
           problems before being passed to downstream AI processing.
@@ -78,9 +82,9 @@ class PDFService:
         pages = []
 
         try:
-            with fitz.open(path) as document:
+            with _pdfium_lock, pdfium.PdfDocument(path) as document:
                 for page in document:
-                    page_text = page.get_text("text")
+                    page_text = page.get_textpage().get_text_bounded()
 
                     if page_text and page_text.strip():
                         pages.append(page_text)
