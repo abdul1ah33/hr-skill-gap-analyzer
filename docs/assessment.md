@@ -137,9 +137,33 @@ Tables `skill_questions`, `skill_question_options`, `assessments`, `assessment_s
 
 ---
 
+## Questions for New Skills
+
+When HR adds a position or a skill, the app writes the missing questions itself (`backend/app/services/question_writer_service.py`). A background thread of the API looks every 15 seconds for skills that a position requires but that have too few active questions, and handles one skill at a time:
+
+1. Gemini writes up to 5 questions per level in the bank format (`app/ai/question_generator.py`).
+2. Gemini answers them **without seeing the key**. A question it answers differently, or finds more than one right answer for, is dropped.
+3. A stronger Gemini model (`TRANSLATION_MODEL`) translates the rest into Arabic (not for a skill that tests English). A translation with a changed number, two equal options, Persian letters or a much longer right answer is dropped.
+4. Gemini answers the Arabic version too, again without the key.
+5. The questions are saved as **new**: `source = "ai:new"` and inactive, so no test uses them.
+
+HR checks them on the **Skills** page, with the right answer marked, deletes bad ones and approves the rest (`source = "ai:approved"`, active). The sources differ from the importer's, so importing the bank never switches them off.
+
+The same thread translates new position titles, departments and skill names. It never replaces an existing translation.
+
+| Status (`question_jobs`) | Meaning |
+|---|---|
+| `waiting` | Next in line. With reason `quota`, Gemini's limit was reached: tried again every hour, keeping finished questions. `busy`: Gemini is overloaded or can't be reached, tried again every 10 minutes. `no_key`: no `GEMINI_API_KEY` |
+| `writing` | Being written; after a restart it starts again where it was |
+| `ready` | Waiting for HR's approval |
+| `failed` | `error` (three attempts, 10 minutes apart) or `too_few` good questions. HR can try again |
+| `skipped` | `too_broad`: on the list `SKIPPED_SKILLS`. HR can ask for the questions anyway |
+
+The checks catch many mistakes, not all, because the same AI writes and checks. HR's approval is the last check. Only skill names, job titles, departments and the questions are sent to Gemini, never employee data. Set `QUESTION_WRITER_ENABLED=false` to turn the thread off.
+
 ## Generated Questions
 
-Skills without curated questions get Gemini-generated ones:
+For filling the bank files that ship with the app, a developer can also generate questions with a script:
 
 ```bash
 # from backend/
@@ -147,7 +171,7 @@ python -m app.scripts.generate_question_bank --dry-run   # list target skills
 python -m app.scripts.generate_question_bank             # generate (resumable)
 ```
 
-- Targets skills required by a position that no file under `app/data/question_bank/` covers, minus a skip list of vague skills (`SKIPPED_SKILLS` in the script).
+- Targets skills required by a position that no file under `app/data/question_bank/` covers, minus a skip list of vague skills (`SKIPPED_SKILLS` in `question_writer_service.py`).
 - Writes 5 questions per level (`--per-level`) to `app/data/question_bank/generated/position_skills.jsonl`, in the same format as the curated bank, with lowercase skill names.
 - Every question is validated by `app/schemas/question_bank.py` (exactly 6 options, one of each type, unique texts). Invalid ones are regenerated; rejections are logged to `position_skills.rejections.log`.
 - If the Gemini quota is reached the script stops with exit code 2. Run it again later to continue from `position_skills.progress.json`.
@@ -186,4 +210,4 @@ python -m app.scripts.generate_question_bank             # generate (resumable)
 - **Retake cooldown** (e.g. 30 days per skill) is postponed; employees can retake a test as soon as the previous one is finished. Unseen questions are preferred, so retakes get different questions until the pool runs out.
 - **Proctoring is a deterrent:** tab switches, fullscreen exits and copy attempts are reported by the browser, so a modified client can skip them.
 - **Answer-length bias** in the curated bank (see Question Bank).
-- Vague position skills (e.g. "troubleshooting", "team leadership") have no questions and are skipped.
+- Vague position skills (e.g. "troubleshooting", "team leadership") have no questions and are skipped, unless HR asks for them on the Skills page.

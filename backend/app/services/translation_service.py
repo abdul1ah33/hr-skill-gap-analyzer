@@ -87,15 +87,19 @@ def localize(db: Session, value: T, language: Language) -> T:
     return _replace(value, find_translations(db, _texts(value)))
 
 
-def import_translations(db: Session, translations: dict[str, str]) -> int:
-    """Add or replace translations; the caller commits."""
+def import_translations(db: Session, translations: dict[str, str], replace: bool = True) -> int:
+    """Add translations and, with replace, change existing ones; the caller commits."""
     rows = {text_hash(english): arabic.strip() for english, arabic in translations.items() if arabic.strip()}
     items = [{"text_hash": key, "arabic": arabic} for key, arabic in rows.items()]
     for start in range(0, len(items), BATCH_SIZE):
         statement = insert(Translation).values(items[start:start + BATCH_SIZE])
-        db.execute(statement.on_conflict_do_update(
-            index_elements=[Translation.text_hash], set_={"arabic": statement.excluded.arabic},
-        ))
+        if replace:
+            statement = statement.on_conflict_do_update(
+                index_elements=[Translation.text_hash], set_={"arabic": statement.excluded.arabic},
+            )
+        else:
+            statement = statement.on_conflict_do_nothing(index_elements=[Translation.text_hash])
+        db.execute(statement)
     return len(items)
 
 

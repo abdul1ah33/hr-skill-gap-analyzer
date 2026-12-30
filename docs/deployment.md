@@ -82,6 +82,8 @@ docker compose run --rm api python -m app.scripts.import_question_bank
 docker compose up -d
 ```
 
+If the company has a template, run its `apply_template` command again before the last line. It keeps the existing data and adds new questions and Arabic texts.
+
 ---
 
 ## Backups

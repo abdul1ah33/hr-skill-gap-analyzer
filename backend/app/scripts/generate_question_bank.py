@@ -36,6 +36,7 @@ from app.ai.question_generator import (
     generate_level_questions,
 )
 from app.schemas.question_bank import SkillQuestionBank
+from app.services.question_writer_service import SKIPPED_SKILLS
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,23 +48,6 @@ logger = logging.getLogger("generate_question_bank")
 BANK_DIR = backend_dir / "app" / "data" / "question_bank"
 GENERATED_DIR = BANK_DIR / "generated"
 LEVELS = ("Beginner", "Intermediate", "Advanced")
-
-# Position skills that are too broad (or duplicates of a more specific skill)
-# to produce meaningful questions. Compared in lowercase.
-SKIPPED_SKILLS = {
-    "computer programming",
-    "troubleshooting",
-    "debugging",                # covered by "software debugging"
-    "engineering principles",
-    "team leadership",
-    "production processes",
-    "process optimization",
-    "technical reporting",
-    "prototyping",              # covered by "software prototyping"
-    "configuration management", # covered by "software configuration management"
-    "product testing",
-    "quality assurance",
-}
 
 
 def normalize_skill_name(name: str) -> str:

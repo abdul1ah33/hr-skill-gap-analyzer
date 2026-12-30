@@ -64,17 +64,18 @@ A "Download PDF report" button on the gap analysis page that creates a formal, f
 - ✅ Test questions of all 184 institute jobs. Questions of the "English language" skill stay in English on purpose.
 - ⏸️ Review by a fluent Arabic speaker, and of the test questions by the institute's experts, before real employees take the test in Arabic.
 
-## 7. Questions and Arabic for new jobs and skills ⏸️
+## 7. Questions and Arabic for new jobs and skills ✅
 
-Today a new job gets its skills from ESCO and Gemini automatically, but a skill without questions can't be tested until a developer runs `generate_question_bank`, and nothing new is translated.
+How it works: [assessment.md](assessment.md#questions-for-new-skills).
 
-- Write the missing questions in the background when HR adds a job or a skill, in English and Arabic (Gemini).
-- Translate the new job title and skill names too.
-- Check them automatically (one right answer, numbers, answer length, same meaning in both languages) and mark them "new" until HR approves them.
-- Show HR which skills have no questions yet, and why (for example when Gemini's limit is reached).
+- ✅ Write the missing questions in the background when HR adds a job or a skill, in English and Arabic (Gemini).
+- ✅ Translate the new job title and skill names too.
+- ✅ Check them automatically (one right answer, numbers, answer length, same meaning in both languages) and mark them "new" until HR approves them.
+- ✅ Show HR which skills have no questions yet, and why (for example when Gemini's limit is reached).
 
 ## 8. Smaller items ⏸️
 
+- Let HR correct the wording of a new question or of an Arabic name. Today HR can only delete a question.
 - Review of the 120 soft skills situations by 3 to 5 HR experts ([how](soft-skills.md#validation)). Needed before calling the test "validated".
 - Login links for many employees at once.
 - "Similar" skill matches that HR confirms or rejects ("financial reporting" and "financial analysis").

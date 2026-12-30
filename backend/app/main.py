@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,13 +24,24 @@ from app.api.endpoints.question_bank import router as question_bank_router
 from app.api.endpoints.organization import router as organization_router
 from app.api.endpoints.translations import router as translations_router
 
-from app.core.config import CORS_ORIGINS
+from app.core.config import CORS_ORIGINS, QUESTION_WRITER_ENABLED
 from app.core.exception_handlers import register_exception_handlers
+from app.services.question_writer_service import start_worker
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    stop = start_worker() if QUESTION_WRITER_ENABLED else None
+    yield
+    if stop:
+        stop.set()
+
 
 app = FastAPI(
     title="AI-Based HR Assisting App",
     description="REST API for the AI-powered HR assistant.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 register_exception_handlers(app)

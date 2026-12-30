@@ -152,6 +152,14 @@ class EmployeeConflictError(Exception):
     """Another employee or account already uses this email or phone number."""
 
 
+class NotFoundError(Exception):
+    """Something HR asked for does not exist (404)."""
+
+
+class ConflictError(Exception):
+    """The action is not possible in the current state (409)."""
+
+
 class ResumeEmailRequiredError(Exception):
     """The resume has no usable email address, so HR has to give one."""
 

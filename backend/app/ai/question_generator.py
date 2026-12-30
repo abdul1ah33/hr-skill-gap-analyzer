@@ -84,6 +84,8 @@ Every question MUST:
   * plausible_wrong_1, plausible_wrong_2, plausible_wrong_3: believable but wrong.
 - Have options of similar length and style, so the correct one is not obvious from its form. The correct option must NOT be the longest; make the near_miss and misconception options at least as long and as detailed.
 - Never use "all of the above", "none of the above", or refer to option letters or positions.
+- Never depend on the laws, currency or institutions of one country, unless the skill itself names the country.
+- When a question needs a calculation, work it out step by step and make sure the correct option has the exact result.
 - Give every option a one- or two-sentence explanation of why it is right or wrong.
 - Be different from every other question in the set and from the questions listed as already used.
 """
@@ -101,7 +103,7 @@ def _build_prompt(skill_name: str, level: str, count: int, avoid: list[str]) -> 
     return prompt
 
 
-def _is_quota_error(err: APIError) -> bool:
+def is_quota_error(err: APIError) -> bool:
     return getattr(err, "code", None) == 429 or "RESOURCE_EXHAUSTED" in str(err)
 
 
@@ -147,7 +149,7 @@ def generate_level_questions(
                 ),
             )
         except APIError as err:
-            if not _is_quota_error(err):
+            if not is_quota_error(err):
                 raise
             # Per-minute limits recover; a daily limit keeps failing.
             if rate_limit_retries >= 2:

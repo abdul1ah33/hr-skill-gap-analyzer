@@ -235,3 +235,27 @@ class SkillCoverage(BaseModel):
     intermediate: int
     advanced: int
     assessable: bool
+
+
+class MissingQuestions(BaseModel):
+    """A skill that can't be tested yet, and where its questions are."""
+    skill_id: int
+    skill_name: str
+    status: Literal["waiting", "writing", "ready", "failed", "skipped"]
+    reason: Literal["quota", "busy", "no_key", "error", "too_few", "too_broad"] | None
+    new_questions: int
+    positions: int
+
+
+class NewQuestionOption(BaseModel):
+    text: str
+    arabic: str | None
+    is_correct: bool
+
+
+class NewQuestion(BaseModel):
+    id: int
+    level: Level
+    text: str
+    arabic: str | None
+    options: list[NewQuestionOption]

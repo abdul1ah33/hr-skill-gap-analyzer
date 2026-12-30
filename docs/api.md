@@ -373,6 +373,11 @@ Available when part 1 is submitted or expired (`soft_status`: `pending`, `in_pro
 | DELETE | `/employees/{employee_id}/assessments/{id}` | Cancel an assigned test that hasn't started |
 | POST | `/employees/{employee_id}/assessments/{id}/start` | Start or resume it on the employee's behalf (`administered_by = hr_on_behalf`); opens the session for HR |
 | GET | `/question-bank/skills` | Active questions per level for every skill with questions, and whether it is assessable |
+| GET | `/question-bank/missing` | Skills that can't be tested yet: status, reason, number of new questions and positions |
+| POST | `/question-bank/skills/{skill_id}/write` | Let AI write questions in the background (202). `{"replace": true}` first deletes the ones waiting for approval. 409 while they are being written |
+| GET | `/question-bank/skills/{skill_id}/new-questions` | Questions waiting for approval, in English and Arabic, with the right answers |
+| POST | `/question-bank/skills/{skill_id}/approve` | Use the new questions in tests. 409 when there are too few for a test |
+| DELETE | `/question-bank/new-questions/{question_id}` | Delete a new question |
 
 ### Profile update after grading
 

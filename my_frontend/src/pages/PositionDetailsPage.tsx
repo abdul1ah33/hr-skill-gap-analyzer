@@ -18,6 +18,8 @@ import type { Position } from "../types/position";
 import type { Skill } from "../types/employee";
 import type { PositionSkill, SkillLevel } from "../types/positionSkill";
 
+import { getMissingQuestions } from "../services/questionBankService";
+import type { MissingQuestions } from "../types/questionBank";
 import PositionSoftSkillsCard from "../components/PositionSoftSkillsCard";
 import { Button } from "../components/ui/button";
 import {
@@ -48,6 +50,7 @@ function PositionDetailsPage() {
   const [position, setPosition] = useState<Position | null>(null);
   const [positionSkills, setPositionSkills] = useState<PositionSkill[]>([]);
   const [allSkills, setAllSkills] = useState<Skill[]>([]);
+  const [missing, setMissing] = useState<MissingQuestions[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Add skill form
@@ -71,6 +74,11 @@ function PositionDetailsPage() {
     const skills = await getPositionSkills(Number(id));
     setPositionSkills(skills);
   }
+
+  // After every change of the skills: which of them can't be tested yet
+  useEffect(() => {
+    getMissingQuestions().then(setMissing).catch(() => setMissing([]));
+  }, [positionSkills]);
 
   useEffect(() => {
     if (!id) return;
@@ -490,6 +498,14 @@ function PositionDetailsPage() {
                           >
                             {ps.is_essential ? t("Essential") : t("Optional")}
                           </span>
+                          {missing.some((item) => item.skill_id === ps.skill_id) && (
+                            <Link
+                              to="/skills"
+                              className="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 underline dark:bg-amber-500/15 dark:text-amber-400"
+                            >
+                              {t("No test questions yet")}
+                            </Link>
+                          )}
                         </>
                       )}
                     </div>

@@ -21,3 +21,4 @@ from .account_link import AccountLink
 from .gap_report import GapReport
 from .soft_skill import AssessmentSoftQuestion, SoftSkillResult
 from .translation import Translation
+from .question_job import QuestionJob

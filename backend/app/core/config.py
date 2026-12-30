@@ -26,6 +26,10 @@ RESET_LINK_HOURS = int(os.getenv("RESET_LINK_HOURS", "24"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+# Writes missing test questions and Arabic names in the background
+# (app/services/question_writer_service.py)
+QUESTION_WRITER_ENABLED = os.getenv("QUESTION_WRITER_ENABLED", "true").lower() == "true"
+
 # ==========================================
 # Deployment (one company per server)
 # ==========================================

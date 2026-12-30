@@ -78,6 +78,7 @@ GEMINI_API_KEY=<your-google-gemini-api-key>
 | `SESSION_MAX_HOURS` | No | An active session is renewed until this long after login. Defaults to 12. | `12` |
 | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | No | Wrong passwords in a row before an account is locked, and for how long. Default 5 and 15. | `5` |
 | `INVITE_LINK_HOURS`, `RESET_LINK_HOURS` | No | How long login and reset links work. Default 168 and 24. | `168` |
+| `QUESTION_WRITER_ENABLED` | No | Writes test questions and Arabic names for new skills in the background ([assessment.md](assessment.md#questions-for-new-skills)). Defaults to true. | `true` |
 | `GEMINI_API_KEY` | Yes | Google Gemini API key for AI features | Get from [Google AI Studio](https://aistudio.google.com) |
 | `CORS_ORIGINS` | No | Comma-separated frontend origins allowed to call the API. Defaults to the Vite dev server (`http://localhost:5173,http://127.0.0.1:5173`). Not needed in the Docker deployment, where the frontend and API share one address. | `https://hr.example.com` |
 | `DB_ECHO` | No | `true` logs every SQL query. Defaults to `false`. | `false` |

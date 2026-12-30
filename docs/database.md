@@ -179,7 +179,7 @@ Note: Only a single `description` string is stored per record. There are no sepa
 
 ### Question bank tables
 
-Filled by `python -m app.scripts.import_question_bank` from `backend/app/data/question_bank/`. Rows are never deleted: a changed question gets a new row and the old one is deactivated, so past assessments always point to what the employee saw.
+Filled by `python -m app.scripts.import_question_bank` from `backend/app/data/question_bank/`. Rows are never deleted (except new AI questions HR hasn't approved): a changed question gets a new row and the old one is deactivated, so past assessments always point to what the employee saw.
 
 **`skill_questions`**
 
@@ -191,12 +191,16 @@ Filled by `python -m app.scripts.import_question_bank` from `backend/app/data/qu
 | proficiency_level | Enum(SkillLevel) | | Beginner / Intermediate / Advanced |
 | content_hash | String(64) | Unique | SHA-256 of skill, level, question, options and explanations; makes imports idempotent |
 | is_active | Boolean | | Inactive questions are never picked again |
-| source | String(100) | | `curated` or `generated:<model>` |
+| source | String(100) | | `curated`, `generated:<model>`, `template:<name>`, or `ai:new` / `ai:approved` for questions written in the background |
 | created_at, updated_at | DateTime(tz) | | |
 
 Index `(skill_id, proficiency_level, is_active)`.
 
 **`skill_question_options`**: `question_id` (FK CASCADE), `text`, `option_type` (`correct`, `near_miss`, `misconception`, `plausible_wrong_1..3`), `explanation`. Unique `(question_id, option_type)`, so every question has exactly one correct option. The importer enforces exactly six options.
+
+### `question_jobs`
+
+Skills whose test questions are written by AI in the background: `skill_id` (PK, FK), `status`, `reason`, `attempts`, `next_attempt_at`, `created_at`. The row is deleted when HR approves the questions. See [assessment.md](assessment.md#questions-for-new-skills).
 
 ### Assessment tables
 

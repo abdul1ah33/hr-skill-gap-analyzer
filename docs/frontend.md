@@ -92,7 +92,7 @@ Defined in `src/App.tsx`. Routes are grouped by role with `ProtectedRoute roles=
 | `/gap-analysis/:id` | `GapAnalysisResultPage` | Skill diff + Gemini report (readiness score, pathways, reconciled skills, strengths) + recommended company courses |
 | `/skill-assessments` | `SkillAssessmentsPage` | Pick an employee (those with a position) to test (sidebar "Assessments") |
 | `/skill-assessments/:id` | `EmployeeSkillAssessmentsPage` | Employee header + `EmployeeAssessmentsCard`: Start Test, Assign Test, Cancel, history |
-| `/skills` | `SkillsPage` | Placeholder ("coming soon") |
+| `/skills` | `SkillsPage` | Add skills; which skills have no test questions yet; check and approve new ones |
 | `/settings` | `SettingsPage` | Theme selection, change password and logout |
 | `/set-password` | `SetPasswordPage` | Public, from HR's one-time link: set up a login or reset the password |
 | `/my/account` | `MyAccountPage` | **Employee portal:** change password |
@@ -183,6 +183,6 @@ Used by `AssessmentPage`. Full feature description in [assessment.md](assessment
 
 ## Known Gaps
 
-- `SkillsPage` is a placeholder; skill aliases have no UI.
+- Skill aliases have no UI.
 - Proctoring is a deterrent only: a modified client can skip reporting violations.
 - `layouts/DashboardLayout.tsx` is unused.
