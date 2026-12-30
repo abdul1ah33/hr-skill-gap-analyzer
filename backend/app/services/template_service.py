@@ -423,6 +423,7 @@ class TemplateService:
                     skill_id=skill.id,
                     required_skill_level=requirement.required_level,
                     is_essential=requirement.is_essential,
+                    is_critical=requirement.is_critical,
                     short_description=requirement.short_description,
                     source=template.source,
                 ))

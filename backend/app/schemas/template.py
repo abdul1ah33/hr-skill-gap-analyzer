@@ -77,7 +77,14 @@ class TemplatePositionSkill(BaseModel):
     skill: SkillName
     required_level: SkillLevel
     is_essential: bool = True
+    is_critical: bool = False
     short_description: OptionalText = None
+
+    @model_validator(mode="after")
+    def _critical_is_essential(self) -> "TemplatePositionSkill":
+        if self.is_critical and not self.is_essential:
+            raise ValueError("only an essential skill can be critical")
+        return self
 
 
 class TemplatePosition(BaseModel):

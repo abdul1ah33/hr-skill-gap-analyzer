@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { getEmployeeById } from "../services/employeeService";
 import CourseRecommendationList from "../components/CourseRecommendationList";
+import CriticalSkillAlerts from "../components/CriticalSkillAlerts";
 import PdfReportButton from "../components/PdfReportButton";
 import SoftSkillsReport from "../components/SoftSkillsReport";
 import NotConfirmedBadge from "../components/NotConfirmedBadge";
@@ -354,6 +355,9 @@ export default function GapAnalysisResultPage() {
           </Button>
           </div>
         </div>
+
+        {/* Again after an analysis, which can find a skill under another name */}
+        <CriticalSkillAlerts key={`${employeeId}-${result?.generated_at ?? ""}`} employeeId={employeeId} />
 
         {/* ── loading ── */}
         {analysisState === "loading" && (

@@ -89,6 +89,12 @@ All `/employees` endpoints require the HR role.
 ### `GET /employees/count`
 Returns `{ "count": <int> }`. Used by the dashboard.
 
+### `GET /employees/critical-alerts`
+The employees whose critical skills are missing, too low or unconfirmed, calculated from their current skills. Employees without an alert are not listed.
+- **Query:** `employee_id` (optional) for one employee.
+- **Response:** `[{ "employee_id": 1, "alerts": [{ "skill": "...", "reason": "missing", "severity": "red", "employee_level": null, "required_level": "Intermediate", "employee_skill": null }] }]`
+- `reason`: `missing` or `below_level` (red); `not_confirmed` (the last test didn't show it) or `other_name` (only the AI matched it to `employee_skill`) (amber).
+
 ### `GET /employees`
 Lists all employees.
 - **Response:** `[EmployeeResponse, ...]`
@@ -252,11 +258,12 @@ Lists all required skills for a position.
 
 ### `POST /positionSkills/{position_id}/skills`
 Manually adds a required skill to a position.
-- **Body:** `{ "skill_id": 1, "required_skill_level": "Intermediate", "is_essential": true, "short_description": "..." }`
+- **Body:** `{ "skill_id": 1, "required_skill_level": "Intermediate", "is_essential": true, "is_critical": false, "short_description": "..." }`
+- 400 when `is_critical` is set on an optional skill.
 
 ### `PUT /positionSkills/{position_id}/skills/{ps_id}`
 Updates a required skill. `ps_id` is the **position-skill row id**, not the skill id.
-- **Body:** any of `required_skill_level`, `is_essential`, `short_description`
+- **Body:** any of `required_skill_level`, `is_essential`, `is_critical`, `short_description`; 400 when the skill would be critical but optional
 - Sets the row's `source` to `manual`.
 
 ### `DELETE /positionSkills/{position_id}/skills/{ps_id}`

@@ -593,5 +593,18 @@
   "The employee's skills or the position changed after the last analysis.": "تغيّرت مهارات الموظف أو الوظيفة بعد آخر تحليل.",
   "Run the analysis again": "إعادة التحليل",
   "Download the old one": "تنزيل التقرير القديم",
-  "There is no saved analysis in this language yet. Run the gap analysis first.": "لا يوجد تحليل محفوظ بهذه اللغة بعد. شغّل تحليل الفجوات أولًا."
+  "There is no saved analysis in this language yet. Run the gap analysis first.": "لا يوجد تحليل محفوظ بهذه اللغة بعد. شغّل تحليل الفجوات أولًا.",
+  "Critical": "حرجة",
+  "Failed to update skill.": "تعذّر تحديث المهارة.",
+  "Only an essential skill can be critical.": "يمكن أن تكون المهارة الأساسية فقط حرجة.",
+  "Critical skills alert": "تنبيه بشأن المهارات الحرجة",
+  "Critical skills to check": "مهارات حرجة تحتاج إلى مراجعة",
+  "{{skill}}: missing (required: {{required}})": "{{skill}}: ناقصة (المستوى المطلوب: {{required}})",
+  "{{skill}}: {{level}}, below the required level ({{required}})": "{{skill}}: {{level}}، أقل من المستوى المطلوب ({{required}})",
+  "{{skill}}: the last test did not confirm it": "{{skill}}: لم يؤكدها الاختبار الأخير",
+  "{{skill}}: only found under another name, {{other}}. If it is the same skill, add it to the employee under this name.": "{{skill}}: وُجدت فقط باسم آخر، وهو {{other}}. إذا كانت المهارة نفسها، فأضفها إلى الموظف بهذا الاسم.",
+  "Don't assign work that needs these skills without supervision until this is resolved.": "لا تُسند عملًا يحتاج إلى هذه المهارات دون إشراف حتى تُعالج هذه النقطة.",
+  "Check these skills before relying on them.": "راجع هذه المهارات قبل الاعتماد عليها.",
+  "The critical skills could not be checked. Please reload the page.": "تعذّر التحقق من المهارات الحرجة. أعد تحميل الصفحة.",
+  "Mark a skill as Critical if someone without it should not do this job unsupervised, for example safety procedures. Employees who don't have it at the required level get a red alert. The score doesn't change.": "حدّد المهارة على أنها حرجة إذا كان من لا يمتلكها يجب ألا يؤدي هذه الوظيفة دون إشراف، مثل إجراءات السلامة. يظهر تنبيه أحمر للموظف الذي لا يمتلكها بالمستوى المطلوب، ولا تتغير الدرجة."
 }

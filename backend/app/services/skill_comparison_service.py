@@ -141,7 +141,7 @@ class SkillComparisonService:
             for employee_skill in employee_skills
         }
 
-        alias_links = self._alias_links(
+        alias_links = self.alias_links(
             db,
             set(employee_skill_map)
             | {
@@ -210,23 +210,11 @@ class SkillComparisonService:
                 for employee_skill in alias_skills
             )
 
-            employee_skill = employee_skill_map.get(
-                position_skill.skill_id
+            employee_skill, matched_via = self.find_skill(
+                position_skill.skill_id,
+                employee_skill_map,
+                alias_links,
             )
-
-            matched_via = None
-
-            if employee_skill is None and alias_skills:
-
-                employee_skill = max(
-                    alias_skills,
-                    key=lambda row: (
-                        self.LEVEL_RANK[row.level.value],
-                        row.skill.name,
-                    ),
-                )
-
-                matched_via = employee_skill.skill.name
 
             # --------------------------------------
             # Employee does NOT have the skill
@@ -325,11 +313,53 @@ class SkillComparisonService:
         return result
 
     # ------------------------------------------
+    # The employee's skill for a required one
+    # ------------------------------------------
+
+    @classmethod
+    def find_skill(
+        cls,
+        required_skill_id: int,
+        employee_skill_map: dict[int, EmployeeSkill],
+        alias_links: dict[int, set[int]],
+    ) -> tuple[EmployeeSkill | None, str | None]:
+        """
+        The employee's skill that covers a required
+        skill, and its name when it was found through
+        an alias. The same skill always goes first;
+        with several aliases, the highest level counts.
+        """
+
+        exact = employee_skill_map.get(required_skill_id)
+
+        if exact is not None:
+            return exact, None
+
+        alias_skills = [
+            employee_skill_map[skill_id]
+            for skill_id in alias_links.get(required_skill_id, ())
+            if skill_id in employee_skill_map
+        ]
+
+        if not alias_skills:
+            return None, None
+
+        best = max(
+            alias_skills,
+            key=lambda row: (
+                cls.LEVEL_RANK[row.level.value],
+                row.skill.name,
+            ),
+        )
+
+        return best, best.skill.name
+
+    # ------------------------------------------
     # Alias lookup
     # ------------------------------------------
 
     @staticmethod
-    def _alias_links(
+    def alias_links(
         db: Session,
         skill_ids: set[int],
     ) -> dict[int, set[int]]:

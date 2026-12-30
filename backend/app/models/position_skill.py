@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     String,
@@ -48,6 +49,10 @@ class PositionSkill(Base):
         UniqueConstraint(
             "position_id",
             "skill_id",
+        ),
+        CheckConstraint(
+            "is_essential OR NOT is_critical",
+            name="ck_position_skills_critical_is_essential",
         ),
     )
 
@@ -96,6 +101,16 @@ class PositionSkill(Base):
         Boolean,
         nullable=False,
         default=True,
+    )
+
+    # Chosen by HR: without it, or below its level, the
+    # employee gets a red alert whatever the score.
+    # Only an essential skill can be critical.
+    is_critical: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
     )
 
     # ------------------------------------------

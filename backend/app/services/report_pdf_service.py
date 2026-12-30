@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.crud.organization import get_organization
 from app.models.employee import Employee
 from app.models.gap_report import GapReport
+from app.services.critical_skill_service import CriticalAlert, get_critical_alerts
 from app.services.gap_analysis_service import SkillGapService
 from app.services.soft_assessment_service import employee_section
 from app.services.translation_service import Language, find_translations, localize
@@ -34,6 +35,8 @@ SHADE: Color = (243, 244, 246)
 GREEN: Color = (21, 128, 61)
 AMBER: Color = (180, 83, 9)
 RED: Color = (185, 28, 28)
+RED_SHADE: Color = (254, 242, 242)
+AMBER_SHADE: Color = (255, 251, 235)
 
 STATUS_COLORS = {
     "Ready": GREEN, "Nearly Ready": GREEN, "Needs Upskilling": AMBER, "Major Gaps": RED, "Not a Fit": RED,
@@ -43,6 +46,13 @@ SOFT_STATUS = {
     "meets_needs": "Meets what the job needs",
     "some_gaps": "Some gaps for this job",
     "large_gaps": "Large gaps for this job",
+}
+
+ALERTS = {
+    "missing": "{skill}: missing (required: {required})",
+    "below_level": "{skill}: {level}, below the required level ({required})",
+    "not_confirmed": "{skill}: the last test did not confirm it",
+    "other_name": "{skill}: only found under another name, {other}",
 }
 
 EN_MONTHS = (
@@ -66,6 +76,16 @@ ARABIC = {
     "Report created": "تاريخ إصدار التقرير",
     "The employee's skills or the position changed after this analysis, so parts of it may be out of date.":
         "تغيّرت مهارات الموظف أو الوظيفة بعد هذا التحليل، لذلك قد تكون بعض أجزائه قديمة.",
+    "Critical skills alert": "تنبيه بشأن المهارات الحرجة",
+    "Critical skills to check": "مهارات حرجة تحتاج إلى مراجعة",
+    "{skill}: missing (required: {required})": "{skill}: ناقصة (المستوى المطلوب: {required})",
+    "{skill}: {level}, below the required level ({required})": "{skill}: {level}، أقل من المستوى المطلوب ({required})",
+    "{skill}: the last test did not confirm it": "{skill}: لم يؤكدها الاختبار الأخير",
+    "{skill}: only found under another name, {other}": "{skill}: وُجدت فقط باسم آخر، وهو {other}",
+    "Don't assign work that needs these skills without supervision until this is resolved.":
+        "لا تُسند عملًا يحتاج إلى هذه المهارات دون إشراف حتى تُعالج هذه النقطة.",
+    "Check these skills before relying on them.": "راجع هذه المهارات قبل الاعتماد عليها.",
+    "Checked on {date}, separately from the readiness score.": "تاريخ المراجعة: {date}، وهي منفصلة عن درجة الجاهزية.",
     "Readiness Score": "درجة الجاهزية",
     "out of 100": "من 100",
     "Ready": "جاهز",
@@ -278,6 +298,30 @@ class _Document(FPDF):
             self.multi_cell(width, 5.4, self.clean(note), align=self.start, new_x="LMARGIN", new_y="NEXT")
         self.set_y(top + height + 3)
 
+    def alert(self, title: str, lines: list[str], color: Color, shade: Color) -> None:
+        """A colored box with a bold title."""
+        width = self.epw - 10
+        lines = [self.clean(line) for line in lines]
+        self.style(9.5)
+        height = 14 + sum(
+            self.multi_cell(width, 5.4, line, dry_run=True, output="HEIGHT", align=self.start) for line in lines
+        )
+        self.keep_together(height + 3)
+        top = self.y
+        self.set_fill_color(*shade)
+        self.rect(self.l_margin, top, self.epw, height, style="F")
+        self.set_fill_color(*color)
+        self.rect(self.w - self.r_margin - 1.2 if self.arabic else self.l_margin, top, 1.2, height, style="F")
+        self.set_xy(self.l_margin + 5, top + 3)
+        self.style(11, True, color)
+        self.cell(width, 6, title, align=self.start)
+        self.set_y(top + 10)
+        self.style(9.5)
+        for line in lines:
+            self.set_x(self.l_margin + 5)
+            self.multi_cell(width, 5.4, line, align=self.start, new_x="LMARGIN", new_y="NEXT")
+        self.set_y(top + height + 3)
+
     # ── Every page ───────────────────────────────────────────────────────────
     def header(self) -> None:
         if self.page_no() == 1:
@@ -319,17 +363,21 @@ def create_report_pdf(
 
     organization = get_organization(db)
     soft = localize(db, employee_section(db, employee), language) if employee.position else None
-    names = _names(db, employee, report, organization.name if organization else "") if language == "ar" else {}
-    return bytes(_write(employee, report, soft, organization.name if organization else "", names, language, outdated))
+    alerts = [alert for found in get_critical_alerts(db, employee.id) for alert in found.alerts]
+    names = _names(db, employee, report, organization.name if organization else "", alerts) if language == "ar" else {}
+    return bytes(_write(employee, report, soft, alerts, organization.name if organization else "", names, language, outdated))
 
 
-def _names(db: Session, employee: Employee, report: GapReport, organization: str) -> dict[str, str]:
+def _names(
+    db: Session, employee: Employee, report: GapReport, organization: str, alerts: list[CriticalAlert],
+) -> dict[str, str]:
     texts = {report.job_title, organization}
     if employee.position and employee.position.department:
         texts.add(employee.position.department.name)
     texts |= {entry["skill"] for entries in report.skill_diff.values() for entry in entries}
     texts |= {r["employee_skill"] for r in report.gap_analysis.get("reconciled_skills", [])}
     texts |= {p["skill"] for p in report.gap_analysis.get("upskill_pathways", [])}
+    texts |= {name for alert in alerts for name in (alert.skill, alert.employee_skill) if name}
     return {english.lower(): arabic for english, arabic in find_translations(db, texts).items()}
 
 
@@ -340,6 +388,7 @@ def _write(
     employee: Employee,
     report: GapReport,
     soft: SoftSkillSection | None,
+    alerts: list[CriticalAlert],
     organization: str,
     names: dict[str, str],
     language: Language,
@@ -391,6 +440,8 @@ def _write(
         )
     pdf.ln(2)
 
+    _critical_alerts(pdf, alerts, tn)
+
     # ── Score and summary ────────────────────────────────────────────────────
     notes = [t(
         "Matching skills: {matched} · To improve: {improve} · Missing: {missing}",
@@ -425,6 +476,28 @@ def _write(
         _soft_skills(pdf, soft)
     _closing(pdf)
     return pdf.output()
+
+
+def _critical_alerts(pdf: _Document, alerts: list[CriticalAlert], tn) -> None:
+    t = pdf.t
+    checked = t("Checked on {date}, separately from the readiness score.", date=pdf.day(date.today()))
+    for severity, title, advice, color, shade in (
+        ("red", "Critical skills alert",
+         "Don't assign work that needs these skills without supervision until this is resolved.", RED, RED_SHADE),
+        ("amber", "Critical skills to check", "Check these skills before relying on them.", AMBER, AMBER_SHADE),
+    ):
+        lines = [
+            "• " + t(
+                ALERTS[alert.reason],
+                skill=tn(alert.skill),
+                level=t(alert.employee_level or "None"),
+                required=t(alert.required_level),
+                other=tn(alert.employee_skill or ""),
+            )
+            for alert in alerts if alert.severity == severity
+        ]
+        if lines:
+            pdf.alert(t(title), [*lines, t(advice), checked], color, shade)
 
 
 def _required_skills(pdf: _Document, diff: dict, gap: dict, tn) -> None:

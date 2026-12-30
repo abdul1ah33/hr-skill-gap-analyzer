@@ -122,6 +122,23 @@ def test_the_score_limit_is_explained(client, db, employee, hr_headers):
     assert "these essential skills are missing: safety procedures. Without this limit it would be 81" in text
 
 
+def test_critical_skills_give_an_alert(client, db, employee, hr_headers):
+    _save_report(db, employee)
+    assert "Critical skills" not in _text(_get(client, employee, hr_headers).content)
+
+    for row in employee.position.position_skills:
+        row.is_critical = True
+    db.commit()
+
+    response = _get(client, employee, hr_headers)
+    # Marking skills doesn't make the saved report out of date
+    assert response.status_code == 200
+    text = _text(response.content)
+    assert "Critical skills alert" in text and "safety procedures: missing (required: Intermediate)" in text
+    assert "electricity: missing" not in text
+    assert "without supervision" in text
+
+
 def test_arabic(client, db, employee, hr_headers):
     import_translations(db, {"Electrician": "فني كهرباء", "electricity": "الكهرباء", "safety procedures": "إجراءات السلامة"})
     _save_report(db, employee, language="ar", managerial_summary="أساس جيد في الكهرباء.")
@@ -145,8 +162,10 @@ def test_every_text_has_an_arabic_translation():
         if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) == "t" and node.args:
             used |= {n.value for n in ast.walk(node.args[0]) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
     # Keys inside subscripts, such as pathway["priority"], are not texts
-    used -= {"priority", "required_level", "employee_level"}
+    used -= {"severity", "priority", "required_level", "employee_level"}
     assert used and used <= pdf_service.ARABIC.keys()
+    assert set(pdf_service.ALERTS.values()) <= pdf_service.ARABIC.keys()
+    assert {"Critical skills alert", "Critical skills to check"} <= pdf_service.ARABIC.keys()
     assert set(pdf_service.SOFT_STATUS.values()) <= pdf_service.ARABIC.keys()
 
 

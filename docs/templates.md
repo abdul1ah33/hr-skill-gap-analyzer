@@ -89,7 +89,7 @@ Names and aliases are normalized like everywhere else (trimmed, single spaces, l
 
 - `department` is optional; when given it must be in `departments.json`.
 - `onet_code` is optional: the O*NET occupation that gives the [soft skill levels](soft-skills.md#required-levels). Without it the AI matches one. It is also filled in on existing positions, unless HR chose one.
-- `required_level`: `Beginner`, `Intermediate` or `Advanced`. `is_essential` defaults to `true`.
+- `required_level`: `Beginner`, `Intermediate` or `Advanced`. `is_essential` defaults to `true`. `is_critical` defaults to `false`; only an essential skill can be critical.
 
 ### `courses.json` (optional)
 

@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { alertText } from "../lib/criticalAlert";
 import { t } from "../lib/i18n";
 import { tn } from "../lib/names";
 import type { Employee } from "../types/employee";
+import { getCriticalAlerts } from "../services/criticalSkillService";
 import { getEmployees } from "../services/employeeService";
+import type { CriticalAlert } from "../types/criticalSkill";
 
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -17,12 +20,14 @@ import {
   TableRow,
 } from "../components/ui/table";
 
-import { Plus, Search, UserCircle2 } from "lucide-react";
+import { Plus, Search, ShieldAlert, UserCircle2 } from "lucide-react";
 
 function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [alerts, setAlerts] = useState<Map<number, CriticalAlert[]>>(new Map());
+  const [alertsFailed, setAlertsFailed] = useState(false);
 
   const filteredEmployees = employees.filter((employee) => {
     const searchTerm = search.toLowerCase();
@@ -47,6 +52,9 @@ function EmployeesPage() {
       }
     }
     loadEmployees();
+    getCriticalAlerts()
+      .then((found) => setAlerts(new Map(found.map((row) => [row.employee_id, row.alerts]))))
+      .catch(() => setAlertsFailed(true));
   }, []);
 
   if (loading) {
@@ -80,6 +88,12 @@ function EmployeesPage() {
           </Button>
         </Link>
       </div>
+
+      {alertsFailed && (
+        <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+          {t("The critical skills could not be checked. Please reload the page.")}
+        </p>
+      )}
 
       {/* Table card */}
       <div
@@ -153,6 +167,7 @@ function EmployeesPage() {
                   </TableCell>
 
                   <TableCell className="px-6 py-4">
+                    <div className="flex items-center gap-2">
                     <Link
                       to={`/employees/${employee.id}`}
                       className="flex items-center gap-3 group"
@@ -170,6 +185,8 @@ function EmployeesPage() {
                         {employee.first_name} {employee.last_name}
                       </span>
                     </Link>
+                    <CriticalMark employeeId={employee.id} alerts={alerts.get(employee.id)} />
+                    </div>
                   </TableCell>
 
                   <TableCell className="px-6 py-4 text-sm" style={{ color: "var(--muted-foreground)" }}>
@@ -199,6 +216,22 @@ function EmployeesPage() {
         </Table>
       </div>
     </div>
+  );
+}
+
+/** Leads to the full alert on the gap analysis page. */
+function CriticalMark({ employeeId, alerts }: { employeeId: number; alerts?: CriticalAlert[] }) {
+  if (!alerts) return null;
+  const label = alerts.map(alertText).join("\n");
+  return (
+    <Link
+      to={`/gap-analysis/${employeeId}`}
+      title={label}
+      aria-label={`${t("Critical skills alert")}: ${label}`}
+      className={alerts.some((alert) => alert.severity === "red") ? "text-red-600 dark:text-red-400" : "text-amber-500"}
+    >
+      <ShieldAlert className="size-4" />
+    </Link>
   );
 }
 

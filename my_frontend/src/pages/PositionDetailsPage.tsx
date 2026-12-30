@@ -28,6 +28,7 @@ import {
   Building2,
   Pencil,
   Plus,
+  ShieldAlert,
   Sparkles,
   Trash2,
   Wand2,
@@ -135,6 +136,16 @@ function PositionDetailsPage() {
     }
   }
 
+  async function handleToggleCritical(ps: PositionSkill) {
+    if (!id) return;
+    try {
+      const updated = await updatePositionSkill(Number(id), ps.id, { is_critical: !ps.is_critical });
+      setPositionSkills((prev) => prev.map((row) => (row.id === ps.id ? updated : row)));
+    } catch (error) {
+      alert(getErrorMessage(error, t("Failed to update skill.")));
+    }
+  }
+
   async function handleUpdateSkill(psId: number) {
     if (!id) return;
     try {
@@ -147,7 +158,7 @@ function PositionDetailsPage() {
       );
       setEditingPsId(null);
     } catch (error) {
-      console.error("Failed to update skill:", error);
+      alert(getErrorMessage(error, t("Failed to update skill.")));
     }
   }
 
@@ -456,6 +467,11 @@ function PositionDetailsPage() {
           )}
 
           {/* Skills list */}
+          {positionSkills.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("Mark a skill as Critical if someone without it should not do this job unsupervised, for example safety procedures. Employees who don't have it at the required level get a red alert. The score doesn't change.")}
+            </p>
+          )}
           {positionSkills.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>
               {t("No skills defined yet. Use \"Generate (AI)\" to generate them or \"Add Skill\" to add them yourself.")}
@@ -548,7 +564,7 @@ function PositionDetailsPage() {
                           }}
                         >
                           <option value="essential">{t("Essential")}</option>
-                          <option value="optional">{t("Optional")}</option>
+                          <option value="optional" disabled={ps.is_critical}>{t("Optional")}</option>
                         </select>
 
                         <Button
@@ -575,6 +591,24 @@ function PositionDetailsPage() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={ps.is_critical}
+                          aria-label={`${t("Critical")}: ${tn(ps.skill.name)}`}
+                          disabled={!ps.is_essential}
+                          title={ps.is_essential ? undefined : t("Only an essential skill can be critical.")}
+                          onClick={() => handleToggleCritical(ps)}
+                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            ps.is_critical
+                              ? "border-red-600 bg-red-600 text-white hover:bg-red-700"
+                              : "bg-card text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <ShieldAlert className="size-3.5" />
+                          {t("Critical")}
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => {

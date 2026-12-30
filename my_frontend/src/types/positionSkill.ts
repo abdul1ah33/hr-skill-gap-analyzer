@@ -6,6 +6,7 @@ export interface PositionSkill {
   skill_id: number;
   required_skill_level: SkillLevel;
   is_essential: boolean;
+  is_critical: boolean;
   short_description: string | null;
   skill: {
     id: number;
@@ -24,5 +25,6 @@ export interface AddPositionSkillData {
 export interface UpdatePositionSkillData {
   required_skill_level?: SkillLevel;
   is_essential?: boolean;
+  is_critical?: boolean;
   short_description?: string;
 }

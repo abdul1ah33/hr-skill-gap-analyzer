@@ -157,12 +157,14 @@ class Factory:
         skill: Skill,
         level: SkillLevel = SkillLevel.INTERMEDIATE,
         is_essential: bool = True,
+        is_critical: bool = False,
     ) -> PositionSkill:
         row = PositionSkill(
             position_id=position.id,
             skill_id=skill.id,
             required_skill_level=level,
             is_essential=is_essential,
+            is_critical=is_critical,
         )
         self.db.add(row)
         self.db.flush()

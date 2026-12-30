@@ -39,13 +39,15 @@ Why a change is needed: today every copy wants the server's web ports (80 and 44
 - **Monitor container with Telegram alerts:** app or database failing 3 checks in a row, no good backup in 26 hours, disk almost full. One message when a problem starts and one when it ends; never employee data. The bot token goes in the server's `.env`, never in git.
 - **Outside check** (for example UptimeRobot) for when the whole server is down.
 
-## 4. Critical skills ⏸️
+## 4. Critical skills ✅
 
 Today a missing safety skill counts the same as any other essential skill: an electrician without health and safety procedures still scores 70.
 
 - HR marks a few skills per position as **Critical**; the company chooses them.
-- An employee who is missing a critical skill gets a red alert in the gap report, whatever the score. To decide: does being below the required level also trigger it?
-- Changes: a field on `position_skills`, a switch on the position page, an optional field in templates, the alert in the report. The score itself can stay as it is.
+- An employee who is missing a critical skill, or is below its required level, gets a red alert in the gap report, the PDF and the employee list, whatever the score. An amber one appears when the last test didn't confirm the skill, or when only the AI found it under another name.
+- The alerts are calculated from the current skills, so they need no new analysis.
+- The score itself doesn't change.
+- ⏸️ The institute chooses its critical skills; nothing is marked until then.
 
 ## 5. PDF report ✅
 

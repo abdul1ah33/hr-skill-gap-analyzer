@@ -14,6 +14,8 @@ from app.schemas.position_skill import (
 )
 
 
+CRITICAL_NOT_ESSENTIAL = "Only an essential skill can be critical."
+
 router = APIRouter(
     dependencies=[Depends(get_current_hr)],
 )
@@ -147,11 +149,15 @@ def add_position_skill(
             detail="This skill is already assigned to the position.",
         )
 
+    if data.is_critical and not data.is_essential:
+        raise HTTPException(status_code=400, detail=CRITICAL_NOT_ESSENTIAL)
+
     position_skill = PositionSkill(
         position_id=position_id,
         skill_id=data.skill_id,
         required_skill_level=data.required_skill_level,
         is_essential=data.is_essential,
+        is_critical=data.is_critical,
         short_description=data.short_description,
     )
 
@@ -191,6 +197,10 @@ def update_position_skill(
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(position_skill, key, value)
+
+    if position_skill.is_critical and not position_skill.is_essential:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=CRITICAL_NOT_ESSENTIAL)
 
     # Edited by HR, so it no longer matches its template or AI origin
     position_skill.source = "manual"

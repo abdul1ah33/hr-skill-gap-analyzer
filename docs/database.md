@@ -150,6 +150,7 @@ Unique constraint: `(employee_id, skill_id)` — one record per skill per employ
 | skill_id | Integer | FK skills.id CASCADE | |
 | required_skill_level | Enum(SkillLevel) | | Minimum required proficiency |
 | is_essential | Boolean | | True = essential, False = optional |
+| is_critical | Boolean | default false | Alert when the employee lacks it; only for essential skills (check constraint) |
 | short_description | Text | | Optional |
 | source | String(100) | | Where the row came from: `manual` (default, and set whenever HR edits it), `ai` (ESCO + Gemini generation) or `template:<key>@<version>` (industry template) |
 | created_at | DateTime | | |

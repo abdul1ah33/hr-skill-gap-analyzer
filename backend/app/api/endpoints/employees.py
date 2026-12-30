@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
+from app.services.critical_skill_service import EmployeeCriticalAlerts, get_critical_alerts
 from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
 from app.services.report_pdf_service import NoSavedReportError, ReportOutdatedError, create_report_pdf
 from app.services.soft_assessment_service import employee_section
@@ -81,6 +82,21 @@ def employee_count_route(
     db: Session = Depends(get_db),
 ):
     return {"count": get_employee_count(db) if get_employee_count(db) is not None else 0}
+
+
+# ─── GET /employees/critical-alerts ──────────────────────────────────────────
+# Also before /{employee_id}
+
+@router.get(
+    "/critical-alerts",
+    response_model=list[EmployeeCriticalAlerts],
+    summary="Employees whose critical skills are missing, too low or unconfirmed",
+)
+def critical_alerts_route(
+    employee_id: int | None = None,
+    db: Session = Depends(get_db),
+):
+    return get_critical_alerts(db, employee_id)
 
 
 # ─── GET /employees ───────────────────────────────────────────────────────────

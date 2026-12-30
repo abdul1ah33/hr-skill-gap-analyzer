@@ -113,6 +113,7 @@ backend/
     │   ├── skill_comparison_service.py
     │   ├── course_recommendation_service.py
     │   ├── gap_analysis_service.py
+    │   ├── critical_skill_service.py  # Alerts for missing critical skills, separate from the score
     │   ├── report_pdf_service.py   # The saved gap analysis as a PDF (fpdf2, fonts in app/data/fonts)
     │   ├── resume_service.py
     │   ├── pdf_extractor.py
@@ -333,6 +334,7 @@ Unique constraint: `(employee_id, skill_id)`.
 | `skill_id` | FK skills.id CASCADE | |
 | `required_skill_level` | Enum(SkillLevel) | Required proficiency |
 | `is_essential` | Boolean | True = essential, False = optional |
+| `is_critical` | Boolean | Alert when the employee lacks it; only for essential skills |
 | `short_description` | Text | Optional |
 | `created_at` | DateTime | Auto |
 | `updated_at` | DateTime | Auto |
