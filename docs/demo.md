@@ -15,6 +15,8 @@ A separate copy of the app for marketing: its own address, database, passwords a
 
 In the website, elements with `data-demo-off` are hidden. That is only for looks; the server does the blocking.
 
+The first page also has an introduction video (`my_frontend/public/introduction.mp4`, not in git, so copy it there before building), a contact section (`src/lib/contact.ts`), a privacy policy and terms of use (`src/pages/DemoLegalPage.tsx`). The policy describes what the demo stores and sends, so change it when that changes, for example a move to another server.
+
 ## The data
 
 12 jobs with their skills and questions, taken from the institute's database, and 20 of its made-up employees. The company is called "Port Demo Company". Left out: the institute's name, its job descriptions and all other jobs. The course titles come from its catalogue.

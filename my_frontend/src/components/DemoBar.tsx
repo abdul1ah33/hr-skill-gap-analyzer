@@ -7,13 +7,13 @@ import { openAsHr } from "../services/demoService";
 
 const linkClass = "shrink-0 rounded-lg bg-white/15 px-3 py-1 font-semibold transition-colors hover:bg-white/25 disabled:opacity-60";
 
-/** On top of every page of the demo, except the first page and while taking a test. */
+/** On top of every page of the demo, except the public pages and while taking a test. */
 export default function DemoBar() {
   const { pathname } = useLocation();
   const [opening, setOpening] = useState(false);
   const role = getRole();
 
-  if (!role || pathname === "/login" || /^\/assessments\/\d+(\/soft)?$/.test(pathname)) return null;
+  if (!role || ["/login", "/privacy", "/terms"].includes(pathname) || /^\/assessments\/\d+(\/soft)?$/.test(pathname)) return null;
 
   return (
     <div className="demo-bar sticky top-0 z-50 flex h-11 items-center justify-between gap-3 bg-[#2b2670] px-4 text-sm text-white">

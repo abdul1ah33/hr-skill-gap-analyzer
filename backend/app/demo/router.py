@@ -20,7 +20,6 @@ from app.api.endpoints import position_skill, resume
 from app.auth.dependencies import get_current_hr
 from app.auth.schemas import TokenResponse
 from app.auth.service import token_for
-from app.core.config import DEMO_CONTACT_URL
 from app.dependencies import get_db
 from app.models.employee import Employee
 from app.models.employee_skill import EmployeeSkill
@@ -66,7 +65,6 @@ class DemoJob(BaseModel):
 
 class DemoInfo(BaseModel):
     jobs: list[DemoJob]
-    contact_url: str
 
 
 class GuestRequest(BaseModel):
@@ -83,7 +81,6 @@ def demo_info(db: Session = Depends(get_db)):
     arabic = find_translations(db, [job.title for job in jobs])
     return DemoInfo(
         jobs=[DemoJob(id=job.id, title=job.title, title_ar=arabic.get(job.title, job.title)) for job in jobs],
-        contact_url=DEMO_CONTACT_URL,
     )
 
 

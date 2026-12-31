@@ -62,3 +62,6 @@ datasets/
 
 # Local demo login details (passwords)
 demo logins.txt
+
+# The introduction video, too large for git (docs/demo.md)
+introduction.mp4

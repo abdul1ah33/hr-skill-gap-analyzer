@@ -11,7 +11,7 @@ A public site where companies try the app themselves. How it works: [demo.md](de
 - ✅ Nightly reset, sample CVs only, a daily limit on new AI requests, risky actions off.
 - ✅ Test server on Azure: the demo open to anyone with the link, and the main version with a login.
 - ⏸️ The prepared gap reports and course suggestions (`build_demo.py reports`). Needs Gemini.
-- ⏸️ **Still needed:** the institute's written permission, because its jobs, questions and course titles are used. Then a paid server (AWS), a domain, its own Gemini key and a contact link.
+- ⏸️ **Still needed:** the institute's written permission, because its jobs, questions and course titles are used. Then a paid server (AWS), a domain, its own Gemini key and a lawyer's check of the privacy policy and terms.
 - ⏸️ For seriously interested companies: a private trial copy for about 14 days.
 
 ## 2. Several companies on one server ⏸️

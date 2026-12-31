@@ -83,5 +83,3 @@ DEMO_AI_CALLS_PER_DAY = int(os.getenv("DEMO_AI_CALLS_PER_DAY", "400"))
 # When the demo goes back to its clean copy (1:00 UTC is 3:00 or 4:00 in Egypt)
 DEMO_RESET_HOUR_UTC = int(os.getenv("DEMO_RESET_HOUR_UTC", "1"))
 
-# Behind "Ask for a private trial": mailto:... or https://wa.me/...; empty hides the button
-DEMO_CONTACT_URL = os.getenv("DEMO_CONTACT_URL", "")

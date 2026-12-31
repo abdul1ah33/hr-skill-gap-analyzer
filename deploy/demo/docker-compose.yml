@@ -36,7 +36,6 @@ services:
     restart: unless-stopped
     environment:
       DEMO_MODE: "true"
-      DEMO_CONTACT_URL: ${DEMO_CONTACT_URL:-}
       DATABASE_URL: postgresql+psycopg://hr:${POSTGRES_PASSWORD}@postgres:5432/hr_demo
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in deploy/demo/.env}
       ALGORITHM: HS256

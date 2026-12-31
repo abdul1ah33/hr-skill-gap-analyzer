@@ -3,7 +3,6 @@ import api from "./api";
 
 export interface DemoInfo {
   jobs: { id: number; title: string; title_ar: string }[];
-  contact_url: string;
 }
 
 export interface SampleCV {

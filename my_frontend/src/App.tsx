@@ -28,6 +28,7 @@ import MyAssessmentsPage from "./pages/MyAssessmentsPage";
 import DemoBar from "./components/DemoBar";
 import { DEMO } from "./lib/demo";
 import DemoPage from "./pages/DemoPage";
+import DemoLegalPage from "./pages/DemoLegalPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -36,6 +37,8 @@ function App() {
       {DEMO && <DemoBar />}
       <Routes>
         <Route path="/login" element={DEMO ? <DemoPage /> : <LoginPage />} />
+        {DEMO && <Route path="/privacy" element={<DemoLegalPage page="privacy" />} />}
+        {DEMO && <Route path="/terms" element={<DemoLegalPage page="terms" />} />}
         <Route path="/set-password" element={<SetPasswordPage />} />
 
         {/* HR */}

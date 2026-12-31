@@ -1,13 +1,16 @@
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { ArrowRight, Check, CircleCheck, ClipboardCheck, FileText, Plus, SearchCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, ClipboardCheck, FileText, Mail, Phone, Play, Plus, SearchCheck, Sparkles } from "lucide-react";
 
 import { AppWindow, CoursePreview, CvPreview, ReportPreview, TestPreview } from "../components/DemoPreviews";
+import DemoFooter from "../components/DemoFooter";
+import IntroVideo from "../components/IntroVideo";
 import LanguageButton from "../components/LanguageButton";
 import LiveGapCheck from "../components/LiveGapCheck";
 import SkillBlocks from "../components/SkillBlocks";
 import { useCountUp } from "../hooks/useCountUp";
 import { useScrollShow, useSeen } from "../hooks/useScrollShow";
 import { getErrorMessage } from "../lib/apiError";
+import { EMAIL, PHONE } from "../lib/contact";
 import { language, t } from "../lib/i18n";
 import { getDemoInfo, openAsEmployee, openAsHr, type DemoInfo } from "../services/demoService";
 
@@ -104,7 +107,7 @@ export default function DemoPage() {
           <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6c63ff] to-[#d6257a] text-white min-[400px]:flex"><Sparkles className="size-5" /></span>
           <span dir="ltr" className="font-bold sm:text-lg">SmartTNA</span>
           <nav className="ms-8 hidden gap-1 text-sm font-medium lg:flex">
-            {[["#start", t("Start here")], ["#features", t("Features")], ["#how", t("How it works")], ["#questions", t("Questions")]].map(([href, label]) => (
+            {[["#start", t("Start here")], ["#features", t("Features")], ["#how", t("How it works")], ["#questions", t("Questions")], ["#contact", t("Contact us")]].map(([href, label]) => (
               <a key={href} href={href} className="rounded-lg px-3 py-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white">{label}</a>
             ))}
           </nav>
@@ -132,9 +135,10 @@ export default function DemoPage() {
               <p className="max-w-xl pt-5 text-lg leading-relaxed text-white/80 xl:text-xl">
                 {t("Test your employees, see every gap in seconds, and know which course fixes it.")}
               </p>
-              <div className="flex flex-col gap-3 pt-8 sm:flex-row">
+              <div className="flex flex-col gap-3 pt-8 whitespace-nowrap sm:flex-row sm:flex-wrap">
                 <button type="button" disabled={!ready} onClick={openHr} className={`${button} demo-gold`}>{opening ? t("Opening…") : t("Open the demo")} {arrow}</button>
                 <a href="#start" className={`${button} border border-white/35 text-white hover:bg-white/10`}>{t("Take a sample test")}</a>
+                <a href="#video" className={`${button} px-4! text-white hover:bg-white/10`}><Play className="size-4.5 fill-current text-[#ffc94d]" /> {t("Watch the video")}</a>
               </div>
               <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-6 text-sm text-white/80">
                 {promises.map((text) => <li key={text} className="flex items-center gap-2"><Check className="size-4 text-[#ffc94d]" /> {text}</li>)}
@@ -157,7 +161,12 @@ export default function DemoPage() {
           </dl>
         </section>
 
-        <section id="start" className="mt-16 grid scroll-mt-16 bg-[#15113f] text-white lg:grid-cols-2">
+        <section id="video" className="mx-auto grid max-w-5xl scroll-mt-16 px-4 pt-16 sm:px-8 sm:pt-24">
+          <BigHeading>{t("See how it works in 4 minutes")}</BigHeading>
+          <div data-show="grow" className="pt-8 sm:pt-12"><IntroVideo /></div>
+        </section>
+
+        <section id="start" className="mt-20 grid scroll-mt-16 bg-[#15113f] text-white lg:grid-cols-2">
           <form
             onSubmit={(event: FormEvent) => { event.preventDefault(); void startTest(); }}
             data-show="start"
@@ -264,18 +273,37 @@ export default function DemoPage() {
             <h2 className="relative text-3xl leading-tight font-bold text-white! sm:text-5xl sm:leading-tight rtl:leading-snug">{t("Find your first skill gap today")}</h2>
             <div className="relative flex flex-col justify-center gap-3 pt-8 sm:flex-row">
               <button type="button" disabled={!ready} onClick={openHr} className={`${button} demo-gold`}>{t("Open the demo")} {arrow}</button>
-              {info?.contact_url && (
-                <a href={info.contact_url} target="_blank" rel="noreferrer" className={`${button} border border-white/60 text-white`}>{t("Ask for a private trial")}</a>
-              )}
+              <a href="#contact" className={`${button} border border-white/60 text-white hover:bg-white/10`}>{t("Ask for a private trial")}</a>
             </div>
             <p className="relative pt-4 text-sm text-white/75">{t("Free to try. No sign-up needed.")}</p>
           </div>
         </section>
+
+        <section id="contact" className={`${container} grid scroll-mt-16 items-center gap-8 py-16 sm:py-24 lg:grid-cols-[1fr_1.5fr] lg:gap-14`}>
+          <div data-show="start">
+            <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl sm:leading-tight rtl:leading-snug">{t("Contact us")}</h2>
+            <p className="pt-4 text-lg leading-relaxed text-muted-foreground">{t("Ask a question, or ask for a private trial for your company.")}</p>
+          </div>
+          <ul data-show="list" className="space-y-3">
+            {[
+              { icon: Phone, label: t("Call us"), value: PHONE, href: `tel:${PHONE}` },
+              { icon: Mail, label: t("Email us"), value: EMAIL, href: `mailto:${EMAIL}` },
+            ].map(({ icon: Icon, label, value, href }) => (
+              <li key={href}>
+                <a href={href} className="flex items-center gap-4 rounded-2xl border bg-[#fffdf8] p-5 outline-none transition-colors hover:border-[#d99a2b] focus-visible:ring-3 focus-visible:ring-[#d99a2b] sm:p-6 dark:bg-card">
+                  <span className="demo-gold flex size-12 shrink-0 items-center justify-center rounded-full"><Icon className="size-5.5" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-sm text-muted-foreground">{label}</span>
+                    <bdi dir="ltr" className="block text-base font-semibold wrap-anywhere sm:text-xl">{value}</bdi>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
 
-      <footer className={`${container} py-8 text-sm text-muted-foreground`}>
-        <p className="max-w-2xl">{t("All people here are invented. Visitors share this demo and it resets every night, so please don't enter real information.")}</p>
-      </footer>
+      <DemoFooter />
     </div>
   );
 }
