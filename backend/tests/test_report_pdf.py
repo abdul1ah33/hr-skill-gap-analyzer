@@ -1,12 +1,14 @@
 """The gap analysis as a PDF, from the last saved report."""
 import copy
 import unicodedata
+from datetime import date
 
 import pypdfium2 as pdfium
 import pytest
 
 from app.models.gap_report import GapReport
 from app.models.employee_skill import SkillLevel
+from app.schemas.course_recommendation import SoftSkillCourse
 from app.services import report_pdf_service as pdf_service
 from app.services.gap_analysis_service import SkillGapService
 from app.services.readiness import calculate_readiness
@@ -177,6 +179,9 @@ def test_long_reports_with_soft_skills_fill_several_pages(client, db, factory, e
     from app.soft_skills.schemas import SoftSkillEntry, SoftSkillSection
 
     skill = dict(construct_id="teamwork", definition="", habits=["Ask for feedback every week."] * 3)
+    course = SoftSkillCourse(course_id=1, title="Teamwork basics", estimated_hours=None,
+                             start_date=date(2020, 1, 1), end_date=date(2020, 1, 5), justification="")
+    monkeypatch.setattr(pdf_service, "saved_soft_courses", lambda *_: {"teamwork": [course]})
     monkeypatch.setattr(pdf_service, "employee_section", lambda *_: SoftSkillSection.model_construct(
         score=80, status="some_gaps", tested=2, total=8, note="Based on O*NET.", skills=[
             SoftSkillEntry.model_construct(**skill, name="Teamwork", status="needs_improvement",
@@ -195,6 +200,7 @@ def test_long_reports_with_soft_skills_fill_several_pages(client, db, factory, e
 
     text = _text(content)
     assert "Soft Skills Score: Some gaps for this job" in text and "Not shown" in text
+    assert "Course: Teamwork basics" in text and "ended 5 January 2020" in text
     assert "How to improve: Teamwork" in text and "Based on 2 of 8 soft skills." in text
     pages = _pages(content)
     assert len(pages) >= 4

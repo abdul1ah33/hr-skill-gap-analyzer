@@ -21,6 +21,7 @@ from app.api.endpoints.assessment import router as assessment_router
 from app.api.endpoints.assessments import router as assessments_router
 from app.api.endpoints.employee_assessments import router as employee_assessments_router
 from app.api.endpoints.question_bank import router as question_bank_router
+from app.api.endpoints.soft_skill_courses import router as soft_skill_courses_router
 from app.api.endpoints.organization import router as organization_router
 from app.api.endpoints.translations import router as translations_router
 
@@ -165,6 +166,12 @@ app.include_router(
     question_bank_router,
     prefix="/question-bank",
     tags=["Question Bank"],
+)
+
+app.include_router(
+    soft_skill_courses_router,
+    prefix="/soft-skill-courses",
+    tags=["Soft Skill Courses"],
 )
 
 # ─── Health check ─────────────────────────────────────────────────────────────

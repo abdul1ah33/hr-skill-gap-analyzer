@@ -79,6 +79,16 @@ most 1; the score is the average x 100. Untested skills don't count and are show
 `app/soft_skills/scoring.py`, `insights.py`. Advice comes from `data/insights_library.json` (fixed text), so the same
 answers always produce the same report.
 
+## Courses for soft skill gaps
+
+HR sees up to two of the company's own courses under each soft skill that needs work: in the gap report, the test
+result and the PDF. Gemini (`app/ai/soft_course_matcher.py`) decides which courses teach which skill, once for the whole
+catalog and not per employee: one call for the current courses, a second for the ended ones when a skill has no current
+course. Invented courses and skills are dropped. The answer, with reasons in English and Arabic, is saved in
+`soft_skill_course_matches` until the catalog changes or a course ends (`app/services/soft_course_service.py`). After
+changing the instructions, raise `VERSION`. Only course titles are known, so the match can't judge a course's content.
+The PDF never calls the AI: it only shows saved matches.
+
 ## Required levels
 
 `app/soft_skills/required_levels.py`, data `data/onet_levels.json` (O*NET extract, CC BY 4.0, built by

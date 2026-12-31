@@ -55,6 +55,18 @@ export interface SoftSkillSection {
   note: string;
 }
 
+/** One of the company's own courses, the same for every employee. */
+export interface SoftSkillCourse {
+  course_id: number;
+  title: string;
+  start_date: string | null;
+  end_date: string | null;
+  justification: string;
+}
+
+/** By construct_id; a skill that no course teaches is missing. */
+export type SoftSkillCourseMap = Record<string, SoftSkillCourse[]>;
+
 // ─── What a position needs ───────────────────────────────────────────────────
 
 export interface Occupation {

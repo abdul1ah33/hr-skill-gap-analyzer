@@ -235,6 +235,8 @@ Partial unique index `uq_assessments_one_active_per_employee` on `(employee_id) 
 
 **`soft_skill_results`**: one level per tested skill and test: `employee_id`, `assessment_id`, `construct_id`, `level` (null: not shown), `mean_score`, `patterns`, `scoring_version`, `assessed_at`. The newest per skill counts.
 
+**`soft_skill_course_matches`**: which courses teach which soft skill, chosen by the AI: `catalog_hash` (primary key, changes with the catalog), `matches` (JSONB: `construct_id`, `course_id`, `reason_en`, `reason_ar`), `created_at`. One row.
+
 ### `organization_settings`
 
 Who this deployment belongs to. Each company has its own server and database (see [deployment.md](deployment.md)), so the table holds exactly one row (`CHECK (id = 1)`).

@@ -2,11 +2,16 @@ import {
   ArrowRight, Blocks, ChevronDown, CircleCheck, Compass, Ear, Handshake, Lightbulb, Scale, ShieldCheck, Target, UsersRound,
   Waves, type LucideIcon,
 } from "lucide-react";
+import { isAxiosError } from "axios";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { LEVELS, levelRank } from "../lib/assessmentLabels";
-import { t } from "../lib/i18n";
-import type { SoftSkillEntry, SoftSkillSection } from "../types/softSkills";
+import { getRole } from "../lib/auth";
+import { t, translateServerMessage } from "../lib/i18n";
+import { getSoftSkillCourses } from "../services/gapAnalysisService";
+import type { SoftSkillCourseMap, SoftSkillEntry, SoftSkillSection } from "../types/softSkills";
 import ScoreRing from "./ScoreRing";
+import SoftSkillCourses from "./SoftSkillCourses";
 
 const statusText = {
   meets_needs: { label: t("Meets what the job needs"), color: "#34d399" },
@@ -53,7 +58,7 @@ function Steps({ skill }: { skill: SoftSkillEntry }) {
   );
 }
 
-function SkillRow({ skill, first }: { skill: SoftSkillEntry; first: boolean }) {
+function SkillRow({ skill, first, courses }: { skill: SoftSkillEntry; first: boolean; courses: ReactNode }) {
   const Icon = icons[skill.construct_id] ?? Blocks;
   const gap = gapSize(skill) > 0;
   const tone = tones[gap ? "gap" : skill.status === "matched" ? "matched" : "unknown"];
@@ -116,6 +121,8 @@ function SkillRow({ skill, first }: { skill: SoftSkillEntry; first: boolean }) {
           </div>
         )}
 
+        {gap && courses}
+
         {(skill.why_it_matters || skill.patterns.length > 0) && (
           <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
             {skill.patterns.length > 0 && <p><span className="font-semibold text-foreground">{t("Pattern:")} </span>{skill.patterns.join(" ")}</p>}
@@ -139,6 +146,20 @@ export default function SoftSkillsReport({ data }: { data: SoftSkillSection }) {
   const tested = data.skills.filter((s) => s.status !== "not_tested").sort((a, b) => gapSize(b) - gapSize(a));
   const gaps = tested.filter((s) => gapSize(s) > 0);
   const strengths = tested.filter((s) => s.status === "matched");
+
+  // Courses are for HR to assign, like the ones for job skills
+  const showCourses = gaps.length > 0 && getRole() === "HR";
+  const [courses, setCourses] = useState<SoftSkillCourseMap | null>(null);
+  const [coursesError, setCoursesError] = useState("");
+  const loadCourses = useCallback(() => {
+    getSoftSkillCourses().then(setCourses).catch((err) => {
+      const detail = isAxiosError(err) ? err.response?.data?.detail : undefined;
+      setCoursesError(typeof detail === "string" ? translateServerMessage(detail) : t("Could not load course recommendations."));
+    });
+  }, []);
+  useEffect(() => {
+    if (showCourses) loadCourses();
+  }, [showCourses, loadCourses]);
 
   if (tested.length === 0) {
     return (
@@ -174,7 +195,20 @@ export default function SoftSkillsReport({ data }: { data: SoftSkillSection }) {
       </div>
 
       <div className="space-y-3">
-        {tested.map((skill, index) => <SkillRow key={skill.construct_id} skill={skill} first={index === 0} />)}
+        {tested.map((skill, index) => (
+          <SkillRow
+            key={skill.construct_id}
+            skill={skill}
+            first={index === 0}
+            courses={showCourses && (
+              <SoftSkillCourses
+                courses={courses && (courses[skill.construct_id] ?? [])}
+                error={coursesError}
+                onRetry={() => { setCoursesError(""); loadCourses(); }}
+              />
+            )}
+          />
+        ))}
       </div>
 
       {untested.length > 0 && (

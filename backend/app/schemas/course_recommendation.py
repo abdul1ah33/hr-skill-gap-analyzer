@@ -30,3 +30,13 @@ class CourseRecommendationResponse(BaseModel):
     summary: str
     recommended_courses: list[RecommendedCourseResponse]
     unaddressed_gaps: list[UnaddressedGapResponse]
+
+
+class SoftSkillCourse(BaseModel):
+    """A course for a soft skill. The same for every employee."""
+    course_id: int
+    title: str
+    estimated_hours: int | None
+    start_date: date | None
+    end_date: date | None
+    justification: str

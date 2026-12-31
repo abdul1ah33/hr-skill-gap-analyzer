@@ -19,6 +19,7 @@ from app.models.gap_report import GapReport
 from app.services.critical_skill_service import CriticalAlert, get_critical_alerts
 from app.services.gap_analysis_service import SkillGapService
 from app.services.soft_assessment_service import employee_section
+from app.services.soft_course_service import SoftCourses, saved_soft_courses
 from app.services.translation_service import Language, find_translations, localize
 from app.soft_skills.schemas import SoftSkillSection
 
@@ -139,6 +140,7 @@ ARABIC = {
     "Job needs": "المستوى المطلوب",
     "Not shown": "لم تظهر",
     "How to improve: {skill}": "كيفية تحسين: {skill}",
+    "Course: {title}": "دورة: {title}",
     "The soft skills test has not been taken yet.": "لم يُجرَ اختبار المهارات الشخصية بعد.",
     "About this report": "عن هذا التقرير",
     "The readiness score is calculated from the employee's skill levels and the levels the position requires. "
@@ -365,7 +367,8 @@ def create_report_pdf(
     soft = localize(db, employee_section(db, employee), language) if employee.position else None
     alerts = [alert for found in get_critical_alerts(db, employee.id) for alert in found.alerts]
     names = _names(db, employee, report, organization.name if organization else "", alerts) if language == "ar" else {}
-    return bytes(_write(employee, report, soft, alerts, organization.name if organization else "", names, language, outdated))
+    soft_courses = saved_soft_courses(db, language)
+    return bytes(_write(employee, report, soft, soft_courses, alerts, organization.name if organization else "", names, language, outdated))
 
 
 def _names(
@@ -388,6 +391,7 @@ def _write(
     employee: Employee,
     report: GapReport,
     soft: SoftSkillSection | None,
+    soft_courses: SoftCourses | None,
     alerts: list[CriticalAlert],
     organization: str,
     names: dict[str, str],
@@ -473,7 +477,7 @@ def _write(
     _development_plan(pdf, gap, tn)
     _courses(pdf, report.courses, bool(diff["needs_improvement"] or diff["unmatched"]), tn)
     if soft is not None:
-        _soft_skills(pdf, soft)
+        _soft_skills(pdf, soft, soft_courses)
     _closing(pdf)
     return pdf.output()
 
@@ -551,6 +555,14 @@ def _development_plan(pdf: _Document, gap: dict, tn) -> None:
         pdf.ln(3)
 
 
+def _course_dates(pdf: _Document, start: date | None, end: date | None) -> str | None:
+    if end and end < date.today():
+        return pdf.t("ended {date}, ask about the next run", date=pdf.day(end))
+    if start and end:
+        return pdf.t("{start} to {end}", start=pdf.day(start), end=pdf.day(end))
+    return pdf.day(start) if start else None
+
+
 def _courses(pdf: _Document, courses: dict | None, has_gaps: bool, tn) -> None:
     t = pdf.t
     if courses is None:
@@ -568,10 +580,9 @@ def _courses(pdf: _Document, courses: dict | None, has_gaps: bool, tn) -> None:
         pdf.item("•", course["title"])
         details = [t("For: {skills}", skills=pdf.listed([tn(s) for s in course["addressed_gaps"]]))]
         start, end = (date.fromisoformat(d) if d else None for d in (course["start_date"], course["end_date"]))
-        if end and end < date.today():
-            details.append(t("ended {date}, ask about the next run", date=pdf.day(end)))
-        elif start:
-            details.append(t("{start} to {end}", start=pdf.day(start), end=pdf.day(end)) if end else pdf.day(start))
+        when = _course_dates(pdf, start, end)
+        if when:
+            details.append(when)
         pdf.text_block(" · ".join(details), 9, color=MUTED, indent=7)
         pdf.ln(1.5)
     if courses["unaddressed_gaps"]:
@@ -579,7 +590,7 @@ def _courses(pdf: _Document, courses: dict | None, has_gaps: bool, tn) -> None:
         pdf.text_block(t("No matching course for: {skills}", skills=skills), 9, color=MUTED)
 
 
-def _soft_skills(pdf: _Document, soft: SoftSkillSection) -> None:
+def _soft_skills(pdf: _Document, soft: SoftSkillSection, courses: SoftCourses | None) -> None:
     t = pdf.t
     pdf.heading(t("Soft Skills"))
     tested = [skill for skill in soft.skills if skill.status != "not_tested"]
@@ -617,6 +628,12 @@ def _soft_skills(pdf: _Document, soft: SoftSkillSection) -> None:
         pdf.ln(1)
         for habit in skill.habits:
             pdf.item("•", habit)
+        for course in (courses or {}).get(skill.construct_id, []):
+            pdf.keep_together(14)
+            pdf.item("•", t("Course: {title}", title=course.title))
+            when = _course_dates(pdf, course.start_date, course.end_date)
+            if when:
+                pdf.text_block(when, 9, color=MUTED, indent=7)
     pdf.ln(1.5)
     pdf.text_block(soft.note, 8.5, color=MUTED)
 

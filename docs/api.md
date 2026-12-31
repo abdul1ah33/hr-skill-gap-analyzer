@@ -166,6 +166,9 @@ The employee's skill gap analysis for their current position. The report is save
 
 `soft_skills` is a separate section: `score`, `status` (`meets_needs`, `some_gaps`, `large_gaps`), `tested` of `total`, and per skill the assessed and required level with advice. It is computed on every request without AI and never changes the readiness score. See [soft-skills.md](soft-skills.md).
 
+### `GET /soft-skill-courses`
+The company's own courses for each soft skill, HR only: `{"collaboration": [{"course_id", "title", "estimated_hours", "start_date", "end_date", "justification"}]}`. The same for every employee; a skill that no course teaches is left out. Saved until the catalog changes, otherwise one or two Gemini calls. 500 (missing `GEMINI_API_KEY`), 503 (AI unavailable).
+
 ### `GET /employees/{id}/course-recommendations`
 Matches the employee's skill gaps to the company's own courses (`courses` table). HR only. The gaps come from the saved gap report when it is up to date; the result is then saved with it until the report or the catalog changes. Otherwise one or two Gemini calls. Courses that have ended are only recommended for gaps no current course covers.
 - **Response:**
