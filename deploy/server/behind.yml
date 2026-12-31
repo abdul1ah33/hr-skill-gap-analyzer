@@ -1,0 +1,18 @@
+# Added to a copy's own docker-compose.yml when it runs behind the shared
+# front door: no ports of its own, and COPY_NAME is its name in the Caddyfile.
+services:
+  proxy:
+    ports: !reset []
+    environment:
+      SITE_ADDRESS: ":80"
+      # Only the front door can reach it, so its visitor addresses are right
+      TRUSTED_PROXIES: private_ranges
+    networks:
+      default:
+      web:
+        aliases: ["${COPY_NAME:?set COPY_NAME, main or demo}"]
+
+networks:
+  web:
+    name: hr-web
+    external: true

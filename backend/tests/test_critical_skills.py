@@ -167,3 +167,31 @@ def test_a_template_can_mark_critical_skills():
 def test_only_hr_sees_the_alerts(client, factory, setup):
     headers = factory.auth_headers(factory.user("Employee", setup[2]))
     assert client.get("/employees/critical-alerts", headers=headers).status_code == 403
+
+
+def test_the_common_gaps_count_who_lacks_an_essential_skill(client, db, factory, setup, hr_headers):
+    position, safety, _ = setup  # its employee has no skills
+    optional = factory.skill("poetry")
+    factory.position_skill(position, optional, is_essential=False)
+    low, fine = factory.employee(position), factory.employee(position)
+    factory.employee_skill(low, safety, B)
+    factory.employee_skill(fine, safety, I)
+
+    response = client.get("/employees/common-gaps?limit=50", headers=hr_headers)
+
+    assert response.status_code == 200
+    gaps = {gap["skill"]: gap for gap in response.json()}
+    assert optional.name not in gaps
+    assert gaps[safety.name]["needed_by"] == 3
+    assert {(e["employee_id"], e["employee_level"], e["required_level"]) for e in gaps[safety.name]["employees"]} == {
+        (setup[2].id, None, "Intermediate"),
+        (low.id, "Beginner", "Intermediate"),
+    }
+    assert len(gaps["electricity"]["employees"]) == 3
+    sizes = [len(gap["employees"]) for gap in response.json()]
+    assert sizes == sorted(sizes, reverse=True)
+
+
+def test_only_hr_sees_the_common_gaps(client, factory, setup):
+    headers = factory.auth_headers(factory.user("Employee", setup[2]))
+    assert client.get("/employees/common-gaps", headers=headers).status_code == 403

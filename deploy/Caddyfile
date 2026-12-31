@@ -5,6 +5,14 @@
 # /api/* goes to the backend with /api stripped (the backend runs with
 # --root-path /api, so its redirects and /api/docs keep the prefix) and
 # everything else is the frontend.
+
+{
+	servers {
+		# Set when the app is behind another proxy (deploy/server/behind.yml)
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
 {$SITE_ADDRESS} {
 	handle_path /api/* {
 		reverse_proxy api:8000

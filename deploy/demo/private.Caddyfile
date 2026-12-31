@@ -1,0 +1,36 @@
+# The demo for invited people only: /open/<DEMO_LINK_CODE> remembers the
+# device for a year, and everyone else sees a short message.
+
+{
+	servers {
+		# Set when the app is behind another proxy (deploy/server/behind.yml)
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
+{$SITE_ADDRESS} {
+	header X-Robots-Tag "noindex, nofollow"
+
+	@link path /open/{$DEMO_LINK_CODE}
+	handle @link {
+		header Set-Cookie "demo_link={$DEMO_LINK_CODE}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"
+		header Cache-Control "no-store"
+		redir * / 302
+	}
+
+	@invited header_regexp Cookie "(^|; )demo_link={$DEMO_LINK_CODE}(;|$)"
+	handle @invited {
+		handle_path /api/* {
+			reverse_proxy api:8000
+		}
+		handle {
+			root * /srv/frontend
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	handle {
+		respond "This demo is private. Please open it with the link you were sent." 403
+	}
+}

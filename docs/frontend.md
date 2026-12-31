@@ -80,7 +80,7 @@ Defined in `src/App.tsx`. Routes are grouped by role with `ProtectedRoute roles=
 | Route | Page | Purpose |
 |---|---|---|
 | `/login` | `LoginPage` | Email/username + password login. Redirects to the role's home page (`/dashboard` or `/my/assessments`). |
-| `/dashboard` | `DashboardPage` | Employee, department and position counts plus quick links |
+| `/dashboard` | `DashboardPage` | Employee search, counts, main tasks, the biggest skill gaps (`GET /employees/common-gaps`) and critical skill alerts |
 | `/employees` | `EmployeesPage` | Employee list with search |
 | `/employees/add` | `AddEmployeePage` | Create an employee manually, or upload a PDF/DOCX resume to create one with AI |
 | `/employees/:id` | `EmployeeDetailsPage` | Profile, education, certifications; add/edit/remove employee skills ("Verified" badge for tested levels); delete employee; **Skill Assessments** card (Start Test / Assign Test / Cancel, history) |
@@ -99,7 +99,7 @@ Defined in `src/App.tsx`. Routes are grouped by role with `ProtectedRoute roles=
 | `/my/assessments` | `MyAssessmentsPage` | **Employee portal:** assigned / in-progress test, skills the next test covers, history |
 | `/assessments/start` | `AssessmentInstructionsPage` | Skills in the test and the rules; starts the employee's own test. With `?employee=<id>` (HR) it starts the test on that employee's behalf |
 | `/assessments/:id` | `AssessmentPage` | Takes the test (employee or HR): one question at a time, per-question and overall timers, answers saved immediately, heartbeat, "open on another device" screen |
-| `/assessments/:id/result` | `AssessmentResultPage` | Per-skill result: level before → assessed, required level, correct / 5, profile change |
+| `/assessments/:id/result` | `AssessmentResultPage` | Skills to improve and skills at the right level, one box each: test result next to what the job needs, correct answers, profile change |
 
 The test pages are open to both roles; the backend decides access (owner or HR).
 

@@ -49,3 +49,4 @@ build/
 # docx & pdf files
 *.docx
 *.pdf
+!app/demo/cvs/*.pdf

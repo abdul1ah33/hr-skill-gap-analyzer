@@ -24,16 +24,20 @@ from app.api.endpoints.question_bank import router as question_bank_router
 from app.api.endpoints.organization import router as organization_router
 from app.api.endpoints.translations import router as translations_router
 
-from app.core.config import CORS_ORIGINS, QUESTION_WRITER_ENABLED
+from app.core.config import CORS_ORIGINS, DEMO_MODE, QUESTION_WRITER_ENABLED
 from app.core.exception_handlers import register_exception_handlers
 from app.services.question_writer_service import start_worker
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    stop = start_worker() if QUESTION_WRITER_ENABLED else None
+    # Visitors of the demo must not use up its AI requests in the background
+    stops = [start_worker()] if QUESTION_WRITER_ENABLED and not DEMO_MODE else []
+    if DEMO_MODE:
+        from app.demo.reset import start_nightly_reset
+        stops.append(start_nightly_reset())
     yield
-    if stop:
+    for stop in stops:
         stop.set()
 
 
@@ -45,6 +49,16 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+
+if DEMO_MODE:
+    from app.demo import ai_limits
+    from app.demo.guard import DemoGuard
+    from app.demo.router import router as demo_router
+
+    ai_limits.install()
+    app.add_middleware(DemoGuard)
+    # Before the normal routers, because it replaces some of their requests
+    app.include_router(demo_router, tags=["Demo"])
 
 app.add_middleware(
     CORSMiddleware,

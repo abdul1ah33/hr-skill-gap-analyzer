@@ -1,12 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import GEMINI_API_KEY
 from app.services.course_recommendation_service import CourseRecommendationService
-from app.services.critical_skill_service import EmployeeCriticalAlerts, get_critical_alerts
+from app.services.critical_skill_service import CommonGap, EmployeeCriticalAlerts, get_common_gaps, get_critical_alerts
 from app.services.gap_analysis_service import NoRequiredSkillsError, SkillGapService
 from app.services.report_pdf_service import NoSavedReportError, ReportOutdatedError, create_report_pdf
 from app.services.soft_assessment_service import employee_section
@@ -97,6 +97,20 @@ def critical_alerts_route(
     db: Session = Depends(get_db),
 ):
     return get_critical_alerts(db, employee_id)
+
+
+# ─── GET /employees/common-gaps ──────────────────────────────────────────────
+
+@router.get(
+    "/common-gaps",
+    response_model=list[CommonGap],
+    summary="The essential skills that the most employees lack for their position",
+)
+def common_gaps_route(
+    limit: int = Query(default=8, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    return get_common_gaps(db, limit)
 
 
 # ─── GET /employees ───────────────────────────────────────────────────────────

@@ -2,18 +2,21 @@
 
 ✅ done · ⏸️ later. Each item says what changes, so it can be started without reading old discussions.
 
-## 1. Demo site ⏸️
+## 1. Demo site
 
-A public site where companies try the app themselves.
+A public site where companies try the app themselves. How it works: [demo.md](demo.md).
 
-- An invented company with sample employees, tests and prepared reports. No Port Institute name, positions or questions without its written permission.
-- Two buttons on the first page: "Try as HR" and "Try as employee".
-- Resets every night, because visitors share it.
-- Sample CVs only, so nobody uploads a real person's CV. A daily limit on new AI requests.
-- Risky actions off, such as changing passwords and creating login links.
-- For seriously interested companies: a private trial copy for about 14 days.
+- ✅ 12 of the institute's jobs with their skills and questions, and 20 made-up employees. The institute's name and job descriptions are left out.
+- ✅ "Try as HR" and "Try as employee", in English and Arabic.
+- ✅ Nightly reset, sample CVs only, a daily limit on new AI requests, risky actions off.
+- ✅ Test server on Azure: the demo open to anyone with the link, and the main version with a login.
+- ⏸️ The prepared gap reports and course suggestions (`build_demo.py reports`). Needs Gemini.
+- ⏸️ **Still needed:** the institute's written permission, because its jobs, questions and course titles are used. Then a paid server (AWS), a domain, its own Gemini key and a contact link.
+- ⏸️ For seriously interested companies: a private trial copy for about 14 days.
 
 ## 2. Several companies on one server ⏸️
+
+The first step is done: `deploy/server/` runs two copies behind one shared Caddy on the test server.
 
 Start when the demo or a second company needs it. Decision: one shared server, but every company keeps its **own app copy, database and passwords**, on a subdomain of one domain (`port.yourapp.com`, `companyb.yourapp.com`).
 

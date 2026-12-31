@@ -1,0 +1,11 @@
+# The front door of a server that runs several copies of the app
+# (docs/deployment.md): one block per copy. It gets the HTTPS certificates.
+{$MAIN_DOMAIN} {
+	reverse_proxy main:80
+}
+
+{$DEMO_DOMAIN} {
+	# Open to everyone with the link, but not listed in search engines
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy demo:80
+}

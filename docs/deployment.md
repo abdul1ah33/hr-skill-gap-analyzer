@@ -70,6 +70,27 @@ Don't run the made-up employee script (`add_mock_employees.py`) or use demo pass
 
 ---
 
+## Two copies on one server
+
+The test server runs the main version and the demo next to each other. Each keeps its own database and passwords. A shared Caddy (`deploy/server/`) takes ports 80 and 443 and sends each domain to its copy.
+
+| Address | Copy | Settings on the server |
+|---|---|---|
+| `MAIN_DOMAIN` | Main version, HR and employees sign in | `.env`, with `COPY_NAME=main` |
+| `DEMO_DOMAIN` | Demo ([demo.md](demo.md)) | `deploy/demo/.env`, with `COPY_NAME=demo` |
+
+`deploy/server/.env` holds the two domains. Every command for a copy also needs `deploy/server/behind.yml`:
+
+```bash
+docker compose -f deploy/server/docker-compose.yml --env-file deploy/server/.env up -d
+docker compose -f docker-compose.yml -f deploy/server/behind.yml --env-file .env up -d
+docker compose -f deploy/demo/docker-compose.yml -f deploy/server/behind.yml --env-file deploy/demo/.env up -d
+```
+
+The main version's data on the test server is a copy of the laptop's made-up data, made by `institutions/build_online_copy.py` (git-ignored). It gives HR a new password and turns off the employees' old ones.
+
+---
+
 ## Updating
 
 On each server:
