@@ -36,7 +36,7 @@ router = APIRouter()
 VISITOR_NOTE = "Added by a demo visitor"
 VISITOR_HOURS = 3
 
-GUESTS_PER_HOUR = 20
+GUESTS_PER_HOUR = 100
 
 CV_FOLDER = Path(__file__).parent / "cvs"
 
