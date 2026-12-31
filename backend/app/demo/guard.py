@@ -47,7 +47,7 @@ class DemoGuard:
             refused = JSONResponse({"detail": TURNED_OFF, "code": "DEMO_OFF"}, status_code=403)
             return await refused(scope, receive, send)
 
-        visit = Visit(visitor=scope["client"][0] if scope.get("client") else "")
+        visit = Visit()
         replaced = False
 
         async def send_or_replace(message: Message) -> None:

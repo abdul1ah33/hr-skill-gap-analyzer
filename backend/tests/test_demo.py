@@ -6,6 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from google.genai import models
+from google.genai.errors import ClientError
 
 from app.core.exception_handlers import register_exception_handlers
 from app.demo import ai_limits, router as demo
@@ -31,7 +32,6 @@ def demo_client(db, factory):
     demo._recent_guests.clear()
     factory.role("Employee")
     db.commit()
-    ai_limits.reset_counts()
     return TestClient(app)
 
 
@@ -184,45 +184,35 @@ def test_critical_skills_can_be_changed_but_not_the_free_text(demo_client, hr, f
 
 
 class TestAiLimits:
-    def call(self, visit=None):
-        token = ai_limits.current_visit.set(visit)
-        try:
+    @pytest.fixture
+    def analyse(self, demo_client, hr, factory, monkeypatch):
+        """Asks for a gap report while Google answers with this quota error."""
+        def ask(quota):
+            def refuse(self, **request):
+                raise ClientError(429, {"error": {"message": "Quota exceeded", "details": [{"quotaId": quota}]}})
+
+            monkeypatch.setattr(models.Models, "generate_content", refuse)
+            ai_limits.install()
+            monkeypatch.setattr("app.api.endpoints.employees.GEMINI_API_KEY", "test")
+            position = factory.position()
+            factory.position_skill(position, factory.skill("welding"))
+            employee = factory.employee(position=position)
+            return demo_client.get(f"/employees/{employee.id}/skill-gap", headers=hr)
+        return ask
+
+    def test_many_requests_are_allowed(self, gemini):
+        for _ in range(500):
             models.Models.generate_content(None, model="m")
-        finally:
-            ai_limits.current_visit.reset(token)
+        assert len(gemini) == 500
 
-    def test_per_visitor(self, gemini, monkeypatch):
-        monkeypatch.setattr(ai_limits, "DEMO_AI_REQUESTS_PER_VISITOR", 1)
-        ai_limits.reset_counts()
-        first = ai_limits.Visit("a")
-        self.call(first)
-        self.call(first)  # the same request may need several calls
-        blocked = ai_limits.Visit("a")
-        with pytest.raises(ai_limits.DemoLimitError):
-            self.call(blocked)
-        assert blocked.limit == ai_limits.VISITOR_LIMIT
-        self.call(ai_limits.Visit("b"))
-        assert len(gemini) == 3
-
-    def test_for_everyone(self, gemini, monkeypatch):
-        monkeypatch.setattr(ai_limits, "DEMO_AI_CALLS_PER_DAY", 2)
-        ai_limits.reset_counts()
-        self.call(ai_limits.Visit("a"))
-        self.call(ai_limits.Visit("b"))
-        with pytest.raises(ai_limits.DemoLimitError):
-            self.call(ai_limits.Visit("c"))
-        assert len(gemini) == 2
-
-    def test_the_visitor_sees_why(self, demo_client, hr, factory, gemini, monkeypatch):
-        monkeypatch.setattr(ai_limits, "DEMO_AI_REQUESTS_PER_VISITOR", 0)
-        monkeypatch.setattr("app.api.endpoints.employees.GEMINI_API_KEY", "test")
-        ai_limits.reset_counts()
-        position = factory.position()
-        factory.position_skill(position, factory.skill("welding"))
-        employee = factory.employee(position=position)
-        response = demo_client.get(f"/employees/{employee.id}/skill-gap", headers=hr)
+    def test_the_visitor_sees_that_the_day_is_used_up(self, analyse):
+        response = analyse("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
         assert (response.status_code, response.json()["code"]) == (429, "DEMO_LIMIT")
-        assert gemini == []
+
+    def test_the_limit_per_minute_is_not_called_a_day(self, analyse):
+        response = analyse("GenerateRequestsPerMinutePerProjectPerModel-FreeTier")
+        assert response.status_code >= 400
+        assert response.json().get("code") != "DEMO_LIMIT"
 
 
 def test_only_a_demo_database_is_ever_reset():

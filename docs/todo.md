@@ -8,7 +8,7 @@ A public site where companies try the app themselves. How it works: [demo.md](de
 
 - ✅ 12 of the institute's jobs with their skills and questions, and 20 made-up employees. The institute's name and job descriptions are left out.
 - ✅ "Try as HR" and "Try as employee", in English and Arabic.
-- ✅ Nightly reset, sample CVs only, a daily limit on new AI requests, risky actions off.
+- ✅ Nightly reset, sample CVs only, risky actions off.
 - ✅ Test server on Azure: the demo open to anyone with the link, and the main version with a login.
 - ⏸️ The prepared gap reports and course suggestions (`build_demo.py reports`). Needs Gemini.
 - ⏸️ **Still needed:** the institute's written permission, because its jobs, questions and course titles are used. Then a paid server (AWS), a domain, its own Gemini key and a lawyer's check of the privacy policy and terms.

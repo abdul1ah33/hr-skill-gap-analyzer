@@ -10,7 +10,7 @@ A separate copy of the app for marketing: its own address, database, passwords a
 | **Try as employee** | A new "Guest" employee in the job they choose, removed after 3 hours. Then "See it as HR" opens their own result |
 | **Turned off** | Everything that isn't in `ALLOWED` (`backend/app/demo/guard.py`): names, jobs, employees, passwords, login links, company settings. A new feature is off until it is added there |
 | **CVs** | Only the three invented ones in `backend/app/demo/cvs`; the server refuses any other file |
-| **AI** | 5 new requests per visitor (by network address) and 400 Gemini calls in total per day. Prepared reports need none |
+| **AI** | No limit of our own. Google's free limit (500 calls a day, 15 a minute) is shared by every copy that uses the same key. Prepared reports need no calls |
 | **Reset** | Every night at 1:00 UTC the database becomes a new copy of `<database>_clean` |
 
 In the website, elements with `data-demo-off` are hidden. That is only for looks; the server does the blocking.

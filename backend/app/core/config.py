@@ -76,9 +76,6 @@ ASSESSMENT_SESSION_TIMEOUT_SECONDS = int(os.getenv("ASSESSMENT_SESSION_TIMEOUT_S
 # ==========================================
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
-# New AI requests per visitor and Gemini calls for everyone together, per day
-DEMO_AI_REQUESTS_PER_VISITOR = int(os.getenv("DEMO_AI_REQUESTS_PER_VISITOR", "5"))
-DEMO_AI_CALLS_PER_DAY = int(os.getenv("DEMO_AI_CALLS_PER_DAY", "400"))
 
 # When the demo goes back to its clean copy (1:00 UTC is 3:00 or 4:00 in Egypt)
 DEMO_RESET_HOUR_UTC = int(os.getenv("DEMO_RESET_HOUR_UTC", "1"))
