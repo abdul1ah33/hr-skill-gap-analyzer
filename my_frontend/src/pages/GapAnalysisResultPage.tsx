@@ -389,7 +389,7 @@ export default function GapAnalysisResultPage() {
         {/* ── idle (not yet run) ── */}
         {analysisState === "idle" && (
           <div
-            className="flex flex-col items-center gap-4 rounded-2xl py-20"
+            className="flex flex-col items-center gap-4 rounded-2xl px-4 py-20"
             style={{ background: "var(--card)", border: "2px dashed var(--border)" }}
           >
             <div

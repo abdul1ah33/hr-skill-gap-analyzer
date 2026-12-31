@@ -48,7 +48,7 @@ export default function MyAssessmentsPage() {
       {/* Current / assigned test */}
       {active?.status === "in_progress" && (
         <Card className="ring-amber-500/40">
-          <CardContent className="flex items-center justify-between gap-4 p-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-4">
               <PlayCircle className="h-8 w-8 text-amber-500" />
               <div>
@@ -65,7 +65,7 @@ export default function MyAssessmentsPage() {
 
       {active?.status === "assigned" && (
         <Card className="ring-sky-500/40">
-          <CardContent className="flex items-center justify-between gap-4 p-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-4">
               <ClipboardList className="h-8 w-8 text-sky-500" />
               <div>

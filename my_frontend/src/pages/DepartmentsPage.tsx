@@ -97,6 +97,7 @@ function DepartmentsPage() {
 
       {/* Add Department card */}
       <div
+        data-demo-off
         className="rounded-2xl p-6"
         style={{
           background: "var(--card)",
@@ -174,6 +175,7 @@ function DepartmentsPage() {
                 <button
                   type="button"
                   onClick={() => handleDelete(department.id)}
+                  data-demo-off
                   className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10"
                   title={t("Delete department")}
                 >

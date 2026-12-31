@@ -293,7 +293,7 @@ function PositionDetailsPage() {
       >
         {/* Section header */}
         <div
-          className="flex items-center justify-between px-6 py-4"
+          className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
           style={{ borderBottom: "1px solid var(--border)" }}
         >
           <div className="flex items-center gap-3">
@@ -308,11 +308,12 @@ function PositionDetailsPage() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* AI Generate button */}
             <Button
               type="button"
               onClick={handleGenerate}
+              data-demo-off
               disabled={generating}
               className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               style={{
@@ -328,6 +329,7 @@ function PositionDetailsPage() {
             <Button
               type="button"
               onClick={() => setShowAddSkill(!showAddSkill)}
+              data-demo-off
               className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
               style={{
                 background: "linear-gradient(135deg, #6c63ff, #a78bfa)",
@@ -489,7 +491,7 @@ function PositionDetailsPage() {
                 return (
                   <div
                     key={ps.id}
-                    className="flex items-center justify-between rounded-xl px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3"
                     style={{ background: "var(--muted)" }}
                   >
                     <div className="flex items-center gap-3 flex-wrap">
@@ -631,6 +633,7 @@ function PositionDetailsPage() {
                         <button
                           type="button"
                           onClick={() => handleDeleteSkill(ps.id)}
+                          data-demo-off
                           className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-red-50"
                           title={t("Remove skill")}
                         >

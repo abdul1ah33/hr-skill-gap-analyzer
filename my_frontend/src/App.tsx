@@ -25,13 +25,17 @@ import AssessmentPage from "./pages/AssessmentPage";
 import AssessmentResultPage from "./pages/AssessmentResultPage";
 import MyAssessmentsPage from "./pages/MyAssessmentsPage";
 
+import DemoBar from "./components/DemoBar";
+import { DEMO } from "./lib/demo";
+import DemoPage from "./pages/DemoPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
     <BrowserRouter>
+      {DEMO && <DemoBar />}
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={DEMO ? <DemoPage /> : <LoginPage />} />
         <Route path="/set-password" element={<SetPasswordPage />} />
 
         {/* HR */}

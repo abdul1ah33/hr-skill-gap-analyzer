@@ -134,6 +134,7 @@ function PositionsPage() {
 
       {/* Add Position card */}
       <div
+        data-demo-off
         className="rounded-2xl p-6"
         style={{
           background: "var(--card)",
@@ -350,6 +351,7 @@ function PositionsPage() {
                     <button
                       type="button"
                       onClick={() => startEdit(position)}
+                      data-demo-off
                       className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent"
                       title={t("Edit position")}
                     >
@@ -362,6 +364,7 @@ function PositionsPage() {
                     <button
                       type="button"
                       onClick={() => handleDeletePosition(position.id)}
+                      data-demo-off
                       className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-50"
                       title={t("Delete position")}
                     >

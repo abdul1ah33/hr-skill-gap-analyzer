@@ -54,7 +54,7 @@ function SettingsPage() {
           {t("Appearance")}
         </h2>
         <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
-          {t("Choose how the HR Skill Gap platform looks on this device.")}
+          {t("Choose how SmartTNA looks on this device.")}
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -99,7 +99,7 @@ function SettingsPage() {
         </div>
       </section>
 
-      <ChangePasswordForm />
+      <div data-demo-off><ChangePasswordForm /></div>
 
       {/* Account */}
       <section

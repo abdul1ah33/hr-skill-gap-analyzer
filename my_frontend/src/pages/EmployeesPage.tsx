@@ -68,7 +68,7 @@ function EmployeesPage() {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
             {t("Employees")}
@@ -127,19 +127,19 @@ function EmployeesPage() {
         <Table>
           <TableHeader>
             <TableRow style={{ borderBottom: "1px solid var(--border)", background: "var(--muted)" }}>
-              <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+              <TableHead className="hidden px-6 py-3 text-xs font-semibold uppercase tracking-wide md:table-cell" style={{ color: "var(--muted-foreground)" }}>
                 {t("Employee #")}
               </TableHead>
               <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
                 {t("Name")}
               </TableHead>
-              <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+              <TableHead className="hidden px-6 py-3 text-xs font-semibold uppercase tracking-wide xl:table-cell" style={{ color: "var(--muted-foreground)" }}>
                 {t("Email")}
               </TableHead>
-              <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+              <TableHead className="hidden px-6 py-3 text-xs font-semibold uppercase tracking-wide lg:table-cell" style={{ color: "var(--muted-foreground)" }}>
                 {t("Department")}
               </TableHead>
-              <TableHead className="px-6 py-3 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+              <TableHead className="hidden px-6 py-3 text-xs font-semibold uppercase tracking-wide md:table-cell" style={{ color: "var(--muted-foreground)" }}>
                 {t("Position")}
               </TableHead>
             </TableRow>
@@ -162,11 +162,11 @@ function EmployeesPage() {
                   className="transition-colors hover:bg-[var(--muted)]"
                   style={{ borderBottom: "1px solid var(--border)" }}
                 >
-                  <TableCell className="px-6 py-4 text-sm font-mono" style={{ color: "var(--muted-foreground)" }}>
+                  <TableCell className="hidden px-6 py-4 text-sm font-mono md:table-cell" style={{ color: "var(--muted-foreground)" }}>
                     {employee.employee_number}
                   </TableCell>
 
-                  <TableCell className="px-6 py-4">
+                  <TableCell className="whitespace-normal px-6 py-4">
                     <div className="flex items-center gap-2">
                     <Link
                       to={`/employees/${employee.id}`}
@@ -178,22 +178,28 @@ function EmployeesPage() {
                       >
                         {employee.first_name[0]}{employee.last_name[0]}
                       </div>
-                      <span
-                        className="text-sm font-semibold group-hover:underline"
-                        style={{ color: "var(--foreground)" }}
-                      >
-                        {employee.first_name} {employee.last_name}
+                      <span>
+                        <span
+                          className="block text-sm font-semibold group-hover:underline"
+                          style={{ color: "var(--foreground)" }}
+                        >
+                          {employee.first_name} {employee.last_name}
+                        </span>
+                        {/* The other columns don't fit on a phone */}
+                        <span className="block text-xs text-muted-foreground md:hidden">
+                          {employee.position ? tn(employee.position.title) : "—"} · {employee.employee_number}
+                        </span>
                       </span>
                     </Link>
                     <CriticalMark employeeId={employee.id} alerts={alerts.get(employee.id)} />
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-6 py-4 text-sm" style={{ color: "var(--muted-foreground)" }}>
+                  <TableCell className="hidden px-6 py-4 text-sm xl:table-cell" style={{ color: "var(--muted-foreground)" }}>
                     {employee.email}
                   </TableCell>
 
-                  <TableCell className="px-6 py-4">
+                  <TableCell className="hidden whitespace-normal px-6 py-4 lg:table-cell">
                     {(employee.department?.name || employee.position?.department?.name) ? (
                       <span
                         className="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium"
@@ -206,7 +212,7 @@ function EmployeesPage() {
                     )}
                   </TableCell>
 
-                  <TableCell className="px-6 py-4 text-sm" style={{ color: "var(--muted-foreground)" }}>
+                  <TableCell className="hidden whitespace-normal px-6 py-4 text-sm md:table-cell" style={{ color: "var(--muted-foreground)" }}>
                     {employee.position ? tn(employee.position.title) : "—"}
                   </TableCell>
                 </TableRow>

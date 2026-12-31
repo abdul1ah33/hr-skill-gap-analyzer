@@ -55,7 +55,7 @@ function LoginPage() {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center"
+      className="flex min-h-screen items-center justify-center p-4"
       style={{ background: "var(--background)" }}
     >
       <div
@@ -75,7 +75,7 @@ function LoginPage() {
             <Sparkles className="h-6 w-6 text-white" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-bold text-white">{t("HR Skill Gap")}</h1>
+            <h1 className="text-xl font-bold" style={{ color: "white" }}>SmartTNA</h1>
             <p className="text-sm text-white/70">{t("Analytics Platform")}</p>
           </div>
         </div>

@@ -93,7 +93,7 @@ function SkillsPage() {
 
       {error && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
 
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
+      <section data-demo-off className="rounded-2xl border bg-card p-6 shadow-sm">
         <h2 className="text-base font-semibold">{t("Add a skill")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Use a specific name in English, like \"forklift operation\". Then add it to a position on the position page.")}

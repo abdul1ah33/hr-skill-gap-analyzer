@@ -105,7 +105,7 @@ export default function EmployeePicker({
               <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{t("No employees found.")}</p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((emp, idx) => {
                 const initials = `${emp.first_name[0]}${emp.last_name[0]}`;
                 const hasPosition = !!emp.position;

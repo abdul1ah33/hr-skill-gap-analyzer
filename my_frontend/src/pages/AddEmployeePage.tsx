@@ -7,6 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { findContactDetails, importResume, type ContactDetails } from "../services/resumeService";
 import ResumeReview from "../components/ResumeReview";
+import SampleCVPicker from "../components/SampleCVPicker";
+import { DEMO } from "../lib/demo";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +72,10 @@ function AddEmployeePage() {
       return;
     }
 
+    await checkResume(file);
+  };
+
+  const checkResume = async (file: File) => {
     const extension = file.name
       .substring(file.name.lastIndexOf("."))
       .toLowerCase();
@@ -167,7 +173,7 @@ function AddEmployeePage() {
           <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
             {t("Import from Resume")}
           </p>
-          <p className="mt-0.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
+          <p data-demo-off className="mt-0.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
             {t("Upload an English PDF or DOCX file. Its skills are compared with the position you choose.")}
           </p>
           <select
@@ -186,7 +192,10 @@ function AddEmployeePage() {
           </select>
         </div>
 
+        {DEMO && <SampleCVPicker disabled={uploadingResume} onPick={checkResume} />}
+
         <label
+          data-demo-off
           htmlFor="resume-upload"
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:opacity-90"
           style={{
@@ -231,6 +240,7 @@ function AddEmployeePage() {
 
       {/* Manual form card */}
       <div
+        data-demo-off
         className="rounded-2xl p-6"
         style={{
           background: "var(--card)",

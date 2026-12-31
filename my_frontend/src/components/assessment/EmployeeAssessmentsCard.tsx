@@ -61,7 +61,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
       className="rounded-2xl overflow-hidden"
       style={{ background: "var(--card)", border: "1px solid var(--border)", boxShadow: "0 2px 12px rgba(0,0,0,0.05)" }}
     >
-      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
           <ClipboardCheck style={{ width: "18px", height: "18px", color: "var(--primary)" }} />
           <h2 className="text-base font-semibold" style={{ color: "var(--foreground)" }}>
@@ -69,7 +69,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             disabled={busy || active !== undefined}
@@ -96,7 +96,7 @@ export default function EmployeeAssessmentsCard({ employeeId }: Props) {
 
       <div className="space-y-4 px-6 py-4">
         {active?.status === "assigned" && (
-          <div className="flex items-center justify-between rounded-xl p-3" style={{ background: "var(--muted)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3" style={{ background: "var(--muted)" }}>
             <p className="text-sm" style={{ color: "var(--foreground)" }}>
               {t("Test assigned {{date}}. The employee can start it from their account, or you can start it here.", {
               date: formatDateTime(active.assigned_at),

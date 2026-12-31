@@ -197,7 +197,7 @@ export default function AssessmentInstructionsPage() {
             {canStart ? (
               <div className="divide-y">
                 {preview.assessable.map((skill) => (
-                  <div key={skill.skill_id} className="flex items-center justify-between py-3">
+                  <div key={skill.skill_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                     <div>
                       <p className="font-medium capitalize">{tn(skill.skill_name)}</p>
                       <p className="text-xs text-muted-foreground">

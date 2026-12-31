@@ -12,3 +12,10 @@ export interface EmployeeCriticalAlerts {
   employee_id: number;
   alerts: CriticalAlert[];
 }
+
+/** An essential skill that many employees don't have at the level they need. */
+export interface CommonGap {
+  skill: string;
+  needed_by: number;
+  employees: { employee_id: number; employee_level: string | null; required_level: string }[];
+}

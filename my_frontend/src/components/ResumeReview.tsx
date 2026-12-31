@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 
 import { getErrorMessage } from "../lib/apiError";
+import { DEMO } from "../lib/demo";
 import { t } from "../lib/i18n";
 import { previewResume, type ContactDetails } from "../services/resumeService";
 import { Button } from "./ui/button";
@@ -65,6 +66,8 @@ export default function ResumeReview({ file, found, importing, onImport, onCance
             {label}
             <Input
               {...input}
+              // The demo always uses what is in the sample CV
+              readOnly={DEMO}
               // Emails and phone numbers are always read from left to right
               dir={key === "email" || key === "phone" ? "ltr" : undefined}
               value={contact[key]}

@@ -1,407 +1,212 @@
-import { useEffect, useState, useRef } from "react";
-import { Users, BriefcaseBusiness, Building2, TrendingUp, ArrowRight, Sparkles } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight, BarChart3, BriefcaseBusiness, Building2, ChevronDown, ClipboardCheck, ShieldAlert, TrendingDown, UserPlus,
+  Users, type LucideIcon,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+
+import EmployeeSearch from "../components/EmployeeSearch";
+import { useCountUp } from "../hooks/useCountUp";
+import { alertText } from "../lib/criticalAlert";
 import { t } from "../lib/i18n";
-import { getEmployeeCount } from "../services/employeeService";
+import { tn } from "../lib/names";
+import { getCommonGaps, getCriticalAlerts } from "../services/criticalSkillService";
 import { getDepartmentCount } from "../services/departmentService";
+import { getEmployeeCount, getEmployees } from "../services/employeeService";
 import { getPositionCount } from "../services/positionService";
+import type { CommonGap, EmployeeCriticalAlerts } from "../types/criticalSkill";
+import type { Employee } from "../types/employee";
 
-// ── Animated counter hook ─────────────────────────────────────────────────────
-function useCountUp(target: number, duration = 1200, start = false) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!start || target === 0) return;
-    let startTime: number | null = null;
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [target, duration, start]);
-  return value;
-}
+const SHOWN_ALERTS = 4;
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
-interface StatCardProps {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  gradient: string;
-  iconBg: string;
-  iconColor: string;
-  href: string;
-  delay: number;
-  animateIn: boolean;
-}
+const tasks = [
+  { icon: BarChart3, color: "#6c63ff", title: t("Find skill gaps"), text: t("Compare an employee with their job"), href: "/gap-analysis" },
+  { icon: ClipboardCheck, color: "#047857", title: t("Test an employee"), text: t("Start a skills test or send it to them"), href: "/skill-assessments" },
+  { icon: UserPlus, color: "#b45309", title: t("Add an employee"), text: t("Fill in a form or upload a CV"), href: "/employees/add" },
+  { icon: BriefcaseBusiness, color: "#1d4ed8", title: t("Set up a job"), text: t("Choose which skills each job needs"), href: "/positions" },
+];
 
-function StatCard({ label, value, icon: Icon, gradient, iconBg, iconColor, href, delay, animateIn }: StatCardProps) {
-  const count = useCountUp(value, 1000, animateIn);
-  const navigate = useNavigate();
+function Stat({ label, value, icon: Icon, href }: { label: string; value: number | null; icon: LucideIcon; href: string }) {
+  const shown = useCountUp(value ?? 0);
   return (
-    <div
-      onClick={() => navigate(href)}
-      className="relative overflow-hidden rounded-2xl cursor-pointer group"
-      style={{
-        background: "var(--card)",
-        border: "1px solid var(--border)",
-        boxShadow: "0 2px 16px rgba(0,0,0,0.06)",
-        opacity: animateIn ? 1 : 0,
-        transform: animateIn ? "translateY(0)" : "translateY(24px)",
-        transition: `opacity 0.5s ease ${delay}ms, transform 0.5s ease ${delay}ms`,
-      }}
-      onMouseEnter={e => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 32px rgba(108,99,255,0.15)";
-        (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)";
-      }}
-      onMouseLeave={e => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 16px rgba(0,0,0,0.06)";
-        (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)";
-      }}
+    <Link
+      to={href}
+      className="group flex flex-col gap-1 rounded-2xl bg-white/10 p-3 outline-none transition-colors hover:bg-white/18 focus-visible:ring-3 focus-visible:ring-[#a78bfa] sm:p-4"
     >
-      <div className="h-1 w-full" style={{ background: gradient }} />
-      <div className="p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--muted-foreground)" }}>
-              {label}
-            </p>
-            <p className="mt-2 text-4xl font-bold" style={{ color: "var(--foreground)" }}>
-              {animateIn ? count : 0}
-            </p>
-          </div>
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-110"
-            style={{ background: iconBg }}
-          >
-            <Icon style={{ width: "22px", height: "22px", color: iconColor }} />
-          </div>
-        </div>
-        <div className="mt-4 flex items-center gap-1 text-xs font-medium" style={{ color: iconColor }}>
-          <span>{t("View all")}</span>
-          <ArrowRight
-            style={{ width: "13px", height: "13px" }}
-            className="transition-transform duration-200 group-hover:translate-x-1"
-          />
-        </div>
-      </div>
-    </div>
+      <Icon className="size-5 text-[#c4b5fd]" />
+      <span className="text-3xl font-bold leading-tight tabular-nums sm:text-4xl">{value === null ? "–" : shown}</span>
+      <span className="text-xs text-white/75 sm:text-sm">{label}</span>
+    </Link>
   );
 }
 
-// ── Quick action card ─────────────────────────────────────────────────────────
-interface QuickActionProps {
-  label: string;
-  description: string;
-  icon: React.ElementType;
-  href: string;
-  color: string;
-  bg: string;
-  delay: number;
-  animateIn: boolean;
-}
-
-function QuickAction({ label, description, icon: Icon, href, color, bg, delay, animateIn }: QuickActionProps) {
-  const navigate = useNavigate();
+function GapRow({ gap, employees, index }: { gap: CommonGap; employees: Map<number, Employee>; index: number }) {
+  const percent = Math.round((gap.employees.length / gap.needed_by) * 100);
   return (
-    <button
-      onClick={() => navigate(href)}
-      className="flex w-full items-center gap-4 rounded-2xl p-4 text-start"
-      style={{
-        background: bg,
-        border: `1px solid ${color}22`,
-        opacity: animateIn ? 1 : 0,
-        transform: animateIn ? "translateX(0)" : "translateX(-16px)",
-        transition: `opacity 0.45s ease ${delay}ms, transform 0.45s ease ${delay}ms`,
-      }}
-      onMouseEnter={e => {
-        (e.currentTarget as HTMLButtonElement).style.background = `${color}18`;
-        (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.01)";
-      }}
-      onMouseLeave={e => {
-        (e.currentTarget as HTMLButtonElement).style.background = bg;
-        (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)";
-      }}
-    >
-      <div
-        className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
-        style={{ background: `${color}22` }}
-      >
-        <Icon style={{ width: "18px", height: "18px", color }} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{label}</p>
-        <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>{description}</p>
-      </div>
-      <ArrowRight style={{ width: "16px", height: "16px", color: "var(--muted-foreground)", marginInlineStart: "auto", flexShrink: 0 }} />
-    </button>
+    <li>
+      <details className="group rounded-2xl transition-colors open:bg-muted">
+        <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-2xl px-3 py-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold first-letter:uppercase">{tn(gap.skill)}</span>
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            {t("{{missing}} of {{total}} employees", { missing: gap.employees.length, total: gap.needed_by })}
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+          </span>
+          <span className="col-span-2 h-3 overflow-hidden rounded-full bg-border" aria-hidden="true">
+            <span
+              className="demo-bar-fill block h-full rounded-full bg-gradient-to-r from-[#6c63ff] to-[#a78bfa] rtl:bg-gradient-to-l"
+              style={{ width: `${percent}%`, animationDelay: `${index * 90}ms` }}
+            />
+          </span>
+        </summary>
+        <ul className="max-h-72 overflow-y-auto px-1 pb-2">
+          {gap.employees.map(({ employee_id, employee_level, required_level }) => {
+            const employee = employees.get(employee_id);
+            return employee && (
+              <li key={employee_id}>
+                <Link to={`/employees/${employee_id}`} className="grid gap-x-4 rounded-xl px-3 py-2 text-sm hover:bg-card sm:grid-cols-2">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{employee.first_name} {employee.last_name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{tn(employee.position?.title)}</span>
+                  </span>
+                  <span className="self-center text-muted-foreground">
+                    {t("Has: {{level}} · Needs: {{required}}", { level: t(employee_level ?? "None"), required: t(required_level) })}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </li>
   );
 }
 
-// ── Floating orbs background decoration ──────────────────────────────────────
-function FloatingOrbs() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-      <div
-        className="absolute rounded-full"
-        style={{
-          width: 180, height: 180,
-          background: "radial-gradient(circle, rgba(108,99,255,0.35) 0%, transparent 70%)",
-          top: -40, right: -40,
-          animation: "float1 6s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="absolute rounded-full"
-        style={{
-          width: 120, height: 120,
-          background: "radial-gradient(circle, rgba(16,185,129,0.25) 0%, transparent 70%)",
-          bottom: 10, left: 30,
-          animation: "float2 8s ease-in-out infinite",
-        }}
-      />
-    </div>
-  );
-}
-
-// ── Main dashboard page ───────────────────────────────────────────────────────
-function DashboardPage() {
-  const [counts, setCounts] = useState({ employees: 0, departments: 0, positions: 0 });
-  const [loading, setLoading] = useState(true);
-  const [animateIn, setAnimateIn] = useState(false);
-  const navigate = useNavigate();
-  const hasFetched = useRef(false);
+export default function DashboardPage() {
+  const [counts, setCounts] = useState<(number | null)[]>([null, null, null]);
+  const [employees, setEmployees] = useState<Map<number, Employee>>(new Map());
+  const [gaps, setGaps] = useState<CommonGap[] | null>(null);
+  const [gapsFailed, setGapsFailed] = useState(false);
+  const [critical, setCritical] = useState<EmployeeCriticalAlerts[]>([]);
+  const [alertsFailed, setAlertsFailed] = useState(false);
 
   useEffect(() => {
-    if (hasFetched.current) return;
-    hasFetched.current = true;
-    Promise.all([getEmployeeCount(), getDepartmentCount(), getPositionCount()])
-      .then(([employees, departments, positions]) => {
-        setCounts({ employees, departments, positions });
-      })
-      .catch((err) => {
-        console.error("Dashboard count fetch failed:", err);
-      })
-      .finally(() => {
-        setLoading(false);
-        setTimeout(() => setAnimateIn(true), 80);
-      });
+    [getEmployeeCount, getDepartmentCount, getPositionCount].forEach((load, index) => {
+      load().then((count) => setCounts((old) => old.map((value, i) => (i === index ? count : value)))).catch(console.error);
+    });
+    getEmployees().then((all) => setEmployees(new Map(all.map((employee) => [employee.id, employee])))).catch(console.error);
+    getCommonGaps().then((all) => setGaps(all.slice(0, 6))).catch(() => setGapsFailed(true));
+    getCriticalAlerts()
+      .then((found) => setCritical(found.filter(({ alerts }) => alerts.some((alert) => alert.severity === "red"))))
+      .catch(() => setAlertsFailed(true));
   }, []);
 
-  const stats = [
-    {
-      label: t("Total Employees"),
-      value: counts.employees,
-      icon: Users,
-      gradient: "linear-gradient(90deg, #6c63ff, #a78bfa)",
-      iconBg: "var(--accent)",
-      iconColor: "var(--primary)",
-      href: "/employees",
-    },
-    {
-      label: t("Departments"),
-      value: counts.departments,
-      icon: Building2,
-      gradient: "linear-gradient(90deg, #10b981, #34d399)",
-      iconBg: "rgba(16,185,129,0.15)",
-      iconColor: "#10b981",
-      href: "/departments",
-    },
-    {
-      label: t("Positions"),
-      value: counts.positions,
-      icon: BriefcaseBusiness,
-      gradient: "linear-gradient(90deg, #f59e0b, #fbbf24)",
-      iconBg: "rgba(245,158,11,0.15)",
-      iconColor: "#f59e0b",
-      href: "/positions",
-    },
-  ];
-
-  const quickActions = [
-    {
-      label: t("Add New Employee"),
-      description: t("Onboard a team member"),
-      icon: Users,
-      href: "/employees/add",
-      color: "#6c63ff",
-      bg: "rgba(108,99,255,0.08)",
-    },
-    {
-      label: t("Run Gap Analysis"),
-      description: t("Identify skill gaps"),
-      icon: TrendingUp,
-      href: "/gap-analysis",
-      color: "#10b981",
-      bg: "rgba(16,185,129,0.08)",
-    },
-    {
-      label: t("Manage Positions"),
-      description: t("View & edit job roles"),
-      icon: BriefcaseBusiness,
-      href: "/positions",
-      color: "#f59e0b",
-      bg: "rgba(245,158,11,0.08)",
-    },
-    {
-      label: t("Departments"),
-      description: t("Organize your teams"),
-      icon: Building2,
-      href: "/departments",
-      color: "#3b82f6",
-      bg: "rgba(59,130,246,0.08)",
-    },
-  ];
-
   return (
-    <>
-      <style>{`
-        @keyframes float1 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50%  { transform: translateY(-18px) rotate(8deg); }
-        }
-        @keyframes float2 {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50%  { transform: translateY(14px) rotate(-6deg); }
-        }
-        @keyframes shimmer {
-          0%   { background-position: -200% 0; }
-          100% { background-position: 200% 0; }
-        }
-        @keyframes pulse-ring {
-          0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(108,99,255,0.35); }
-          70%  { transform: scale(1);    box-shadow: 0 0 0 10px rgba(108,99,255,0); }
-          100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(108,99,255,0); }
-        }
-      `}</style>
+    <div className="mx-auto max-w-7xl space-y-8">
+      {/* Not overflow-hidden: the search results open over the page */}
+      <section className="relative z-10 rounded-3xl bg-[#1c1850] p-5 text-white sm:p-8">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+          <span className="demo-glow start-[-12rem] top-[-16rem] bg-[#6c63ff]" />
+          <span className="demo-glow end-[-10rem] bottom-[-22rem] bg-[#a855f7] [animation-delay:-7s]" />
+        </div>
+        <div className="relative grid items-center gap-8 xl:grid-cols-[1.2fr_1fr]">
+          <div>
+            <h1 className="text-3xl font-bold text-white! sm:text-4xl">{t("Welcome back 👋")}</h1>
+            <p className="pt-2 pb-5 text-white/80 sm:text-lg">{t("Who do you want to look at today?")}</p>
+            <EmployeeSearch large />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Stat label={t("Employees")} value={counts[0]} icon={Users} href="/employees" />
+            <Stat label={t("Departments")} value={counts[1]} icon={Building2} href="/departments" />
+            <Stat label={t("Positions")} value={counts[2]} icon={BriefcaseBusiness} href="/positions" />
+          </div>
+        </div>
+      </section>
 
-      <div className="space-y-6">
-
-        {/* ── Hero header ──────────────────────────────────────────── */}
-        <div
-          className="relative overflow-hidden rounded-2xl p-6"
-          style={{
-            background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-            opacity: animateIn ? 1 : 0,
-            transform: animateIn ? "translateY(0)" : "translateY(-16px)",
-            transition: "opacity 0.5s ease, transform 0.5s ease",
-          }}
-        >
-          <FloatingOrbs />
-          <div className="relative z-10 flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Sparkles style={{ width: "16px", height: "16px", color: "#a78bfa" }} />
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#a78bfa" }}>
-                  {t("HR Intelligence Hub")}
+      <section>
+        <h2 className="pb-4 text-xl font-bold">{t("What do you want to do?")}</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {tasks.map(({ icon: Icon, color, title, text, href }, index) => (
+            <li key={href} className="animate-in fade-in slide-in-from-bottom-4 fill-mode-both duration-500" style={{ animationDelay: `${index * 80}ms` }}>
+              <Link
+                to={href}
+                className="group flex h-full items-center gap-4 rounded-2xl p-4 text-white outline-none transition-transform hover:-translate-y-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 xl:flex-col xl:items-start xl:p-5"
+                style={{ background: color }}
+              >
+                <Icon className="size-8 shrink-0 xl:size-9" strokeWidth={1.75} />
+                <span className="flex-1 xl:pt-6">
+                  <span className="block text-lg font-bold leading-tight">{title}</span>
+                  <span className="block pt-1 text-sm">{text}</span>
                 </span>
-              </div>
-              <h1 className="text-2xl font-bold" style={{ color: "#ffffff" }}>
-                {t("Welcome back, HR Manager 👋")}
-              </h1>
-              <p className="mt-1 text-sm" style={{ color: "#94a3b8" }}>
-                {loading ? t("Loading your workforce data…") : t("Here's a snapshot of your workforce today")}
-              </p>
-            </div>
-            <div
-              className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl"
-              style={{ background: "rgba(108,99,255,0.2)", animation: "pulse-ring 2.5s ease-in-out infinite" }}
-            >
-              <TrendingUp style={{ width: "26px", height: "26px", color: "#a78bfa" }} />
-            </div>
-          </div>
-        </div>
-
-        {/* ── Stat cards ───────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          {stats.map((stat, i) => (
-            <StatCard
-              key={stat.label}
-              {...stat}
-              delay={i * 100}
-              animateIn={animateIn && !loading}
-            />
+                <ArrowRight className="size-5 shrink-0" />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
+      </section>
 
-        {/* ── Quick actions + CTA ──────────────────────────────────── */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      {alertsFailed && (
+        <p role="alert" className="rounded-2xl border bg-card p-5 text-sm text-destructive">
+          {t("The critical skills could not be checked. Please reload the page.")}
+        </p>
+      )}
 
-          {/* Quick actions panel */}
-          <div
-            className="lg:col-span-2 rounded-2xl p-5 space-y-3"
-            style={{
-              background: "var(--card)",
-              border: "1px solid var(--border)",
-              boxShadow: "0 2px 16px rgba(0,0,0,0.05)",
-              opacity: animateIn ? 1 : 0,
-              transform: animateIn ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.5s ease 350ms, transform 0.5s ease 350ms",
-            }}
-          >
-            <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{t("Quick Actions")}</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {quickActions.map((qa, i) => (
-                <QuickAction
-                  key={qa.label}
-                  {...qa}
-                  delay={400 + i * 80}
-                  animateIn={animateIn}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Skill gap CTA */}
-          <div
-            className="relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between"
-            style={{
-              background: "linear-gradient(135deg, #6c63ff 0%, #a78bfa 100%)",
-              opacity: animateIn ? 1 : 0,
-              transform: animateIn ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.5s ease 500ms, transform 0.5s ease 500ms",
-            }}
-          >
-            <div className="pointer-events-none absolute -top-6 -end-6 h-28 w-28 rounded-full bg-white opacity-10" />
-            <div className="pointer-events-none absolute -bottom-8 -start-4 h-20 w-20 rounded-full bg-white opacity-10" />
-            <div className="relative z-10">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
-                <Sparkles style={{ width: "18px", height: "18px", color: "#ffffff" }} />
-              </div>
-              <h3 className="mt-3 text-base font-bold text-white">{t("Skill Gap Analysis")}</h3>
-              <p className="mt-1 text-sm text-white/80">
-                {t("Identify training opportunities and close competency gaps across your workforce.")}
+      <div className={`grid items-start gap-6 ${critical.length > 0 ? "xl:grid-cols-[1.5fr_1fr]" : ""}`}>
+        <section className="rounded-3xl border bg-card p-4 sm:p-6">
+          <div className="flex items-start gap-3 px-3 pb-3">
+            <TrendingDown className="mt-0.5 size-6 shrink-0 text-primary" />
+            <div>
+              <h2 className="text-xl font-bold">{t("Biggest skill gaps")}</h2>
+              <p className="text-sm text-muted-foreground">
+                {t("The skills most employees are missing for their job. Click one to see who.")}
               </p>
             </div>
-            <button
-              onClick={() => navigate("/gap-analysis")}
-              className="relative z-10 mt-4 inline-flex items-center gap-2 self-start rounded-xl bg-white px-4 py-2 text-sm font-semibold transition-all duration-200 hover:scale-105"
-              style={{ color: "var(--primary)" }}
-            >
-              {t("Start Analysis")}
-              <ArrowRight style={{ width: "14px", height: "14px" }} />
-            </button>
           </div>
+          {gaps && gaps.length > 0 ? (
+            <ul className={critical.length > 0 ? "" : "grid items-start gap-x-6 lg:grid-cols-2"}>
+              {gaps.map((gap, index) => <GapRow key={gap.skill} gap={gap} employees={employees} index={index} />)}
+            </ul>
+          ) : (
+            <p className={`px-3 py-4 text-sm ${gapsFailed ? "text-destructive" : "text-muted-foreground"}`}>
+              {gapsFailed
+                ? t("The skill gaps could not be loaded. Please reload the page.")
+                : gaps ? t("Every employee has the essential skills their job needs.") : t("Loading...")}
+            </p>
+          )}
+        </section>
 
-        </div>
-
-        {/* ── Shimmer loading bar ──────────────────────────────────── */}
-        {loading && (
-          <div
-            className="rounded-full h-1 w-full"
-            style={{
-              background: "linear-gradient(90deg, var(--border) 25%, var(--muted) 50%, var(--border) 75%)",
-              backgroundSize: "200% 100%",
-              animation: "shimmer 1.4s infinite",
-            }}
-          />
+        {critical.length > 0 && (
+          <section className="rounded-3xl border-2 border-red-500/30 bg-red-500/5 p-4 sm:p-6">
+            <div className="flex items-start gap-3 pb-4">
+              <ShieldAlert className="mt-0.5 size-6 shrink-0 text-red-600 dark:text-red-400" />
+              <div>
+                <h2 className="text-xl font-bold">{t("Needs attention")}</h2>
+                <p className="text-sm text-muted-foreground">{t("These employees don't have a critical skill their job needs.")}</p>
+              </div>
+            </div>
+            <ul className="space-y-2">
+              {critical.slice(0, SHOWN_ALERTS).map(({ employee_id, alerts }) => {
+                const employee = employees.get(employee_id);
+                return employee && (
+                  <li key={employee_id}>
+                    <Link to={`/employees/${employee_id}`} className="block rounded-2xl border bg-card px-4 py-3 text-sm transition-colors hover:border-red-500/50">
+                      <span className="font-semibold">{employee.first_name} {employee.last_name}</span>
+                      <span className="text-muted-foreground"> · {tn(employee.position?.title)}</span>
+                      {alerts.filter((alert) => alert.severity === "red").map((alert) => (
+                        <span key={alert.skill} className="block pt-0.5 text-red-700 first-letter:uppercase dark:text-red-400">{alertText(alert)}</span>
+                      ))}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {critical.length > SHOWN_ALERTS && (
+              <Link to="/employees" className="block pt-4 text-sm font-semibold text-primary hover:underline">
+                {t("Show all {{count}}", { count: critical.length })}
+              </Link>
+            )}
+          </section>
         )}
-
       </div>
-    </>
+    </div>
   );
 }
-
-export default DashboardPage;

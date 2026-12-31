@@ -7,6 +7,7 @@ import { tn } from "../lib/names";
 import LanguageButton from "../components/LanguageButton";
 import api from "../services/api";
 import { logout } from "../lib/auth";
+import { DEMO } from "../lib/demo";
 
 interface MyProfile {
   first_name: string;
@@ -53,7 +54,7 @@ export default function EmployeeLayout() {
             </div>
             <div>
               <h1 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
-                {t("HR Skill Gap")}
+                SmartTNA
               </h1>
               <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
                 {t("Employee Portal")}
@@ -64,7 +65,8 @@ export default function EmployeeLayout() {
           <nav className="flex gap-2">
             {[
               { to: "/my/assessments", label: t("My Assessments"), icon: ClipboardCheck },
-              { to: "/my/account", label: t("My Account"), icon: KeyRound },
+              // Only for changing the password, which is off in the demo
+              ...(DEMO ? [] : [{ to: "/my/account", label: t("My Account"), icon: KeyRound }]),
             ].map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}

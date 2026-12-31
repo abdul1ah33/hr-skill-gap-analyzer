@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -5,14 +6,14 @@ import {
   BriefcaseBusiness,
   Sparkles,
   Settings,
-  Search,
-  Bell,
   LogOut,
   BarChart3,
   ClipboardCheck,
+  Menu,
 } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { t } from "../lib/i18n";
+import EmployeeSearch from "../components/EmployeeSearch";
 import LanguageButton from "../components/LanguageButton";
 import { logout } from "../lib/auth";
 
@@ -56,6 +57,9 @@ const navigation = [
 
 export default function AppLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // On phones the menu opens over the page
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function handleLogout() {
     logout();
@@ -64,9 +68,12 @@ export default function AppLayout() {
 
   return (
     <div className="flex h-screen w-full overflow-hidden" style={{ background: "var(--background)" }}>
+      {menuOpen && <div className="fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={() => setMenuOpen(false)} />}
+
       {/* Sidebar */}
       <aside
-        className="flex w-64 shrink-0 flex-col overflow-y-auto"
+        onClick={(event) => (event.target as HTMLElement).closest("a") && setMenuOpen(false)}
+        className={`${menuOpen ? "fixed inset-y-0 start-0 z-50 flex" : "hidden"} w-64 shrink-0 flex-col overflow-y-auto lg:static lg:flex`}
         style={{
           background: "var(--sidebar)",
           borderInlineEnd: "1px solid var(--sidebar-border)",
@@ -87,7 +94,7 @@ export default function AppLayout() {
             </div>
             <div>
               <h1 className="text-sm font-bold" style={{ color: "var(--foreground)", letterSpacing: "-0.01em" }}>
-                {t("HR Skill Gap")}
+                SmartTNA
               </h1>
               <p className="text-[11px]" style={{ color: "var(--muted-foreground)" }}>
                 {t("Analytics Platform")}
@@ -171,7 +178,7 @@ export default function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header */}
         <header
-          className="flex h-16 shrink-0 items-center justify-between px-8"
+          className="flex h-16 shrink-0 items-center justify-between px-4 md:px-8"
           style={{
             background: "var(--card)",
             borderBottom: "1px solid var(--border)",
@@ -180,27 +187,21 @@ export default function AppLayout() {
         >
           {/* Page title injected via context or left as branding */}
           <div className="flex items-center gap-3">
-            <div
-              className="flex items-center gap-2 rounded-xl px-4 py-2"
-              style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
+            <button
+              type="button"
+              aria-label={t("Menu")}
+              onClick={() => setMenuOpen(true)}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border lg:hidden"
             >
-              <Search style={{ width: "15px", height: "15px", color: "var(--muted-foreground)" }} />
-              <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-                {t("Search...")}
-              </span>
-            </div>
+              <Menu className="size-4" />
+            </button>
           </div>
+
+          {/* The dashboard has its own, larger search */}
+          {pathname !== "/dashboard" && <div className="hidden flex-1 px-3 md:block lg:px-0"><EmployeeSearch /></div>}
 
           <div className="flex items-center gap-3">
             <LanguageButton />
-
-            {/* Notification bell */}
-            <button
-              className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-[var(--muted)]"
-              style={{ border: "1px solid var(--border)" }}
-            >
-              <Bell style={{ width: "17px", height: "17px", color: "var(--muted-foreground)" }} />
-            </button>
 
             {/* Avatar */}
             <div
@@ -213,7 +214,7 @@ export default function AppLayout() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-8">
+        <main className="flex-1 overflow-auto p-4 md:p-8">
           <Outlet />
         </main>
       </div>

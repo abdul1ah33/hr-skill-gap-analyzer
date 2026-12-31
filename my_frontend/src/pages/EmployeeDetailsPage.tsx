@@ -211,7 +211,7 @@ function EmployeeDetailsPage() {
           boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
         }}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-white"
@@ -229,7 +229,7 @@ function EmployeeDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link to={`/gap-analysis/${employee.id}`}>
               <Button
                 className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90"
@@ -240,7 +240,7 @@ function EmployeeDetailsPage() {
               </Button>
             </Link>
 
-            <Link to={`/employees/${employee.id}/edit`}>
+            <Link to={`/employees/${employee.id}/edit`} data-demo-off>
               <Button
                 className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90"
                 style={{ background: "linear-gradient(135deg, #6c63ff, #a78bfa)", border: "none" }}
@@ -253,6 +253,7 @@ function EmployeeDetailsPage() {
             <Button
               type="button"
               onClick={handleDeleteEmployee}
+              data-demo-off
               className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90"
               style={{ background: "linear-gradient(135deg, #ef4444, #f87171)", border: "none" }}
             >
@@ -289,7 +290,7 @@ function EmployeeDetailsPage() {
         </div>
       </div>
 
-      <EmployeeAccountCard key={employee.id} employee={employee} />
+      <div data-demo-off><EmployeeAccountCard key={employee.id} employee={employee} /></div>
 
       {/* Education */}
       <div
@@ -380,7 +381,7 @@ function EmployeeDetailsPage() {
         }}
       >
         <div
-          className="flex items-center justify-between px-6 py-4"
+          className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
           style={{ borderBottom: "1px solid var(--border)" }}
         >
           <div className="flex items-center gap-3">
@@ -468,10 +469,10 @@ function EmployeeDetailsPage() {
                 return (
                   <div
                     key={employeeSkill.id}
-                    className="flex items-center justify-between rounded-xl px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3"
                     style={{ background: "var(--muted)" }}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                       <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                         {tn(employeeSkill.skill.name)}
                       </p>
@@ -500,7 +501,7 @@ function EmployeeDetailsPage() {
                     </div>
 
                     {editingSkillId === employeeSkill.id ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <select
                           value={editingLevel}
                           onChange={(event) =>

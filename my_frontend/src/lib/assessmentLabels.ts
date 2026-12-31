@@ -68,6 +68,10 @@ export const notAssessableLabels: Record<NotAssessableSkill["reason"], string> =
   over_limit: t("Next test (limit reached)"),
 };
 
+export const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+/** 1 to 3, or 0 without a level. */
+export const levelRank = (level: string | null) => LEVELS.indexOf(level ?? "") + 1;
+
 export const levelClasses: Record<string, string> = {
   Beginner: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
   Intermediate: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",

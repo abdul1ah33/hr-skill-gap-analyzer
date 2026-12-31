@@ -74,7 +74,7 @@ export default function PositionSoftSkillsCard({ positionId }: { positionId: num
                 t("No O*NET occupation yet. Choose one so soft skills can be compared with this job.")
               )}
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={startEditing}>
+            <Button type="button" variant="outline" size="sm" onClick={startEditing} data-demo-off>
               {data.occupation ? t("Change") : t("Choose")}
             </Button>
           </div>
@@ -105,7 +105,7 @@ export default function PositionSoftSkillsCard({ positionId }: { positionId: num
 
         {data && data.skills.length > 0 && (
           <>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {data.skills.map((skill) => (
                 <div key={skill.name} className="flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-2">
                   <span className="text-sm font-medium">{skill.name}</span>

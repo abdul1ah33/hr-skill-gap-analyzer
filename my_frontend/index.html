@@ -4,22 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HR Skill Gap</title>
+    <title>SmartTNA</title>
     <script>
       (function () {
         try {
           var stored = localStorage.getItem("hr-app-theme");
-          var resolved =
-            stored === "dark" || stored === "light"
-              ? stored
-              : window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
-          if (resolved === "dark") document.documentElement.classList.add("dark");
+          // Light unless the user chose otherwise in the settings
+          var dark =
+            stored === "dark" ||
+            (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
           if (localStorage.getItem("hr-app-language") === "ar") {
             document.documentElement.lang = "ar";
             document.documentElement.dir = "rtl";
-            document.title = "فجوة المهارات";
           }
         } catch (e) {}
       })();
