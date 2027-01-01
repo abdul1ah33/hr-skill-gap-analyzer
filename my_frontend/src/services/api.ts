@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { getToken, logout, needsRefresh, setToken } from "../lib/auth";
 import { language } from "../lib/i18n";
+import { BASE } from "../lib/site";
 
 const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -51,8 +52,8 @@ api.interceptors.response.use(undefined, (error) => {
     // Not for a wrong password on the login page (no token was sent)
     if (token && sent === `Bearer ${token}`) {
       logout();
-      const from = window.location.pathname + window.location.search;
-      window.location.assign(`/login?expired=1&next=${encodeURIComponent(from)}`);
+      const from = window.location.pathname.slice(BASE.length) + window.location.search;
+      window.location.assign(`${BASE}/login?expired=1&next=${encodeURIComponent(from)}`);
     }
   }
   return Promise.reject(error);

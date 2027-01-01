@@ -2,11 +2,12 @@ import i18next from "i18next";
 
 import ar from "../locales/ar.json";
 import en from "../locales/en.json";
+import { storageKey } from "./site";
 
 export type Language = "en" | "ar";
 
 // index.html reads the same key to set the direction before the first paint
-const STORAGE_KEY = "hr-app-language";
+const STORAGE_KEY = storageKey("hr-app-language");
 
 export const language: Language = localStorage.getItem(STORAGE_KEY) === "ar" ? "ar" : "en";
 

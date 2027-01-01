@@ -1,7 +1,9 @@
+import { storageKey } from "./site";
+
 export type UserRole = "HR" | "Employee";
 
-const TOKEN_KEY = "access_token";
-const ASSESSMENT_SESSION_PREFIX = "assessment-session:";
+const TOKEN_KEY = storageKey("access_token");
+const ASSESSMENT_SESSION_PREFIX = storageKey("assessment-session:");
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

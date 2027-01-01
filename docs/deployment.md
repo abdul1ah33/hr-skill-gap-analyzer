@@ -72,14 +72,16 @@ Don't run the made-up employee script (`add_mock_employees.py`) or use demo pass
 
 ## Two copies on one server
 
-The test server runs the main version and the demo next to each other. Each keeps its own database and passwords. A shared Caddy (`deploy/server/`) takes ports 80 and 443 and sends each domain to its copy.
+The test server runs the main version and the demo next to each other. Each keeps its own database and passwords. A shared Caddy (`deploy/server/`) takes ports 80 and 443. Both use one domain and one IP address, because Azure charges for every address.
 
 | Address | Copy | Settings on the server |
 |---|---|---|
-| `MAIN_DOMAIN` | Main version, HR and employees sign in | `.env`, with `COPY_NAME=main` |
-| `DEMO_DOMAIN` | Demo ([demo.md](demo.md)) | `deploy/demo/.env`, with `COPY_NAME=demo` |
+| `https://<MAIN_DOMAIN>/` | Main version, HR and employees sign in | `.env`, with `COPY_NAME=main` |
+| `https://<MAIN_DOMAIN>/demo` | Demo ([demo.md](demo.md)) | `deploy/demo/.env`, with `COPY_NAME=demo` and `BASE_PATH=/demo` |
 
-`deploy/server/.env` holds the two domains. Every command for a copy also needs `deploy/server/behind.yml`:
+The demo's website is built for its folder (`VITE_BASE=/demo/`, `VITE_API_URL=/demo/api`; Docker does this from `BASE_PATH`). It saves its sign-in and settings under its own names, so both can be open in one browser.
+
+`deploy/server/.env` holds `MAIN_DOMAIN`. Every command for a copy also needs `deploy/server/behind.yml`:
 
 ```bash
 docker compose -f deploy/server/docker-compose.yml --env-file deploy/server/.env up -d

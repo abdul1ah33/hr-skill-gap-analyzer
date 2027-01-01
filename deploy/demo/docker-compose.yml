@@ -32,6 +32,9 @@ services:
     build:
       context: ../..
       dockerfile: backend/Dockerfile
+    # As in the Dockerfile, plus the folder the demo runs in, if any
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--root-path", "${BASE_PATH:-}/api", "--proxy-headers", "--forwarded-allow-ips", "*"]
     mem_limit: 512m
     restart: unless-stopped
     environment:
@@ -52,6 +55,8 @@ services:
       context: ../../my_frontend
       args:
         VITE_DEMO_MODE: "true"
+        VITE_BASE: ${BASE_PATH:-}/
+        VITE_API_URL: ${BASE_PATH:-}/api
     mem_limit: 128m
     restart: unless-stopped
     environment:

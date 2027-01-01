@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 
 import { language, t } from "../lib/i18n";
+import { BASE } from "../lib/site";
 
 // Where each stage starts in public/introduction.mp4, in seconds
 const stages = [
@@ -37,8 +38,8 @@ export default function IntroVideo() {
       <div className="relative overflow-hidden rounded-2xl bg-[#0f0c2e] shadow-[0_30px_80px_-30px_rgb(28_24_80/0.7)] ring-1 ring-[#d99a2b]/50 sm:rounded-3xl">
         <video
           ref={video}
-          src="/introduction.mp4"
-          poster="/introduction.jpg"
+          src={`${BASE}/introduction.mp4`}
+          poster={`${BASE}/introduction.jpg`}
           preload="none"
           playsInline
           controls={started}

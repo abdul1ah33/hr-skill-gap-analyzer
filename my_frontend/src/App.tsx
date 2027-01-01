@@ -27,13 +27,14 @@ import MyAssessmentsPage from "./pages/MyAssessmentsPage";
 
 import DemoBar from "./components/DemoBar";
 import { DEMO } from "./lib/demo";
+import { BASE } from "./lib/site";
 import DemoPage from "./pages/DemoPage";
 import DemoLegalPage from "./pages/DemoLegalPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASE || "/"}>
       {DEMO && <DemoBar />}
       <Routes>
         <Route path="/login" element={DEMO ? <DemoPage /> : <LoginPage />} />

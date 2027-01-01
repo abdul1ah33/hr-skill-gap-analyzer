@@ -1,11 +1,17 @@
 # The front door of a server that runs several copies of the app
-# (docs/deployment.md): one block per copy. It gets the HTTPS certificates.
+# (docs/deployment.md): the main version, and the demo under /demo.
+# It gets the HTTPS certificate.
 {$MAIN_DOMAIN} {
-	reverse_proxy main:80
-}
+	redir /demo /demo/ 308
 
-{$DEMO_DOMAIN} {
-	# Open to everyone with the link, but not listed in search engines
-	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy demo:80
+	# The demo's own proxy gets the address without /demo
+	handle_path /demo/* {
+		# Open to everyone with the link, but not listed in search engines
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy demo:80
+	}
+
+	handle {
+		reverse_proxy main:80
+	}
 }

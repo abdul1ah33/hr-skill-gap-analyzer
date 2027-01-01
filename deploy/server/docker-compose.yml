@@ -10,7 +10,6 @@ services:
     restart: unless-stopped
     environment:
       MAIN_DOMAIN: ${MAIN_DOMAIN:?set MAIN_DOMAIN in deploy/server/.env}
-      DEMO_DOMAIN: ${DEMO_DOMAIN:?set DEMO_DOMAIN in deploy/server/.env}
     ports:
       - "80:80"
       - "443:443"

@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 
+import { storageKey } from "../lib/site";
 import { ThemeContext, type Theme } from "./theme";
 
-const STORAGE_KEY = "hr-app-theme";
+const STORAGE_KEY = storageKey("hr-app-theme");
 
 function getSystemTheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

@@ -1,4 +1,5 @@
 import { logout, setToken } from "../lib/auth";
+import { BASE, storageKey } from "../lib/site";
 import api from "./api";
 
 export interface DemoInfo {
@@ -12,7 +13,7 @@ export interface SampleCV {
 }
 
 // The employee this visitor took the test as, so HR's side can show the result
-const GUEST_KEY = "demo-guest";
+const GUEST_KEY = storageKey("demo-guest");
 
 export async function getDemoInfo(): Promise<DemoInfo> {
   return (await api.get<DemoInfo>("/demo")).data;
@@ -30,7 +31,7 @@ export async function openAsHr(): Promise<void> {
     ({ data: employee }) => employee.first_name === "Guest", () => false,
   );
   if (!exists) localStorage.removeItem(GUEST_KEY);
-  window.location.assign(exists ? `/employees/${guest}` : "/dashboard");
+  window.location.assign(`${BASE}${exists ? `/employees/${guest}` : "/dashboard"}`);
 }
 
 export async function openAsEmployee(positionId: number): Promise<void> {
@@ -40,7 +41,7 @@ export async function openAsEmployee(positionId: number): Promise<void> {
   logout();
   setToken(data.access_token);
   localStorage.setItem(GUEST_KEY, String(data.employee_id));
-  window.location.assign("/my/assessments");
+  window.location.assign(`${BASE}/my/assessments`);
 }
 
 export async function getSampleCVs(): Promise<SampleCV[]> {

@@ -1,6 +1,6 @@
 # The demo website
 
-A separate copy of the app for marketing: its own address, database, passwords and Gemini key. It is the same code with `DEMO_MODE` on, which is off everywhere else.
+A separate copy of the app for marketing: its own address (or `/demo` on a shared one), database, passwords and Gemini key. It is the same code with `DEMO_MODE` on, which is off everywhere else.
 
 ## What visitors can do
 
@@ -63,6 +63,6 @@ docker save hr-skill-gap-demo-api hr-skill-gap-demo-proxy | gzip | ssh <server> 
 
 Then start it on the server with the demo command from that page, plus `--no-build`.
 
-In Git Bash, a website build outside Docker needs `MSYS2_ENV_CONV_EXCL=VITE_API_URL`, or Windows turns `/api` into a folder path.
+In Git Bash, a website build outside Docker needs `MSYS2_ENV_CONV_EXCL="VITE_API_URL;VITE_BASE"`, or Windows turns `/demo/api` into a folder path.
 
 Deleting the resource group removes the server, its disk and its address.

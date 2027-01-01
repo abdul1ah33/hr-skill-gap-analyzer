@@ -8,13 +8,16 @@
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem("hr-app-theme");
+          // The same names as storageKey() in src/lib/site.ts
+          var base = "%BASE_URL%".slice(1, -1);
+          var copy = base ? base + ":" : "";
+          var stored = localStorage.getItem(copy + "hr-app-theme");
           // Light unless the user chose otherwise in the settings
           var dark =
             stored === "dark" ||
             (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
-          if (localStorage.getItem("hr-app-language") === "ar") {
+          if (localStorage.getItem(copy + "hr-app-language") === "ar") {
             document.documentElement.lang = "ar";
             document.documentElement.dir = "rtl";
           }

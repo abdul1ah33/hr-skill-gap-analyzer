@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { locale, t } from "../lib/i18n";
+import { BASE } from "../lib/site";
 import { getErrorMessage } from "../lib/apiError";
 import { createAccountLink } from "../services/employeeService";
 import type { Employee } from "../types/employee";
@@ -26,7 +27,7 @@ export default function EmployeeAccountCard({ employee }: { employee: Employee }
       const created = await createAccountLink(employee.id);
       setLink({
         // After "#", so the token never reaches server logs
-        url: `${window.location.origin}/set-password#${created.token}`,
+        url: `${window.location.origin}${BASE}/set-password#${created.token}`,
         expiresAt: new Date(created.expires_at).toLocaleString(locale),
       });
     } catch (err) {

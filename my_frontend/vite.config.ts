@@ -4,6 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
+  // For a copy in a folder of a shared domain, such as /demo/ (docs/demo.md)
+  base: process.env.VITE_BASE || "/",
+
   plugins: [
     react(),
     tailwindcss(),
